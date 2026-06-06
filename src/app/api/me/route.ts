@@ -1,4 +1,4 @@
-// DELETE /api/me — soft-delete the user account.
+// DELETE /api/me - soft-delete the user account.
 //
 // Marks users.deletedAt; the user is signed out next request because Auth.js
 // session lookup will fail. A nightly Inngest cron purges soft-deleted users

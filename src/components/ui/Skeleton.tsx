@@ -1,4 +1,4 @@
-// Skeleton primitives — used by loading.tsx files at every route.
+// Skeleton primitives - used by loading.tsx files at every route.
 //
 // The point of a skeleton is "show me the SHAPE of the page so I know
 // something is coming, and the layout doesn't shift when content lands."

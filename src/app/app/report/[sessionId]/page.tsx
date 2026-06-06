@@ -92,7 +92,7 @@ export default function ReportPage({ params }: PageProps) {
         setError("Session was too short for a meaningful report.");
         return;
       }
-      // Pending or running — poll every 2s.
+      // Pending or running - poll every 2s.
       setStatus("analyzing");
       pollUntilReady();
     } catch (e) {
@@ -148,7 +148,7 @@ export default function ReportPage({ params }: PageProps) {
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         const msg =
-          [body.error, body.detail].filter(Boolean).join(" — ") || `Analyze failed (${res.status})`;
+          [body.error, body.detail].filter(Boolean).join(" - ") || `Analyze failed (${res.status})`;
         throw new Error(msg);
       }
       // Server has updated the row + persisted the report; reload.
@@ -197,7 +197,7 @@ export default function ReportPage({ params }: PageProps) {
         <Link
           href="/app/history"
           aria-label="History"
-          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm font-medium hover:bg-[var(--color-paper-2)]"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-3 py-1.5 text-sm font-medium hover:bg-[var(--color-line)]"
         >
           <HistoryIcon className="h-4 w-4" />
           <span className="hidden sm:inline">History</span>
@@ -215,14 +215,14 @@ export default function ReportPage({ params }: PageProps) {
                 </span>
               </div>
               <p className="ml-5 text-xs text-[var(--color-mute)]">
-                Feel free to leave this page — we&apos;ll keep working in the background. The report
+                Feel free to leave this page - we&apos;ll keep working in the background. The report
                 will be waiting in your <Link href="/app/history" className="underline">history</Link>{" "}
                 when it&apos;s ready.
               </p>
             </CardBody>
           </Card>
           {/* Skeleton placeholders so the page doesn't feel empty during the wait. */}
-          <div className="flex flex-col items-center gap-5 rounded-2xl border border-[var(--color-line)] bg-white p-4 sm:p-6">
+          <div className="flex flex-col items-center gap-5 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-4 sm:p-6">
             <div className="h-32 w-32 animate-pulse rounded-full bg-[var(--color-paper-2)]" />
             <div className="grid w-full grid-cols-3 gap-3 sm:grid-cols-5">
               {Array.from({ length: 5 }).map((_, i) => (

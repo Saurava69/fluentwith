@@ -10,7 +10,7 @@
 // scenario. Interview / Workplace are too high-stakes for someone who
 // hasn't even spoken yet. Casual lets them warm up.
 //
-// We don't store a "dismissed" flag — once they finish their first
+// We don't store a "dismissed" flag - once they finish their first
 // session, this component never renders again (the server-side
 // endedSessionCount becomes ≥ 1).
 
@@ -27,7 +27,7 @@ interface Props {
    *  greeting; null on email-only accounts is fine. */
   firstName: string | null;
   /** Goal text the user typed during onboarding. Echoed back so they see
-   *  the app remembered. Sanitized in formatUserContextBlock — but we
+   *  the app remembered. Sanitized in formatUserContextBlock - but we
    *  also defensively cap length here for display safety. */
   primaryGoal: string | null;
 }
@@ -41,7 +41,7 @@ const STEPS: { icon: typeof Mic; title: string; body: string }[] = [
   {
     icon: FileText,
     title: "Read your report",
-    body: "Pace, fluency, vocabulary upgrades, recurring patterns — all specific. No generic 'good job'.",
+    body: "Pace, fluency, vocabulary upgrades, recurring patterns - all specific. No generic 'good job'.",
   },
   {
     icon: Sparkles,
@@ -54,7 +54,7 @@ export function WelcomeFirstSession({ difficulty, firstName, primaryGoal }: Prop
   const [showAdvanced, setShowAdvanced] = useState(false);
   const ctaHref = `/app/practice/casual?difficulty=${difficulty}`;
 
-  // Trim the goal for display — formatUserContextBlock already sanitizes
+  // Trim the goal for display - formatUserContextBlock already sanitizes
   // it for the LLM; this is just for visual safety in case a user typed
   // a paragraph during onboarding.
   const displayGoal = primaryGoal ? primaryGoal.replace(/\s+/g, " ").trim().slice(0, 120) : null;
@@ -70,7 +70,7 @@ export function WelcomeFirstSession({ difficulty, firstName, primaryGoal }: Prop
           {firstName ? `Welcome, ${firstName}.` : "Welcome."} Your first session is one tap away.
         </h1>
         <p className="max-w-xl text-base text-[var(--color-ink-2)] sm:text-lg">
-          We&apos;ll start with a casual conversation — the lowest-pressure way to warm up. About 5 minutes.
+          We&apos;ll start with a casual conversation - the lowest-pressure way to warm up. About 5 minutes.
           Speak naturally, even if your sentences are messy. The report afterward will tell you exactly what to fix.
         </p>
 
@@ -99,7 +99,7 @@ export function WelcomeFirstSession({ difficulty, firstName, primaryGoal }: Prop
           return (
             <div
               key={s.title}
-              className="flex flex-col gap-2 rounded-2xl border border-[var(--color-line)] bg-white p-5"
+              className="flex flex-col gap-2 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-5"
             >
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--color-paper-2)]">
                 <Icon className="h-4 w-4 text-[var(--color-coral)]" />
@@ -120,14 +120,14 @@ export function WelcomeFirstSession({ difficulty, firstName, primaryGoal }: Prop
             <ul className="flex flex-col gap-1.5 text-sm text-[var(--color-ink-2)]">
               <li>
                 <strong>Don&apos;t plan in advance.</strong> Speak whatever comes out. Hesitations are the data we
-                need — the report is built around fixing them.
+                need - the report is built around fixing them.
               </li>
               <li>
                 <strong>Use headphones if you have them.</strong> Stops the AI&apos;s voice from bleeding into your
                 recording.
               </li>
               <li>
-                <strong>Edit the textarea before sending.</strong> If transcription mishears a word, just fix it —
+                <strong>Edit the textarea before sending.</strong> If transcription mishears a word, just fix it -
                 takes a second and keeps the conversation accurate.
               </li>
             </ul>
@@ -146,7 +146,7 @@ export function WelcomeFirstSession({ difficulty, firstName, primaryGoal }: Prop
           <ChevronDown className={`h-4 w-4 transition-transform ${showAdvanced ? "rotate-180" : ""}`} />
         </button>
         {showAdvanced && (
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-[var(--color-line)] bg-white p-5">
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-5">
             <p className="max-w-md text-sm text-[var(--color-ink-2)]">
               We recommend Casual mode for your first session, but if you have something specific coming up
               this week, jump straight in:
@@ -154,25 +154,25 @@ export function WelcomeFirstSession({ difficulty, firstName, primaryGoal }: Prop
             <div className="flex flex-wrap items-center justify-center gap-2">
               <Link
                 href={`/app/practice/interview?difficulty=${difficulty}`}
-                className="rounded-full border border-[var(--color-line)] bg-white px-3 py-1.5 text-xs font-medium hover:bg-[var(--color-paper-2)]"
+                className="rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--color-line)]"
               >
                 Interview
               </Link>
               <Link
                 href={`/app/practice/workplace?difficulty=${difficulty}`}
-                className="rounded-full border border-[var(--color-line)] bg-white px-3 py-1.5 text-xs font-medium hover:bg-[var(--color-paper-2)]"
+                className="rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--color-line)]"
               >
                 Workplace
               </Link>
               <Link
                 href="/app/reading"
-                className="rounded-full border border-[var(--color-line)] bg-white px-3 py-1.5 text-xs font-medium hover:bg-[var(--color-paper-2)]"
+                className="rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--color-line)]"
               >
                 Reading aloud
               </Link>
               <Link
                 href={`/app/practice/storytelling?difficulty=${difficulty}`}
-                className="rounded-full border border-[var(--color-line)] bg-white px-3 py-1.5 text-xs font-medium hover:bg-[var(--color-paper-2)]"
+                className="rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-3 py-1.5 text-xs font-medium hover:bg-[var(--color-line)]"
               >
                 Storytelling
               </Link>

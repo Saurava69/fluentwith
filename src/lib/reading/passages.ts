@@ -1,7 +1,7 @@
 // Curated passage library for reading practice.
 //
 // 25 hand-picked passages bucketed by CEFR level (A2..C1) and topic. Each
-// passage is 100-220 words — short enough to read in 60-90 seconds at a
+// passage is 100-220 words - short enough to read in 60-90 seconds at a
 // natural pace, long enough to surface real pronunciation patterns.
 //
 // Adding a new passage = add a new entry. No DB row needed; passages are
@@ -53,7 +53,7 @@ After that, I take a slow shower, get dressed, and start my day. It's a simple h
     topic: "story",
     title: "The lost keys",
     targetWpm: 115,
-    text: `Yesterday, I lost my keys. I looked everywhere — in my bag, in my coat, in the kitchen, and even in the fridge.
+    text: `Yesterday, I lost my keys. I looked everywhere - in my bag, in my coat, in the kitchen, and even in the fridge.
 I was sure I had put them on the table when I came home, but they were not there.
 After thirty minutes of looking, I sat down on the sofa to think. Then I felt something small under the cushion.
 It was the keys! I was so happy. I made a promise to myself: from now on, I will always put my keys in the same place when I come home.`,
@@ -104,7 +104,7 @@ But after a few weeks, I felt comfortable. I learned that being patient and aski
     text: `Over the past few years, the way we work has changed dramatically. Many companies that once required everyone to be in the office have shifted, partly or fully, to remote arrangements.
 For employees, this has brought clear benefits: shorter commutes, more flexibility, and the ability to design their day around their lives instead of the other way around.
 But it has also introduced new challenges. Teams now need to communicate more deliberately. The casual hallway conversation that used to happen naturally has been replaced by scheduled video calls and chat threads.
-The companies that handle this transition best are the ones that don't simply move office habits online — they rethink how work gets done.`,
+The companies that handle this transition best are the ones that don't simply move office habits online - they rethink how work gets done.`,
   },
   {
     id: "deep-sleep",
@@ -113,9 +113,9 @@ The companies that handle this transition best are the ones that don't simply mo
     title: "Why deep sleep matters",
     targetWpm: 145,
     text: `Recent research has reinforced what doctors have suspected for decades: deep sleep isn't just about feeling rested.
-During the deepest stages of sleep, the brain performs a kind of cleaning process. It clears out proteins that build up during the day — the same proteins linked to long-term cognitive decline.
+During the deepest stages of sleep, the brain performs a kind of cleaning process. It clears out proteins that build up during the day - the same proteins linked to long-term cognitive decline.
 This is why people who consistently get less than six hours of sleep show measurable drops in attention, memory, and decision-making within just a few days.
-The fix is less complicated than most products suggest. Going to bed at roughly the same time each night, keeping the bedroom cool and dark, and avoiding screens for the last hour before sleep — these small habits do more than any supplement on the market.`,
+The fix is less complicated than most products suggest. Going to bed at roughly the same time each night, keeping the bedroom cool and dark, and avoiding screens for the last hour before sleep - these small habits do more than any supplement on the market.`,
   },
   {
     id: "interview-tip",
@@ -124,7 +124,7 @@ The fix is less complicated than most products suggest. Going to bed at roughly 
     title: "The best interview answer",
     targetWpm: 140,
     text: `When candidates are asked to describe a project they're proud of, most people make the same mistake. They list everything they did, in chronological order, without explaining why any of it mattered.
-The strongest answers do something different. They start with the problem — what was actually broken or stuck. Then they describe the specific role the candidate played, not the team's role. Finally, they end with a measurable outcome.
+The strongest answers do something different. They start with the problem - what was actually broken or stuck. Then they describe the specific role the candidate played, not the team's role. Finally, they end with a measurable outcome.
 This structure isn't a trick. It's how good engineering and business stories naturally work: situation, action, result. Practice telling one project's story this way, out loud, and time yourself. If you can't do it in ninety seconds, you're including details the interviewer doesn't need.`,
   },
   {
@@ -134,7 +134,7 @@ This structure isn't a trick. It's how good engineering and business stories nat
     title: "How adults actually learn languages",
     targetWpm: 140,
     text: `One of the most stubborn myths about language learning is that adults can't do it well. Children supposedly absorb languages effortlessly while adults struggle with grammar and accents.
-The reality is more interesting. Adults actually pick up vocabulary and grammar faster than children — they have more cognitive tools and life context. What adults lose is the willingness to sound silly while they're learning.
+The reality is more interesting. Adults actually pick up vocabulary and grammar faster than children - they have more cognitive tools and life context. What adults lose is the willingness to sound silly while they're learning.
 A four-year-old who says "I goed to the park" doesn't feel embarrassed. A thirty-year-old who makes the same mistake often stops talking entirely.
 The adults who become fluent fastest are the ones who give themselves permission to be wrong, out loud, every single day. The grammar takes care of itself once the mouth starts moving.`,
   },
@@ -145,7 +145,7 @@ The adults who become fluent fastest are the ones who give themselves permission
     title: "The walk home",
     targetWpm: 135,
     text: `It had been a long day at work, and I decided to walk home instead of taking the train. The streets were quieter than usual. A light rain had just stopped, and everything smelled clean.
-I noticed things I usually missed when I was rushing — the warm light from a small bakery on the corner, an old man feeding pigeons in front of a bookstore, two children laughing at something only they could see.
+I noticed things I usually missed when I was rushing - the warm light from a small bakery on the corner, an old man feeding pigeons in front of a bookstore, two children laughing at something only they could see.
 By the time I reached my apartment, the tiredness from the morning had faded. Sometimes, slowing down is the most useful thing you can do at the end of a hard day. The walk took forty minutes, but it gave back something my schedule had been quietly stealing for weeks.`,
   },
   {
@@ -155,7 +155,7 @@ By the time I reached my apartment, the tiredness from the morning had faded. So
     title: "Running a useful meeting",
     targetWpm: 145,
     text: `Most meetings fail before they start. There's no clear agenda, no decision being made, and no one assigned to follow up afterward.
-The fix is almost embarrassingly simple. Before scheduling a meeting, write one sentence describing the decision you want to leave with. If you can't write that sentence, the meeting probably shouldn't happen — a written update would do the same job in five minutes.
+The fix is almost embarrassingly simple. Before scheduling a meeting, write one sentence describing the decision you want to leave with. If you can't write that sentence, the meeting probably shouldn't happen - a written update would do the same job in five minutes.
 If a meeting is the right format, share that one-sentence goal at the top. Spend the first two minutes confirming everyone agrees that's the question. Then keep redirecting back to it whenever the conversation drifts.
 A thirty-minute meeting that ends with a clear decision is worth more than three hours of friendly discussion that resolves nothing.`,
   },
@@ -177,7 +177,7 @@ That trip taught me something I couldn't have learned at home: most discomfort i
     title: "The habit trick",
     targetWpm: 145,
     text: `Most people try to build new habits by relying on motivation. They start strong, miss a few days, feel guilty, and quit.
-The trick that actually works is much smaller. Pick the habit you want, then attach it to something you already do every day. Want to read more? Read for five minutes right after you brush your teeth at night. Want to exercise? Do ten push-ups before your morning coffee — not after, before.
+The trick that actually works is much smaller. Pick the habit you want, then attach it to something you already do every day. Want to read more? Read for five minutes right after you brush your teeth at night. Want to exercise? Do ten push-ups before your morning coffee - not after, before.
 The new habit borrows the reliability of the old one. You don't need willpower to brush your teeth, so the reading hitches a ride.
 Within two months, you stop noticing the habit at all. It's just part of the day, like the existing routine it's attached to.`,
   },
@@ -188,7 +188,7 @@ Within two months, you stop noticing the habit at all. It's just part of the day
     title: "AI and the workplace",
     targetWpm: 145,
     text: `The conversation about AI in the workplace tends to swing between two extremes. Some people insist it will replace most jobs within a decade. Others claim it's all hype and won't change much.
-Both views miss the real shift. AI tools aren't replacing entire jobs — they're rearranging which parts of jobs are valuable. The work that involved drafting first versions, summarizing documents, or assembling data is becoming faster. The work that involves judgment, taste, and knowing which question to ask next is becoming more important.
+Both views miss the real shift. AI tools aren't replacing entire jobs - they're rearranging which parts of jobs are valuable. The work that involved drafting first versions, summarizing documents, or assembling data is becoming faster. The work that involves judgment, taste, and knowing which question to ask next is becoming more important.
 The professionals who thrive will be the ones who treat AI as a fast, sometimes wrong, very capable assistant. They won't trust it blindly, and they won't refuse to use it. They'll learn what it's good at, and adjust.`,
   },
 
@@ -210,7 +210,7 @@ This isn't merely a psychological curiosity. It has practical consequences for h
     title: "The art of honest feedback",
     targetWpm: 160,
     text: `Most professionals say they want honest feedback, but very few actually do. What they want is feedback that confirms their existing self-image while polishing a few rough edges.
-Genuinely useful feedback often disrupts that self-image. It points out a pattern the person hasn't seen, or names a weakness they've been actively avoiding. Delivering this kind of feedback well is a real skill — and so is receiving it without becoming defensive.
+Genuinely useful feedback often disrupts that self-image. It points out a pattern the person hasn't seen, or names a weakness they've been actively avoiding. Delivering this kind of feedback well is a real skill - and so is receiving it without becoming defensive.
 The best feedback culture isn't built on bluntness. It's built on a shared assumption that growth requires accurate information about reality. When that assumption is established at the top, criticism stops feeling like a personal attack and starts feeling like a gift, even when it stings.
 The teams that nail this consistently outperform teams whose members are simply more talented in isolation.`,
   },
@@ -231,7 +231,7 @@ None of this is technically difficult. The difficulty is that incumbent homeowne
     title: "What the scientific method actually requires",
     targetWpm: 170,
     text: `Outside of laboratories, "the scientific method" is often invoked as if it were a checklist: form a hypothesis, run an experiment, draw a conclusion. But working scientists describe something messier and more demanding.
-The hard part isn't running an experiment. It's noticing when your favorite idea has been refuted by the data and updating accordingly. The instinct in every other domain — politics, business, personal life — is to interpret ambiguous results as confirmation of what you already believed. Science demands the opposite, and that demand is why progress is genuinely difficult.
+The hard part isn't running an experiment. It's noticing when your favorite idea has been refuted by the data and updating accordingly. The instinct in every other domain - politics, business, personal life - is to interpret ambiguous results as confirmation of what you already believed. Science demands the opposite, and that demand is why progress is genuinely difficult.
 What separates a working scientist from a smart amateur isn't access to equipment or knowledge of techniques. It's the trained habit of taking your own conclusions seriously enough to try to prove them wrong, and respecting the data when it succeeds.`,
   },
   {
@@ -240,10 +240,10 @@ What separates a working scientist from a smart amateur isn't access to equipmen
     topic: "motivational",
     title: "On boredom and creativity",
     targetWpm: 160,
-    text: `For most of human history, idle moments were simply part of the day. Waiting in a queue, sitting on a train, walking to work — these were periods when the mind drifted, made unexpected connections, and occasionally produced something useful.
+    text: `For most of human history, idle moments were simply part of the day. Waiting in a queue, sitting on a train, walking to work - these were periods when the mind drifted, made unexpected connections, and occasionally produced something useful.
 Smartphones have nearly eliminated these moments. Every brief pause is now an opportunity to scroll, refresh, consume. The mental discomfort of having nothing to do has been engineered out of daily life, and we've barely noticed what we lost in exchange.
 A growing body of research suggests that boredom isn't merely the absence of stimulation. It's a productive state that primes the brain for original thinking. Children who are forced to sit through dull moments invent stories. Adults who reclaim their walks to and from places find their best ideas arriving unannounced.
-The question worth asking isn't whether to give up your phone — it's whether you've left any space at all for the thoughts that only show up when you're bored.`,
+The question worth asking isn't whether to give up your phone - it's whether you've left any space at all for the thoughts that only show up when you're bored.`,
   },
   {
     id: "compounding-careers",
@@ -252,7 +252,7 @@ The question worth asking isn't whether to give up your phone — it's whether y
     title: "Compounding in careers",
     targetWpm: 170,
     text: `Most career advice treats jobs as discrete events: take the higher salary, take the better title, take the bigger company. But the most successful careers, viewed in retrospect, look much less like a series of clever moves and much more like patient compounding in a single direction.
-The compounding effect comes from depth, not breadth. Each year spent going deeper into a problem area, a skill, or a network produces returns that accelerate. The early years feel slow because the compounding base is small. The middle years are deceptive — your output looks similar to peers who are job-hopping, but you're building leverage they aren't.
+The compounding effect comes from depth, not breadth. Each year spent going deeper into a problem area, a skill, or a network produces returns that accelerate. The early years feel slow because the compounding base is small. The middle years are deceptive - your output looks similar to peers who are job-hopping, but you're building leverage they aren't.
 By year ten or fifteen, the gap is striking and difficult to close. The colleague who chose breadth has seen a lot. The one who chose depth understands something almost no one else does. In a world that increasingly rewards expertise, the second outcome is almost always more valuable.`,
   },
   {
@@ -273,7 +273,7 @@ This skill is rarely taught, and it doesn't come naturally to anyone. But the co
     title: "Designing for trust",
     targetWpm: 165,
     text: `Trust is the most expensive thing a product can buy and the cheapest thing it can lose. Users extend it slowly, on the basis of countless small signals: how a sign-up form is worded, whether a confirmation email arrives quickly, what happens when something goes wrong.
-Most product teams optimize for the happy path — the experience when everything works. The teams that build durable trust spend disproportionate time on the unhappy path. They write the error messages a real human would write. They respond to support emails personally, especially when they don't have to. They tell users when they messed up, before users notice.
+Most product teams optimize for the happy path - the experience when everything works. The teams that build durable trust spend disproportionate time on the unhappy path. They write the error messages a real human would write. They respond to support emails personally, especially when they don't have to. They tell users when they messed up, before users notice.
 This work isn't measurable in a quarterly review. It shows up in retention curves a year later, and in word-of-mouth a decade later. The companies that grow into household names usually got the unglamorous parts right when nobody was watching.`,
   },
   {
@@ -292,7 +292,7 @@ She had bought a paperback novel for the trip and had every intention of reading
     topic: "motivational",
     title: "Deciding quickly",
     targetWpm: 170,
-    text: `Decision-making advice almost always emphasizes the importance of careful thought. Take your time. Weigh the alternatives. Sleep on it. This advice is excellent for the small minority of decisions that are genuinely irreversible — but those are rarer than people think.
+    text: `Decision-making advice almost always emphasizes the importance of careful thought. Take your time. Weigh the alternatives. Sleep on it. This advice is excellent for the small minority of decisions that are genuinely irreversible - but those are rarer than people think.
 For the overwhelming majority of decisions, the cost of indecision is higher than the cost of choosing wrong. While you're still deciding which path to take, you're not gathering information from any of them. Once you commit, the world responds, and the world's response is almost always more useful than another week of internal deliberation.
 The professionals who move fastest aren't the ones who think the least. They're the ones who've learned to recognize, quickly, which decisions deserve real thought and which can be resolved by simply picking a direction and starting to walk.`,
   },

@@ -1,8 +1,8 @@
 // Fixed taxonomy of mistake rule keys.
 //
 // Every Mistake row stores a `ruleKey` from this list. Two requirements:
-//   (1) Stable across sessions — the same key for the same underlying issue.
-//   (2) Bounded — the LLM picks from this exact list, never invents new keys.
+//   (1) Stable across sessions - the same key for the same underlying issue.
+//   (2) Bounded - the LLM picks from this exact list, never invents new keys.
 //       New keys are added here in code; old data never breaks because Drizzle
 //       stores `ruleKey` as text.
 //
@@ -31,7 +31,7 @@ export const RULE_KEYS: RuleKey[] = [
   {
     key: "tense.present_perfect_vs_past_simple",
     category: "tense",
-    description: "Used past simple where present perfect fits (or vice-versa) — common with 'since', 'for', 'ever'.",
+    description: "Used past simple where present perfect fits (or vice-versa) - common with 'since', 'for', 'ever'.",
     example: { said: "I live here since 2020", correction: "I have lived here since 2020" },
   },
   {
@@ -85,13 +85,13 @@ export const RULE_KEYS: RuleKey[] = [
   {
     key: "preposition.depend_on",
     category: "preposition",
-    description: "Used wrong preposition with 'depend' — should be 'on'.",
+    description: "Used wrong preposition with 'depend' - should be 'on'.",
     example: { said: "it depends of the weather", correction: "it depends on the weather" },
   },
   {
     key: "preposition.discuss_no_about",
     category: "preposition",
-    description: "Added 'about' after 'discuss' — discuss is transitive in English.",
+    description: "Added 'about' after 'discuss' - discuss is transitive in English.",
     example: { said: "we discussed about the plan", correction: "we discussed the plan" },
   },
   {
@@ -169,7 +169,7 @@ export const RULE_KEYS: RuleKey[] = [
   {
     key: "awkward_phrasing.do_the_needful",
     category: "awkward_phrasing",
-    description: "Indian English 'do the needful' — generally avoided in international business English.",
+    description: "Indian English 'do the needful' - generally avoided in international business English.",
     example: { said: "please do the needful", correction: "please take care of this" },
   },
   {
@@ -209,7 +209,7 @@ export const RULE_KEYS: RuleKey[] = [
   {
     key: "hedge.i_think_overuse",
     category: "hedge",
-    description: "'I think' or 'I guess' prefacing nearly every claim — undermines confidence.",
+    description: "'I think' or 'I guess' prefacing nearly every claim - undermines confidence.",
     example: { said: "I think we shipped it on time, I think", correction: "we shipped it on time" },
   },
   {
@@ -317,7 +317,7 @@ export const RULE_KEY_INDEX: Record<string, RuleKey> = Object.fromEntries(
   RULE_KEYS.map((r) => [r.key, r]),
 );
 
-/** Just the key strings — used for the LLM classifier's enum. */
+/** Just the key strings - used for the LLM classifier's enum. */
 export const RULE_KEY_LIST: string[] = RULE_KEYS.map((r) => r.key);
 
 /** Validate that a string is a known rule key. */

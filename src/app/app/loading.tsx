@@ -1,6 +1,6 @@
 // Top-level loading shown during initial /app route resolution
 // (auth lookup + onboarding check + page query). Mirrors the dashboard
-// layout — header, mode-card grid, recent sessions strip — so users see
+// layout - header, mode-card grid, recent sessions strip - so users see
 // a familiar shape, not a spinner.
 
 import { Skeleton, SkeletonCard } from "@/components/ui/Skeleton";

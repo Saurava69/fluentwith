@@ -7,8 +7,8 @@
 //
 // We sidestep both by NOT gating at the layout. Each child page asserts
 // its own auth posture:
-//   /account/page.tsx        — client component; its APIs are 401-gated
-//   /account/restore/page.tsx — server; uses requireAuthAllowDeleted
+//   /account/page.tsx        - client component; its APIs are 401-gated
+//   /account/restore/page.tsx - server; uses requireAuthAllowDeleted
 
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
   return children;

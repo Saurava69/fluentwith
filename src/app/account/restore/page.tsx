@@ -1,10 +1,10 @@
-// /account/restore — entry point for users who previously requested
+// /account/restore - entry point for users who previously requested
 // deletion and have signed back in within the 30-day grace period.
 //
 // Two clear actions:
-//   • Restore — clears users.deletedAt, drops the user back into /app
+//   • Restore - clears users.deletedAt, drops the user back into /app
 //     with all their data intact.
-//   • Permanently delete now — runs the immediate cascade + signs out.
+//   • Permanently delete now - runs the immediate cascade + signs out.
 //
 // The page is a server component that re-checks the deletion state, so
 // stale tabs / replays can't render a confusing "you're pending deletion"
@@ -55,10 +55,10 @@ export default async function RestorePage() {
         </p>
       </header>
 
-      <section className="rounded-2xl border border-[var(--color-line)] bg-white p-5 sm:p-6">
+      <section className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-5 sm:p-6">
         <h2 className="text-base font-semibold tracking-tight">What would you like to do?</h2>
         <p className="mt-1 text-sm text-[var(--color-ink-2)]">
-          Pick one. We won&apos;t let you keep using the app while it&apos;s pending deletion — that would just
+          Pick one. We won&apos;t let you keep using the app while it&apos;s pending deletion - that would just
           mean you lose your work on the purge date.
         </p>
 
@@ -68,7 +68,7 @@ export default async function RestorePage() {
       </section>
 
       <p className="text-center text-xs text-[var(--color-mute)]">
-        If you didn&apos;t request this deletion, restoring is safe — your data is untouched until the
+        If you didn&apos;t request this deletion, restoring is safe - your data is untouched until the
         purge date.{" "}
         <Link href="/help" className="underline hover:text-[var(--color-ink)]">Get help</Link>
       </p>

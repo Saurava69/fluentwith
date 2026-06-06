@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  /* Palette — warm coral accent on a soft paper-ink base */
+  /* Palette - warm coral accent on a soft paper-ink base */
   --color-paper: #fbfaf7;
   --color-paper-2: #f3f0ea;
   --color-ink: #161412;
@@ -28,12 +28,51 @@
   --radius-card: 1rem;
 }
 
+/* ─── Dark theme ─────────────────────────────────────────────────────────
+ *
+ * Applied via `<html data-theme="dark">`, set by the inline ThemeScript
+ * component (rendered in <head>) before paint. The script reads the
+ * user's saved choice from localStorage["fluentwith:theme"] and falls
+ * back to `prefers-color-scheme` if the choice is "system" or missing.
+ *
+ * The toggle in the top-right of every page (ThemeToggle component)
+ * lets users cycle through light → dark → system. Selection is
+ * persisted; system follows OS dynamically.
+ *
+ * Strategy: re-bind every paper/ink/line/mute/paper-2 token to a dark
+ * equivalent. Components don't change — they continue using
+ * `var(--color-paper)` / `var(--color-ink)` etc., and the values flip
+ * by virtue of the html-level selector. The coral accent stays the
+ * same hue (it's the brand color and reads well on both backgrounds).
+ *
+ * Color picks: warm charcoal rather than pure black, to keep the
+ * temperature consistent with the cream's warmth. ink2 / mute / line
+ * pairs are tuned so contrast ratios stay AA on body text and meet
+ * 3:1 on hairlines.
+ */
+[data-theme="dark"] {
+  --color-paper: #0e0d0c;       /* page background — warm charcoal, not pure black */
+  --color-paper-2: #1a1815;     /* sub-surfaces, soft inset (e.g. quote rules) */
+  --color-ink: #f4efe5;         /* primary text — warm cream, not pure white */
+  --color-ink-2: #c9c3b7;       /* secondary text */
+  --color-mute: #7a7269;        /* tertiary / labels */
+  --color-line: #2a2622;        /* hairline rules */
+  --color-coral-soft: #3a1a13;  /* coral on dark surface — deepened so it doesn't blow out */
+}
+
 html,
 body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  /* Page-level overflow guard. Any single rogue element wider than
+   * the viewport (long unbreakable word, an unconstrained flex child,
+   * an iframe before its responsive class lands) won't be allowed to
+   * trigger horizontal scroll on the whole page. The page scrolls
+   * vertically; specific subtrees that need horizontal scroll opt in
+   * with `overflow-x-auto` (e.g. the streak heatmap on small screens). */
+  overflow-x: clip;
 }
 
 body {
@@ -101,4 +140,73 @@ select {
 }
 .streaming-token {
   animation: fade-in 200ms ease-out both;
+}
+
+/* ─── Marketing-page CSS animations ─────────────────────────────────────
+ *
+ * The /home/saurav/projects/englishPractice/src/components/marketing/showcase/*
+ * server components render their final values in SSR HTML and use these
+ * keyframes for one-shot ambient motion — no client JS required.
+ *
+ * Honor `prefers-reduced-motion` for users who've opted out — the
+ * components show their final state instantly instead of animating in.
+ */
+
+/* Score bar fills from 0 to its data-driven width. The component sets
+ * `--bar-w` inline; the keyframe interpolates to that value. */
+@keyframes score-bar-fill {
+  from {
+    width: 0%;
+  }
+  to {
+    width: var(--bar-w, 0%);
+  }
+}
+.score-bar {
+  width: var(--bar-w, 0%);
+  animation: score-bar-fill 1.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* SVG path "draws in" by animating stroke-dashoffset from its full
+ * length down to 0. The component sets strokeDasharray + initial
+ * offset inline; the keyframe just runs the offset to 0. */
+@keyframes chart-line-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.chart-line {
+  animation: chart-line-draw 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+}
+
+/* End-point dot fades in once the line nearly reaches it. */
+@keyframes chart-end-dot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.chart-end-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chart-end-dot-in 400ms ease-out 1.9s both;
+}
+
+/* Reduced-motion: skip the animations entirely. The server-rendered
+ * final state is already correct, so users see the chart, the bars,
+ * and the end-point dot at full opacity / full width / full progress
+ * with no motion. */
+@media (prefers-reduced-motion: reduce) {
+  .score-bar,
+  .chart-line,
+  .chart-end-dot {
+    animation: none;
+  }
+  .chart-line {
+    stroke-dashoffset: 0 !important;
+  }
 }

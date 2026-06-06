@@ -93,7 +93,7 @@ export default function ReadingReportPage({ params }: PageProps) {
         setError("Analysis failed. Try the reading again.");
         return;
       }
-      // pending / running — analyze runs in Inngest now, so poll until
+      // pending / running - analyze runs in Inngest now, so poll until
       // it's ready (or fails, or we time out at ~2 minutes).
       setStatus("analyzing");
       void pollUntilReady();
@@ -105,7 +105,7 @@ export default function ReadingReportPage({ params }: PageProps) {
 
   /**
    * Poll /api/me/reading/[id] every 2s for up to ~2 minutes. Same
-   * contract as the conversational report's poller — the reading
+   * contract as the conversational report's poller - the reading
    * analyze is normally faster (~5-15s) but slow Groq paths or future
    * heavier pronunciation models could need the full window.
    */
@@ -135,7 +135,7 @@ export default function ReadingReportPage({ params }: PageProps) {
           return;
         }
       } catch {
-        // network blip — keep polling
+        // network blip - keep polling
       }
     }
     setStatus("failed");
@@ -173,7 +173,7 @@ export default function ReadingReportPage({ params }: PageProps) {
                 </span>
               </div>
               <p className="ml-5 text-xs text-[var(--color-mute)]">
-                Feel free to leave this page — we&apos;ll keep working in the background. Refresh
+                Feel free to leave this page - we&apos;ll keep working in the background. Refresh
                 later or check your <Link href="/app/history" className="underline">history</Link>{" "}
                 to find the report.
               </p>
@@ -182,7 +182,7 @@ export default function ReadingReportPage({ params }: PageProps) {
           {/* Skeleton matching the real report layout so the page doesn't feel empty. */}
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="flex flex-col items-center gap-2 rounded-2xl border border-[var(--color-line)] bg-white p-3">
+              <div key={i} className="flex flex-col items-center gap-2 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-3">
                 <div className="h-16 w-16 animate-pulse rounded-full bg-[var(--color-paper-2)]" />
                 <div className="h-2 w-12 animate-pulse rounded bg-[var(--color-paper-2)]" />
               </div>
@@ -242,11 +242,11 @@ export default function ReadingReportPage({ params }: PageProps) {
       {status === "ready" && report && passage && (
         <>
           {/* Scores */}
-          <div className="flex flex-col items-center gap-5 rounded-2xl border border-[var(--color-line)] bg-white p-4 sm:gap-6 sm:p-6">
+          <div className="flex flex-col items-center gap-5 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-4 sm:gap-6 sm:p-6">
             <ScoreRing
               value={Math.round(
                 (report.scores.pace + report.scores.accuracy + report.scores.fluency +
-                 report.scores.confidence + report.scores.clarity) / 5,
+                  report.scores.confidence + report.scores.clarity) / 5,
               )}
               label="Overall"
               size={120}

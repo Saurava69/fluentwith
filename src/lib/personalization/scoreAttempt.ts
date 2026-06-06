@@ -1,7 +1,7 @@
 // Score an exercise attempt.
 //
 // Deterministic for fill_blank / vocab_swap (compare to `correct`).
-// LLM-scored for rewrite / scenario_prompt — Haiku-when-available, Sonnet
+// LLM-scored for rewrite / scenario_prompt - Haiku-when-available, Sonnet
 // fallback via pickCheapModel. The LLM judges receive a learner-context block
 // (level, native language, goal) so they grade in calibration.
 //
@@ -29,7 +29,7 @@ export async function scoreAttempt(args: {
   type: "fill_blank" | "rewrite" | "minimal_pair" | "scenario_prompt" | "shadowing" | "vocab_swap";
   payload: ExercisePayload;
   response: unknown;
-  /** User running the attempt — used to load context for the LLM judges.
+  /** User running the attempt - used to load context for the LLM judges.
    *  Optional so deterministic scorers don't pay the DB-roundtrip cost. */
   userId?: string;
 }): Promise<ScoreResult> {
@@ -52,7 +52,7 @@ export async function scoreAttempt(args: {
 function scoreFillBlank(payload: FillBlankPayload, response: unknown): ScoreResult {
   const ResponseShape = z.object({ answers: z.array(z.string()) });
   const parsed = ResponseShape.safeParse(response);
-  if (!parsed.success) return { isCorrect: false, feedback: "Couldn't read your answers — please try again." };
+  if (!parsed.success) return { isCorrect: false, feedback: "Couldn't read your answers - please try again." };
 
   const items = payload.items;
   const answers = parsed.data.answers;
@@ -81,7 +81,7 @@ function scoreFillBlank(payload: FillBlankPayload, response: unknown): ScoreResu
 function scoreVocabSwap(payload: VocabSwapPayload, response: unknown): ScoreResult {
   const ResponseShape = z.object({ answers: z.array(z.string()) });
   const parsed = ResponseShape.safeParse(response);
-  if (!parsed.success) return { isCorrect: false, feedback: "Couldn't read your answers — please try again." };
+  if (!parsed.success) return { isCorrect: false, feedback: "Couldn't read your answers - please try again." };
 
   const items = payload.items;
   const answers = parsed.data.answers;
@@ -122,11 +122,11 @@ async function scoreRewrite(payload: RewritePayload, response: unknown, userId?:
   return await callJudge(REWRITE_SYSTEM, userContent, userId);
 }
 
-const SCENARIO_SYSTEM = `You are scoring a spoken-response exercise. The learner answered a scenario prompt. Critique fluency, structure, and naturalness — be specific but encouraging. Calibrate to the learner's level: beginners get credit for completing the task; advanced learners are pushed on register, structure, and idiomatic usage.
+const SCENARIO_SYSTEM = `You are scoring a spoken-response exercise. The learner answered a scenario prompt. Critique fluency, structure, and naturalness - be specific but encouraging. Calibrate to the learner's level: beginners get credit for completing the task; advanced learners are pushed on register, structure, and idiomatic usage.
 
 Respond with JSON: {"isCorrect": null, "feedback": "<2-3 sentences naming what worked + the single biggest thing to improve>"}.
 
-Set isCorrect to null — there's no binary right answer for spoken practice.`;
+Set isCorrect to null - there's no binary right answer for spoken practice.`;
 
 async function scoreScenario(
   payload: ScenarioPromptPayload,

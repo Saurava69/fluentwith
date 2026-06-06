@@ -30,7 +30,7 @@ export function TabsList({ children, className }: { children: ReactNode; classNa
   return (
     <div
       className={cn(
-        "inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-[var(--color-line)] bg-white p-1 sm:flex-wrap sm:overflow-visible",
+        "inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] p-1 sm:flex-wrap sm:overflow-visible",
         className,
       )}
     >
@@ -51,7 +51,7 @@ export function TabsTrigger({ value, children }: { value: string; children: Reac
         "flex-shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
         active
           ? "bg-[var(--color-ink)] text-[var(--color-paper)]"
-          : "text-[var(--color-ink-2)] hover:bg-[var(--color-paper-2)]",
+          : "text-[var(--color-ink-2)] hover:bg-[var(--color-line)]",
       )}
     >
       {children}

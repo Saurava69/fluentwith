@@ -23,19 +23,19 @@ const TARGET_WPM: Record<LiveSignalsProps["difficulty"], [number, number]> = {
 // Live signals: kept intentionally minimal. The richer telemetry (intonation,
 // response latency, mid-thought pauses, hesitation markers, vocab range,
 // voice-activity ratio) is still captured every frame and surfaced in the
-// post-session report — those need a session's worth of data to be honest.
+// post-session report - those need a session's worth of data to be honest.
 
 export function LiveSignals({ telemetry, elapsedMs, difficulty, currentRms }: LiveSignalsProps) {
   const top = topFillers(telemetry.fillers, 3);
   const [lo, hi] = TARGET_WPM[difficulty];
   const wpmStatus =
-    telemetry.wpm === 0 ? "—" : telemetry.wpm < lo ? "slow" : telemetry.wpm > hi ? "fast" : "good";
+    telemetry.wpm === 0 ? "-" : telemetry.wpm < lo ? "slow" : telemetry.wpm > hi ? "fast" : "good";
   const wpmColor =
     wpmStatus === "good"
       ? "text-[var(--color-good)]"
-      : wpmStatus === "—"
-      ? "text-[var(--color-mute)]"
-      : "text-[var(--color-warn)]";
+      : wpmStatus === "-"
+        ? "text-[var(--color-mute)]"
+        : "text-[var(--color-warn)]";
   const volPct = Math.min(100, Math.round(currentRms * 600));
 
   return (

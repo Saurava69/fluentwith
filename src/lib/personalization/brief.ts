@@ -1,4 +1,4 @@
-// Build the personalization brief — a 2-3 sentence summary the chat agent
+// Build the personalization brief - a 2-3 sentence summary the chat agent
 // reads before every turn so it knows who it's talking to.
 
 import { callAI } from "@/lib/aicore/provider";
@@ -7,7 +7,7 @@ import type { TopMistake } from "@/lib/db/schema/personalization";
 
 const SYSTEM = `You write a tight personalization brief for an English-practice partner. The partner is roleplaying (interviewer, friend, etc.) and needs to know:
 1. The learner's approximate level (CEFR A1..C2).
-2. Their top 2-3 recurring mistake patterns (categories — not specific spans).
+2. Their top 2-3 recurring mistake patterns (categories - not specific spans).
 3. What they're working on, if known.
 
 Output ONE PARAGRAPH, 2-3 sentences, plain prose. Do NOT mention specific user quotes. Do NOT critique. Be useful, not clinical.`;
@@ -20,9 +20,9 @@ export interface BriefInputs {
 }
 
 export async function buildBrief(inputs: BriefInputs): Promise<string> {
-  // Trivially short — write directly without an LLM call when there's no data.
+  // Trivially short - write directly without an LLM call when there's no data.
   if (inputs.topMistakes.length === 0 && !inputs.primaryGoal && !inputs.estimatedLevel) {
-    return "This learner is new — you don't have established patterns yet. Match their energy and let them lead.";
+    return "This learner is new - you don't have established patterns yet. Match their energy and let them lead.";
   }
 
   const parts: string[] = [];
@@ -38,7 +38,7 @@ export async function buildBrief(inputs: BriefInputs): Promise<string> {
   }
   if (inputs.recentScores) {
     parts.push(
-      `Recent scores — fluency ${inputs.recentScores.fluency}, confidence ${inputs.recentScores.confidence}, clarity ${inputs.recentScores.clarity}, grammar ${inputs.recentScores.grammar}, naturalness ${inputs.recentScores.naturalness}.`,
+      `Recent scores - fluency ${inputs.recentScores.fluency}, confidence ${inputs.recentScores.confidence}, clarity ${inputs.recentScores.clarity}, grammar ${inputs.recentScores.grammar}, naturalness ${inputs.recentScores.naturalness}.`,
     );
   }
 

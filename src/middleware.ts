@@ -1,5 +1,5 @@
 // With database-backed sessions (which we use for security + revocation), the
-// middleware can't actually verify a session — that requires a DB call, which
+// middleware can't actually verify a session - that requires a DB call, which
 // the edge runtime can't make. So this middleware is intentionally minimal:
 // it does NOT enforce auth.
 //
@@ -19,7 +19,7 @@ export default function middleware() {
 
 export const config = {
   matcher: [
-    // No-op for now — see comment above.
+    // No-op for now - see comment above.
     "/api/_disabled_match_all_so_middleware_runs_zero_times",
   ],
 };

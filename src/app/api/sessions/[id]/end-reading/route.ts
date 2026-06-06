@@ -9,14 +9,14 @@
 //      yet). This makes the attempt visible in /history immediately and
 //      gives the Inngest function something to load.
 //   4. If the transcript is too short (< MIN_SPOKEN_WORDS), short-circuit
-//      with status='skipped' — no AI call needed.
+//      with status='skipped' - no AI call needed.
 //   5. Otherwise: setAnalysisStatus='running', fire reading/analyze-requested,
 //      return. The analyzeReading Inngest function picks it up, runs the
 //      Haiku call out-of-band, persists the report, and fans out
 //      reading/analyzed to the mistake-extraction pipeline.
 //
 // Why no inline AI work: same architecture as /api/sessions/[id]/analyze
-// — see analyzeReading.ts. The Haiku call is normally fast (3-8s), but
+// - see analyzeReading.ts. The Haiku call is normally fast (3-8s), but
 // keeping it out of the request path is consistent with the conversational
 // path and gives headroom for slower future models (phoneme-level scoring).
 
@@ -116,7 +116,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   } catch (e) {
     console.error(`[end-reading] couldn't queue analysis for ${sessionId}:`, e);
     await setAnalysisStatus(userId, sessionId, "failed").catch(() => undefined);
-    // Don't fail the request — the session WAS ended, the transcript
+    // Don't fail the request - the session WAS ended, the transcript
     // IS persisted. The user can retry analyze from the report page.
   }
 

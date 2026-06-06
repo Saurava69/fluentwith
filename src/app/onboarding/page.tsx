@@ -76,7 +76,7 @@ export default function OnboardingPage() {
             onChange={(e) => setGoal(e.target.value)}
             rows={3}
             placeholder="e.g. Pass my visa interview in 4 weeks. Or, sound natural in standups at work."
-            className="w-full rounded-xl border border-[var(--color-line)] bg-white px-3 py-2 text-sm focus:border-[var(--color-ink)] focus:outline-none"
+            className="w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-paper-2)] px-3 py-2 text-sm focus:border-[var(--color-ink)] focus:outline-none"
           />
           <Button onClick={() => setStep(1)} className="self-end">
             Next <ArrowRight className="h-4 w-4" />
@@ -96,11 +96,10 @@ export default function OnboardingPage() {
                 key={l}
                 type="button"
                 onClick={() => setLanguage(l)}
-                className={`rounded-full border px-3 py-2 text-sm transition ${
-                  language === l
+                className={`rounded-full border px-3 py-2 text-sm transition ${language === l
                     ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-paper)]"
-                    : "border-[var(--color-line)] bg-white hover:bg-[var(--color-paper-2)]"
-                }`}
+                    : "border-[var(--color-line)] bg-[var(--color-paper-2)] hover:bg-[var(--color-line)]"
+                  }`}
               >
                 {l}
               </button>
@@ -124,11 +123,10 @@ export default function OnboardingPage() {
                 key={opt}
                 type="button"
                 onClick={() => setLevel(opt)}
-                className={`rounded-2xl border px-4 py-3 text-left transition ${
-                  level === opt
+                className={`rounded-2xl border px-4 py-3 text-left transition ${level === opt
                     ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-paper)]"
-                    : "border-[var(--color-line)] bg-white hover:bg-[var(--color-paper-2)]"
-                }`}
+                    : "border-[var(--color-line)] bg-[var(--color-paper-2)] hover:bg-[var(--color-line)]"
+                  }`}
               >
                 <div className="text-sm font-semibold capitalize">{opt}</div>
                 <div className={`text-xs ${level === opt ? "opacity-90" : "text-[var(--color-mute)]"}`}>
@@ -138,6 +136,22 @@ export default function OnboardingPage() {
                 </div>
               </button>
             ))}
+          </div>
+          {/* Mode discovery - quick nudge so the user knows what's available
+              once they finish onboarding. Includes video as a first-class
+              option alongside the speaking modes. We deliberately don't
+              make this an interactive picker; the home dashboard has the
+              proper mode-card grid. This is just orientation. */}
+          <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-paper-2)] px-4 py-3">
+            <p className="text-xs font-medium uppercase tracking-wider text-[var(--color-mute)]">
+              What you&apos;ll have access to
+            </p>
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-ink-2)]">
+              7 voice-conversation modes (casual, interview, workplace, travel, networking, debate,
+              storytelling), reading-aloud with pronunciation feedback, and{" "}
+              <strong className="text-[var(--color-ink)]">Video practice</strong> - tap any word
+              in real YouTube captions to learn it. All free.
+            </p>
           </div>
           <Button onClick={finish} disabled={submitting} className="self-end">
             {submitting ? "Saving…" : "Start practicing"} <ArrowRight className="h-4 w-4" />

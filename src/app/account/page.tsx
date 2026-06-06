@@ -1,4 +1,4 @@
-// Server-component shell — gates the settings page on auth. The actual
+// Server-component shell - gates the settings page on auth. The actual
 // form lives in AccountSettings.tsx as a client island. This split exists
 // because the parent /account/layout.tsx no longer enforces auth (see
 // the comment there for the soft-delete edge case it was creating).

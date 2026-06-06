@@ -8,7 +8,7 @@
 // tokens. A target word that's adjacent to its match is "matched"; one that
 // has no match in the transcript is "skipped"; one whose neighbor in the
 // transcript looks like a near-miss is "substituted". This is good enough
-// for v1 — we can swap in proper edit-distance later if needed.
+// for v1 - we can swap in proper edit-distance later if needed.
 
 import { ReadingReportSchema, type PronunciationHint, type ReadingReport, type WordMatch } from "@/lib/schemas/reading";
 import { callAI } from "@/lib/aicore/provider";
@@ -95,7 +95,7 @@ function diffTokens(target: string[], heard: string[]): WordMatch[] {
       if (heardCursor < heard.length) heardCursor++;
       result.push({ target: target[ti], status: "matched" });
     } else {
-      // Unmatched target — look ahead in heard tokens until the next matched
+      // Unmatched target - look ahead in heard tokens until the next matched
       // heard token, gather candidates.
       const candidates: string[] = [];
       let k = heardCursor;
@@ -163,7 +163,7 @@ interface ScoringInputs {
   transcript: string;
   targetWpm: number;
   durationSec: number;
-  /** Optional telemetry from useTelemetry — adds confidence + fluency signals. */
+  /** Optional telemetry from useTelemetry - adds confidence + fluency signals. */
   telemetry?: {
     pitchStdDev?: number;
     rmsStdDev?: number;
@@ -230,20 +230,20 @@ const HINT_SYSTEM = `You produce ACTIONABLE pronunciation guides for an English 
 
 For each (target_word, heard_word) pair, decide if the substitution suggests a real pronunciation issue (versus a random STT glitch). If yes, produce a guide with FOUR fields:
 
-1. **word** — the target word (verbatim).
-2. **heard** — what STT heard (verbatim, or null if not applicable).
-3. **ipa** — the standard IPA transcription, e.g. "/θriː/" for "three", "/wɪð/" for "with". Include slashes. If you're not confident in the IPA, omit this field.
-4. **plain** — a plain-English mouth-shape instruction the learner can act on. This is the most important field. Use ALL-CAPS for emphasis on which sound to focus on. Examples:
-   - three → "TH-ree — place your tongue between your teeth, push air, then say 'ree'"
-   - with → "wi-TH — start with 'wi', then place tongue between teeth and push air for the 'th'"
-   - very → "V-eh-ree — bite your bottom lip lightly with top teeth, then voice the 'V'"
-   - asked → "AHSK-T — say 'ask', then add a quick 'T' at the end (don't drop it)"
-   - about → "uh-BOWT — quick 'uh', stress the 'BOWT'"
-5. **hint** — one short sentence on what the learner likely did (so they understand WHY it was misheard). e.g. "STT heard 'tree' — the 'th' sound was probably replaced with 't'."
+1. **word** - the target word (verbatim).
+2. **heard** - what STT heard (verbatim, or null if not applicable).
+3. **ipa** - the standard IPA transcription, e.g. "/θriː/" for "three", "/wɪð/" for "with". Include slashes. If you're not confident in the IPA, omit this field.
+4. **plain** - a plain-English mouth-shape instruction the learner can act on. This is the most important field. Use ALL-CAPS for emphasis on which sound to focus on. Examples:
+   - three → "TH-ree - place your tongue between your teeth, push air, then say 'ree'"
+   - with → "wi-TH - start with 'wi', then place tongue between teeth and push air for the 'th'"
+   - very → "V-eh-ree - bite your bottom lip lightly with top teeth, then voice the 'V'"
+   - asked → "AHSK-T - say 'ask', then add a quick 'T' at the end (don't drop it)"
+   - about → "uh-BOWT - quick 'uh', stress the 'BOWT'"
+5. **hint** - one short sentence on what the learner likely did (so they understand WHY it was misheard). e.g. "STT heard 'tree' - the 'th' sound was probably replaced with 't'."
 
 Common pronunciation patterns to watch for:
-- 'th' sounds (voiced /ð/ as in "this" / unvoiced /θ/ as in "three") — often replaced with 't', 'd', 'f', 's'
-- 'v'/'w' confusion (Slavic, Indian L1 — top teeth on bottom lip vs lips rounded)
+- 'th' sounds (voiced /ð/ as in "this" / unvoiced /θ/ as in "three") - often replaced with 't', 'd', 'f', 's'
+- 'v'/'w' confusion (Slavic, Indian L1 - top teeth on bottom lip vs lips rounded)
 - Final consonant clusters dropped ('asked' → 'ast', 'films' → 'fim')
 - Schwa/unstressed vowel issues (English uses /ə/ heavily)
 - 'l'/'r' confusion (some East Asian L1)
@@ -303,7 +303,7 @@ async function buildPronunciationHints(
     ) continue;
     const e = entry as Record<string, unknown>;
     if (typeof e.word !== "string") continue;
-    // `plain` is the actionable field — require it; fall back to hint if missing.
+    // `plain` is the actionable field - require it; fall back to hint if missing.
     const plain =
       typeof e.plain === "string" && e.plain.trim()
         ? e.plain.slice(0, 180)
@@ -342,19 +342,19 @@ export async function runReadingAnalyze(args: {
   const { scores, stats } = scoreReading(args, matches);
   const pronunciationHints = await buildPronunciationHints(matches, args.userId);
 
-  // Compose strengths + improvements heuristically — no extra LLM call.
+  // Compose strengths + improvements heuristically - no extra LLM call.
   const strengths: string[] = [];
   const improvements: string[] = [];
 
-  if (scores.accuracy >= 90) strengths.push("Excellent coverage — you read nearly every word.");
-  else if (scores.accuracy >= 75) strengths.push("Good coverage — most of the passage came through.");
-  if (scores.pace >= 85) strengths.push("Strong pacing — you matched the target speed closely.");
-  if (scores.confidence >= 75) strengths.push("Expressive delivery — good pitch and volume variation.");
-  if (scores.clarity >= 85) strengths.push("Clear articulation — most words came through cleanly.");
+  if (scores.accuracy >= 90) strengths.push("Excellent coverage - you read nearly every word.");
+  else if (scores.accuracy >= 75) strengths.push("Good coverage - most of the passage came through.");
+  if (scores.pace >= 85) strengths.push("Strong pacing - you matched the target speed closely.");
+  if (scores.confidence >= 75) strengths.push("Expressive delivery - good pitch and volume variation.");
+  if (scores.clarity >= 85) strengths.push("Clear articulation - most words came through cleanly.");
 
   if (scores.accuracy < 75) {
     improvements.push(
-      `Accuracy was ${scores.accuracy}% — slow down a touch and finish each word; some were skipped.`,
+      `Accuracy was ${scores.accuracy}% - slow down a touch and finish each word; some were skipped.`,
     );
   }
   if (scores.pace < 70) {
@@ -365,17 +365,17 @@ export async function runReadingAnalyze(args: {
     }
   }
   if (scores.fluency < 70) {
-    improvements.push("Smooth out the delivery — fewer mid-sentence pauses, fewer fillers.");
+    improvements.push("Smooth out the delivery - fewer mid-sentence pauses, fewer fillers.");
   }
   if (scores.confidence < 60) {
-    improvements.push("Add more vocal expression — vary your volume and pitch for emphasis.");
+    improvements.push("Add more vocal expression - vary your volume and pitch for emphasis.");
   }
   if (scores.clarity < 70 && pronunciationHints.length > 0) {
-    improvements.push("Several words were misheard — see the pronunciation hints below.");
+    improvements.push("Several words were misheard - see the pronunciation hints below.");
   }
 
   // Always at least one item in each.
-  if (strengths.length === 0) strengths.push("You completed the reading — that's the hardest part.");
+  if (strengths.length === 0) strengths.push("You completed the reading - that's the hardest part.");
   if (improvements.length === 0) {
     improvements.push("Try a faster passage or higher difficulty level next session.");
   }

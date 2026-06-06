@@ -3,7 +3,7 @@
 // Casual / quick-reply chat modes prefer Haiku (cheaper, faster) IF a Haiku
 // deployment exists in the tenant. Modes that benefit from deeper reasoning
 // (interview, debate) always use Sonnet. The analyze pipeline always uses
-// Sonnet — schema fidelity + nuance both matter.
+// Sonnet - schema fidelity + nuance both matter.
 //
 // All cheap background tasks (mistake classification, exercise generation,
 // brief composition, memory-note summarization, attempt scoring) ALSO want
@@ -13,7 +13,7 @@
 import { pickFirstAvailableModel } from "./provider";
 import type { ModeId } from "@/lib/modes";
 
-// Haiku candidate names — the tenant's exact name varies; we substring-match.
+// Haiku candidate names - the tenant's exact name varies; we substring-match.
 const HAIKU_CANDIDATES = [
   "anthropic--claude-haiku-4-5",
   "anthropic--claude-haiku-4-5-20251001",
@@ -37,9 +37,9 @@ async function getHaikuModel(): Promise<string | null> {
     const found = await pickFirstAvailableModel(HAIKU_CANDIDATES);
     haikuChoice = { resolved: true, model: found };
     if (found) {
-      console.log(`[modelSelect] Haiku available: ${found} — using for cheap tasks`);
+      console.log(`[modelSelect] Haiku available: ${found} - using for cheap tasks`);
     } else {
-      console.log("[modelSelect] no Haiku deployment found — Sonnet everywhere");
+      console.log("[modelSelect] no Haiku deployment found - Sonnet everywhere");
     }
   } catch (e) {
     // Listing call failed (auth, network). Pretend Haiku isn't there and
@@ -66,13 +66,13 @@ export async function pickChatModel(mode: ModeId): Promise<string> {
 }
 
 /**
- * Resolve the model for a "cheap" background task — mistake classification,
+ * Resolve the model for a "cheap" background task - mistake classification,
  * exercise generation, brief composition, memory-note summarization, attempt
  * scoring. Returns the Haiku model name when deployed, or `undefined` to let
  * the provider fall back to SAP_MODEL (Sonnet by default).
  *
  * Returning `undefined` instead of the Sonnet string means callers can pass
- * `model: undefined` to streamAI/callAI without forcing a model name — the
+ * `model: undefined` to streamAI/callAI without forcing a model name - the
  * provider's existing fallback logic kicks in. This is intentional: if you
  * change SAP_MODEL to a different Sonnet variant later, these tasks pick
  * that up automatically.

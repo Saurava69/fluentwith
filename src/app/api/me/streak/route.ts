@@ -1,4 +1,4 @@
-// GET /api/me/streak — consecutive-day count of practice activity.
+// GET /api/me/streak - consecutive-day count of practice activity.
 // "Activity" = at least one practice_session started OR one exercise_attempts.
 // Resets when there's a gap day. Returns { current, longest }.
 

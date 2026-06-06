@@ -1,6 +1,6 @@
 "use client";
 
-// useAudioMeter — runs in parallel with Web Speech API.
+// useAudioMeter - runs in parallel with Web Speech API.
 //
 // Owns: the user's mic MediaStream + a WebAudio graph that frame-by-frame
 // computes RMS energy and fundamental-frequency (pitch) estimates. From those,
@@ -12,7 +12,7 @@
 //
 // The hook is intentionally separate from useSpeech so the two run on the
 // same MediaStream without fighting each other. Web Speech API uses its own
-// black-box mic capture, so we open a parallel one — the OS multiplexes.
+// black-box mic capture, so we open a parallel one - the OS multiplexes.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { acquireSharedMicStream } from "@/lib/audio/sharedMicStream";
@@ -31,15 +31,15 @@ export interface SpeechSegment {
   startedAt: number;
   /** Epoch ms. */
   endedAt: number;
-  /** ms — endedAt - startedAt. */
+  /** ms - endedAt - startedAt. */
   durationMs: number;
   /** Mean RMS during the segment. */
   meanRms: number;
   /** Mean pitch (Hz) over voiced frames in the segment. */
   meanPitch: number;
-  /** Std-dev of pitch (Hz) — 0 = monotone. */
+  /** Std-dev of pitch (Hz) - 0 = monotone. */
   pitchStdDev: number;
-  /** Std-dev of RMS — 0 = flat-volume. */
+  /** Std-dev of RMS - 0 = flat-volume. */
   rmsStdDev: number;
 }
 
@@ -63,7 +63,7 @@ interface UseAudioMeterApi {
 }
 
 // ─── VAD tuning ─────────────────────────────────────────────────────────────
-// Chosen to be permissive — it's worse to miss a quiet syllable than to
+// Chosen to be permissive - it's worse to miss a quiet syllable than to
 // over-count a half-second of breath as speech.
 const FRAME_SIZE = 2048;
 const RMS_THRESHOLD_ENTER = 0.012; // start voiced when RMS crosses up
@@ -126,7 +126,7 @@ export function useAudioMeter(): UseAudioMeterApi {
       void ctxRef.current.close().catch(() => undefined);
       ctxRef.current = null;
     }
-    // Release our share of the shared stream — the singleton tears it down
+    // Release our share of the shared stream - the singleton tears it down
     // when no one else is using it. Don't stop tracks ourselves; another
     // consumer may still need them.
     if (releaseStreamRef.current) {
@@ -183,12 +183,12 @@ export function useAudioMeter(): UseAudioMeterApi {
       analyserRef.current.getFloatTimeDomainData(timeData);
       const now = Date.now();
 
-      // RMS — average of squared samples → sqrt.
+      // RMS - average of squared samples → sqrt.
       let sumSq = 0;
       for (let i = 0; i < timeData.length; i++) sumSq += timeData[i] * timeData[i];
       const rms = Math.sqrt(sumSq / timeData.length);
 
-      // Pitch — only attempt when there's energy; saves CPU.
+      // Pitch - only attempt when there's energy; saves CPU.
       let pitch: number | null = null;
       if (rms > RMS_THRESHOLD_EXIT) {
         pitch = estimatePitch(timeData, ctx.sampleRate);
@@ -235,7 +235,7 @@ export function useAudioMeter(): UseAudioMeterApi {
         }
 
         if (belowCountRef.current >= EXIT_FRAMES) {
-          // Speech end — emit segment summary.
+          // Speech end - emit segment summary.
           const endedAt = now;
           const durationMs = endedAt - seg.startedAt;
           const meanRms = seg.totalFrames ? seg.rmsSum / seg.totalFrames : 0;
@@ -255,7 +255,7 @@ export function useAudioMeter(): UseAudioMeterApi {
             rmsStdDev: Math.sqrt(Math.max(0, rmsVar)),
           };
 
-          // Discard segments shorter than 150 ms — those are usually mouth
+          // Discard segments shorter than 150 ms - those are usually mouth
           // clicks or background blips.
           if (durationMs >= 150) {
             setTotalSpeakingMs((prev) => prev + durationMs);
@@ -321,7 +321,7 @@ function estimatePitch(buf: Float32Array, sampleRate: number): number | null {
       }
       foundPeak = true;
     } else if (foundPeak) {
-      // We're past the peak — stop early.
+      // We're past the peak - stop early.
       break;
     }
     lastCorr = corr;

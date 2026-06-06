@@ -15,7 +15,7 @@ export function ScoreGrid({ scores }: { scores: Scores }) {
   );
 
   return (
-    <div className="flex flex-col items-center gap-5 rounded-2xl border border-[var(--color-line)] bg-white p-4 sm:gap-6 sm:p-6">
+    <div className="flex flex-col items-center gap-5 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-4 sm:gap-6 sm:p-6">
       <ScoreRing value={overall} label="Overall" size={120} color="var(--color-ink)" big />
       <div className="grid w-full grid-cols-3 gap-3 sm:grid-cols-5 sm:gap-4">
         {ENTRIES.map((e) => (

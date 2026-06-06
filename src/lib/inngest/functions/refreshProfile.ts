@@ -7,7 +7,7 @@
 // Steps:
 //   1. Aggregate active mistakes by ruleKey (last 30 days).
 //   2. Compute trends per category (improving / stable / regressing).
-//   3. Pull the latest analysis report's scores for level estimation —
+//   3. Pull the latest analysis report's scores for level estimation -
 //      from BOTH conversational analysis_reports AND reading_attempts,
 //      since either mode produces a 5-score report. Without this, a
 //      reading-only user has no scoreMean and thus a null CEFR.
@@ -26,7 +26,7 @@ import type { Scores } from "@/lib/schemas/analysis";
 import type { TopMistake } from "@/lib/db/schema/personalization";
 
 async function refreshFor(userId: string) {
-  // Top mistakes — use aggregate query (last 30 days, active).
+  // Top mistakes - use aggregate query (last 30 days, active).
   const aggregates = await aggregateActiveByRule(userId, 30);
   const topMistakes: TopMistake[] = aggregates.slice(0, 5).map((a) => ({
     ruleKey: a.ruleKey,
@@ -77,7 +77,7 @@ async function refreshFor(userId: string) {
   }
 
   // Latest scores for CEFR estimation. Pull BOTH conversational and reading
-  // reports — both produce a 5-score report (different score names, but
+  // reports - both produce a 5-score report (different score names, but
   // each 0-100 and meaningful as an aggregate). We take the most recent 3
   // overall, regardless of which mode they came from, and average each
   // report's 5 scores into a single overall, then average those.

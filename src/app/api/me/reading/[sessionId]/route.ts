@@ -1,4 +1,4 @@
-// GET /api/me/reading/[sessionId] — fetch a reading attempt + its report.
+// GET /api/me/reading/[sessionId] - fetch a reading attempt + its report.
 // Powers the reading report page. Auth-gated, scoped to the user.
 
 import { NextRequest } from "next/server";

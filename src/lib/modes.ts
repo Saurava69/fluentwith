@@ -6,7 +6,8 @@ export type ModeId =
   | "networking"
   | "debate"
   | "storytelling"
-  | "reading";
+  | "reading"
+  | "video";
 
 export type Difficulty = "beginner" | "intermediate" | "advanced";
 
@@ -16,7 +17,7 @@ export interface ModeMeta {
   oneLiner: string;
   iconKey: string;
   /** Soft accent class applied to the mode card. */
-  accent: "coral" | "violet" | "sky" | "amber" | "emerald" | "rose" | "indigo";
+  accent: "coral" | "violet" | "sky" | "amber" | "emerald" | "rose" | "indigo" | "teal";
 }
 
 export const MODES: ModeMeta[] = [
@@ -76,12 +77,19 @@ export const MODES: ModeMeta[] = [
     iconKey: "ScrollText",
     accent: "sky",
   },
+  {
+    id: "video",
+    label: "Video",
+    oneLiner: "Tap words, save meanings, build vocab from real videos",
+    iconKey: "Youtube",
+    accent: "teal",
+  },
 ];
 
 export const DIFFICULTIES: { id: Difficulty; label: string; blurb: string }[] = [
   { id: "beginner", label: "Beginner", blurb: "Simple words, slow pace, gentle prompts" },
   { id: "intermediate", label: "Intermediate", blurb: "Everyday English with idioms and follow-ups" },
-  { id: "advanced", label: "Advanced", blurb: "Idiomatic, nuanced, fast — pushed harder" },
+  { id: "advanced", label: "Advanced", blurb: "Idiomatic, nuanced, fast - pushed harder" },
 ];
 
 export function getMode(id: string): ModeMeta | undefined {

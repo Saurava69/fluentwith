@@ -76,9 +76,9 @@ function renderWithMarks(
         onClick={() => setOpen(active ? null : key)}
         className={`mx-0.5 rounded px-0.5 underline decoration-2 decoration-dotted underline-offset-2 transition-colors ${
           isUser
-            ? "decoration-[var(--color-coral)] hover:bg-white/10"
-            : "decoration-[var(--color-coral)] hover:bg-white"
-        } ${active ? (isUser ? "bg-white/10" : "bg-white") : ""}`}
+            ? "decoration-[var(--color-coral)] hover:bg-[var(--color-line)]/10"
+            : "decoration-[var(--color-coral)] hover:bg-[var(--color-line)]"
+        } ${active ? (isUser ? "bg-[var(--color-paper-2)]/10" : "bg-[var(--color-paper-2)]") : ""}`}
       >
         {a.span}
       </button>,
@@ -111,7 +111,7 @@ function Tooltip({
   return (
     <div
       className={`mt-3 flex flex-col gap-2 rounded-xl p-3 text-sm ${
-        isUser ? "bg-white/10" : "bg-white border border-[var(--color-line)]"
+        isUser ? "bg-[var(--color-paper-2)]/10" : "bg-[var(--color-paper-2)] border border-[var(--color-line)]"
       }`}
     >
       <div className="flex items-center justify-between">

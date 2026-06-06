@@ -4,17 +4,17 @@
 // /api/sessions/[id]/end-reading immediately after the user finishes
 // reading a passage.
 //
-// Why this exists: same reason as analyzeSession.ts — keep AI work out
+// Why this exists: same reason as analyzeSession.ts - keep AI work out
 // of the HTTP request path. runReadingAnalyze does a Haiku call (600
 // output tokens, typically 3-8s), which is fine on Vercel today but
 // (a) gives no headroom for Groq slow paths, and (b) blocks future
 // heavier pronunciation models. Moving it to Inngest fixes both with
-// zero downside — the route still returns instantly, the user still
+// zero downside - the route still returns instantly, the user still
 // sees a loading state on the report page, and Inngest handles
 // retries on flaky LLM calls.
 //
 // The event payload is intentionally small (just IDs + numbers). The
-// large blobs — transcript, passage text, telemetry — are read back
+// large blobs - transcript, passage text, telemetry - are read back
 // from the database here in step 1, since events should be small per
 // Inngest's guidance.
 //
@@ -66,7 +66,7 @@ export const analyzeReading = inngest.createFunction(
 
     if (!inputs.attempt) {
       // The route should have inserted a stub before firing the event.
-      // If we get here, something went wrong — mark failed and bail.
+      // If we get here, something went wrong - mark failed and bail.
       await step.run("mark-failed-missing-stub", async () => {
         await setAnalysisStatus(userId, sessionId, "failed");
       });

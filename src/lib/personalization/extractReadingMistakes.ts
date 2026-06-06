@@ -29,9 +29,9 @@ Each input is a (target_word, heard_word) pair where speech-to-text heard the wr
 
 ${TAXONOMY}
 
-If nothing fits, return "pronunciation.other" — but only as a last resort.
+If nothing fits, return "pronunciation.other" - but only as a last resort.
 
-Respond with ONLY a JSON array of strings — one ruleKey per input pair, in the same order. No prose, no fences.`;
+Respond with ONLY a JSON array of strings - one ruleKey per input pair, in the same order. No prose, no fences.`;
 
 const ResultSchema = z.array(z.string());
 
@@ -54,7 +54,7 @@ export async function extractReadingMistakes(args: {
   wordMatches: WordMatch[];
   hints: PronunciationHint[];
 }): Promise<ExtractedReadingMistake[]> {
-  // Substitutions only — skipped words are usually attention/audio issues,
+  // Substitutions only - skipped words are usually attention/audio issues,
   // not pronunciation patterns we can drill.
   const subs = args.wordMatches.filter(
     (m): m is WordMatch & { heard: string } =>
@@ -62,7 +62,7 @@ export async function extractReadingMistakes(args: {
   );
   if (subs.length === 0) return [];
 
-  // De-duplicate by target word — if "three" was misread 4 times, we still
+  // De-duplicate by target word - if "three" was misread 4 times, we still
   // only want one Mistake row this session (the recurrence detector aggregates
   // across sessions, not within one session).
   const seen = new Set<string>();

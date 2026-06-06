@@ -6,7 +6,7 @@
 //   event: error  | data: {"message":"..."}
 //
 // Optional `onComplete(fullText)` callback fires once the assistant has
-// finished streaming — used by /api/chat to persist the assistant message.
+// finished streaming - used by /api/chat to persist the assistant message.
 
 import { streamAI, type AIMessage, type StreamOptions } from "./provider";
 

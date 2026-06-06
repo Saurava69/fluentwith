@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Inline mode/difficulty enums — kept in sync with src/lib/modes.ts and the
+// Inline mode/difficulty enums - kept in sync with src/lib/modes.ts and the
 // Postgres enums in src/lib/db/schema/enums.ts. Three sources of truth, all
 // matching strings.
 export const ModeSchema = z.enum([
@@ -12,6 +12,7 @@ export const ModeSchema = z.enum([
   "debate",
   "storytelling",
   "reading",
+  "video",
 ]);
 export const DifficultySchema = z.enum(["beginner", "intermediate", "advanced"]);
 
@@ -20,7 +21,7 @@ export const DifficultySchema = z.enum(["beginner", "intermediate", "advanced"])
 export const TelemetrySchema = z.object({
   /** Average words-per-minute over the full session, computed from real speakingMs. */
   wpm: z.number().min(0).max(400),
-  /** { "um": 4, "like": 7 } — user-side counts (regex tally; STT often strips "um/uh").
+  /** { "um": 4, "like": 7 } - user-side counts (regex tally; STT often strips "um/uh").
    *  Keys are filler/hedge tokens (capped at 50 chars to bound payload size). */
   fillers: z.record(z.string().max(50), z.number().int().nonnegative()),
   /** Detected pauses inside user turns. */
@@ -37,9 +38,9 @@ export const TelemetrySchema = z.object({
   intraTurnPauseCount: z.number().int().nonnegative().optional(),
   /** Mean fundamental frequency in Hz across voiced frames. */
   pitchHz: z.number().nonnegative().optional(),
-  /** Pitch variance — 0 = monotone, 30+ = expressive. */
+  /** Pitch variance - 0 = monotone, 30+ = expressive. */
   pitchStdDev: z.number().nonnegative().optional(),
-  /** Volume variance — 0 = flat. */
+  /** Volume variance - 0 = flat. */
   rmsStdDev: z.number().nonnegative().optional(),
 
   // ── Text-derived extras ───────────────────────────────────────────────

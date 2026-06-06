@@ -1,4 +1,4 @@
-// GET /api/me/mistakes — recent active mistakes, grouped by ruleKey
+// GET /api/me/mistakes - recent active mistakes, grouped by ruleKey
 import { auth } from "@/lib/auth";
 import { aggregateActiveByRule } from "@/lib/db/queries/mistakes";
 

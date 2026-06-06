@@ -7,7 +7,7 @@
 //   - cadence: per-day activity bitmap for the last 30 days
 //   - byMode: session count per mode (last 30d) for the practice mix bar
 //   - scoreTrend: overall score per session for the last 14 ENDED sessions
-//                 (mixes conversational + reading reports — same shape)
+//                 (mixes conversational + reading reports - same shape)
 //   - fixedRules: ruleKeys recently moved to status='fixed' (drill closeouts)
 //
 // All queries scoped by authenticated userId. Cache-Control inherits
@@ -98,7 +98,7 @@ export async function GET(): Promise<Response> {
 
   // ── Score trend (last 14 ENDED sessions, mixed conv + reading) ─────────
   // For each session we compute one overall = mean of its 5 scores. Mixing
-  // is intentional — same 0-100 axis, even if the score names differ.
+  // is intentional - same 0-100 axis, even if the score names differ.
   // Returned newest-last so the chart x-axis reads left → right = older → newer.
   const convReports = await db
     .select({

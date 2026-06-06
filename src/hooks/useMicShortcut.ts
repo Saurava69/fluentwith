@@ -1,6 +1,6 @@
 "use client";
 
-// useMicShortcut — keyboard binding for mic toggle.
+// useMicShortcut - keyboard binding for mic toggle.
 //
 // Default chord: Cmd+Shift+M (mac) / Ctrl+Shift+M (everywhere else).
 // Why this combo:
@@ -9,7 +9,7 @@
 //   - Doesn't conflict with browser shortcuts: Cmd+M minimizes, Cmd+Shift+M
 //     is unused in Chrome / Safari / Firefox / Edge
 //
-// We deliberately don't use bare Space (push-to-talk style) — it'd prevent
+// We deliberately don't use bare Space (push-to-talk style) - it'd prevent
 // users from typing space in the editable transcript textarea.
 //
 // `enabled` lets the caller turn it off (e.g., while a modal is open or

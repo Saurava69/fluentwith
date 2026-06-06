@@ -1,8 +1,8 @@
-// User dashboard at /app — formerly the home page. Renders for authenticated
+// User dashboard at /app - formerly the home page. Renders for authenticated
 // + onboarded users only (gated by the parent layout).
 //
 // Branches the first-time experience by session count:
-//   0 ended sessions  → <WelcomeFirstSession /> — focused, single CTA into
+//   0 ended sessions  → <WelcomeFirstSession /> - focused, single CTA into
 //                       Casual mode at their onboarded difficulty + a small
 //                       "what to expect" panel. The user can dismiss to
 //                       see the regular dashboard.
@@ -17,9 +17,19 @@ import { HomeHeader } from "@/components/home/HomeHeader";
 import { HomeContent } from "@/components/home/HomeContent";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { WelcomeFirstSession } from "@/components/home/WelcomeFirstSession";
+import { pickWordsForDate } from "@/lib/wordOfTheDay/words";
 import { db } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+
+/** UTC YYYY-MM-DD for the current date - used as the WOTD selection
+ *  key. UTC (not server-local) so all users worldwide see the same
+ *  word on the same day, regardless of where the lambda happened to
+ *  run. */
+function todayUtcDateKey(): string {
+  const d = new Date();
+  return `${d.getUTCFullYear()}-${(d.getUTCMonth() + 1).toString().padStart(2, "0")}-${d.getUTCDate().toString().padStart(2, "0")}`;
+}
 
 export default async function AppHomePage() {
   const session = await auth();
@@ -39,6 +49,11 @@ export default async function AppHomePage() {
       .then((rows) => rows[0] ?? null),
   ]);
 
+  // Word of the day - deterministic by UTC date, picked server-side so
+  // SSR matches the client and the picks survive a hydration round trip.
+  const wotdDateKey = todayUtcDateKey();
+  const wotdWords = pickWordsForDate(new Date(), 3);
+
   const isFirstTime = journey.endedSessionCount === 0;
 
   return (
@@ -54,6 +69,8 @@ export default async function AppHomePage() {
         <HomeContent
           modesCompleted={journey.modesCompleted}
           totalSessions={journey.endedSessionCount}
+          wotdWords={wotdWords}
+          wotdDateKey={wotdDateKey}
         />
       )}
       <SiteFooter />

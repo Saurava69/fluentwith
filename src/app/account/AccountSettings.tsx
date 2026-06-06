@@ -2,7 +2,7 @@
 
 // Client island for the account settings form. Was previously the entire
 // /account/page.tsx but got split out so the parent can be a server
-// component that runs requireAuth (the layout no longer does that — see
+// component that runs requireAuth (the layout no longer does that - see
 // /account/layout.tsx for why).
 
 import { useState } from "react";
@@ -70,7 +70,7 @@ export function AccountSettings() {
           <div>
             <a
               href="/api/me/export"
-              className="inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-white px-4 py-2 text-sm font-medium hover:bg-[var(--color-paper-2)]"
+              className="inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-4 py-2 text-sm font-medium hover:bg-[var(--color-line)]"
             >
               <Download className="h-4 w-4" /> Download my data
             </a>
@@ -86,7 +86,7 @@ export function AccountSettings() {
           <p className="text-sm text-[var(--color-ink-2)]">
             This marks your account for deletion. Your sessions, messages, mistakes, drills, and snapshots
             are hard-deleted within 30 days. <strong>You can change your mind</strong> by signing in again
-            within those 30 days — we&apos;ll show you a restore screen.
+            within those 30 days - we&apos;ll show you a restore screen.
           </p>
           <p className="text-sm text-[var(--color-ink-2)]">
             Type <code className="rounded bg-[var(--color-paper-2)] px-1 py-0.5 font-mono text-xs">delete</code>{" "}
@@ -98,7 +98,7 @@ export function AccountSettings() {
               onChange={(e) => setConfirm(e.target.value)}
               placeholder="delete"
               disabled={deleting}
-              className="rounded-lg border border-[var(--color-line)] bg-white px-3 py-2 text-sm focus:border-[var(--color-bad)] focus:outline-none disabled:opacity-50"
+              className="rounded-lg border border-[var(--color-line)] bg-[var(--color-paper-2)] px-3 py-2 text-sm focus:border-[var(--color-bad)] focus:outline-none disabled:opacity-50"
             />
             <Button
               variant="danger"

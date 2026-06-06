@@ -28,7 +28,7 @@ export function TranscriptPane({ turns, draft, interim, thinking }: TranscriptPa
   return (
     <div
       ref={ref}
-      className="flex h-full flex-col gap-3 overflow-y-auto rounded-2xl border border-[var(--color-line)] bg-white p-4 sm:p-5"
+      className="flex h-full flex-col gap-3 overflow-y-auto rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-4 sm:p-5"
     >
       {empty && (
         <div className="m-auto max-w-sm text-center text-sm text-[var(--color-mute)]">
@@ -40,7 +40,7 @@ export function TranscriptPane({ turns, draft, interim, thinking }: TranscriptPa
         <Bubble key={i} role={t.role} text={t.content} />
       ))}
 
-      {/* Show the streaming bubble OR the thinking bubble — never both. Once
+      {/* Show the streaming bubble OR the thinking bubble - never both. Once
           the first token lands, `draft` is non-empty and we switch to the
           live stream. */}
       {draft ? (

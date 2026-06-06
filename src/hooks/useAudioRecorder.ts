@@ -1,13 +1,13 @@
 "use client";
 
-// useAudioRecorder — captures the user's microphone to a single Blob.
+// useAudioRecorder - captures the user's microphone to a single Blob.
 //
 // Uses the shared mic singleton (lib/audio/sharedMicStream) so the recorder
 // and the audio meter operate on the SAME MediaStream and the SAME echo-
 // cancellation pipeline. Opening parallel streams produces audible echo /
 // triple-tracking, which is the bug this hook was originally exhibiting.
 //
-// Web Speech API still opens its own mic — that's unavoidable and harmless
+// Web Speech API still opens its own mic - that's unavoidable and harmless
 // because Web Speech doesn't pipe audio back through speakers.
 //
 // Lifecycle:
@@ -23,7 +23,7 @@ export interface RecordedClip {
   blob: Blob;
   mimeType: string;
   durationMs: number;
-  /** Wall-clock (Date.now) at recorder.start() — used by callers that need
+  /** Wall-clock (Date.now) at recorder.start() - used by callers that need
    *  per-turn timestamps for telemetry / logging. */
   startedAtMs: number;
   /** Wall-clock (Date.now) at recorder.stop() resolution. */
@@ -80,7 +80,7 @@ export function useAudioRecorder(): UseAudioRecorderApi {
       try { recorderRef.current.stop(); } catch { /* ignore */ }
     }
     recorderRef.current = null;
-    // Release our share of the shared stream — we DON'T stop tracks here
+    // Release our share of the shared stream - we DON'T stop tracks here
     // because another consumer (the audio meter) may still be using them.
     if (releaseStreamRef.current) {
       try { releaseStreamRef.current(); } catch { /* ignore */ }
@@ -106,12 +106,12 @@ export function useAudioRecorder(): UseAudioRecorderApi {
     rec.ondataavailable = (e) => {
       if (e.data && e.data.size > 0) chunksRef.current.push(e.data);
     };
-    // No timeslice — let MediaRecorder emit ONE complete chunk on stop().
+    // No timeslice - let MediaRecorder emit ONE complete chunk on stop().
     // Passing `1000` here splits the recording into 1s chunks, each carrying
     // its own WebM/Opus header. Concatenating those with new Blob([...]) yields
     // a container with repeated headers/cluster offsets, which the browser
     // decoder can render as overlapping (echo-y) audio during initial buffering
-    // — exactly the "echoes while it's loading the chunks, sounds fine after"
+    // - exactly the "echoes while it's loading the chunks, sounds fine after"
     // bug we kept hitting in the playback panel.
     rec.start();
     recorderRef.current = rec;

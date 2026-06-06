@@ -10,10 +10,10 @@
 // Inngest functions can run for hours, so this is the right home.
 //
 // Steps:
-//   1. setAnalysisStatus="running" (idempotent — usually already set
+//   1. setAnalysisStatus="running" (idempotent - usually already set
 //      by the route that fired the event, but defensive in case the
 //      route was killed before that write committed)
-//   2. runAnalyzeFor (the long bit — Inngest will retry once if it errors)
+//   2. runAnalyzeFor (the long bit - Inngest will retry once if it errors)
 //   3. setAnalysisStatus to "ready" / "failed" / "skipped"
 //   4. On "ready", fire "session/analyzed" so the existing extractMistakes
 //      → detectRecurring → generateExercises chain kicks off
@@ -43,7 +43,7 @@ export const analyzeSession = inngest.createFunction(
     });
 
     // The heavy bit. Each Inngest step has its own retry boundary, so
-    // a flaky LLM call doesn't tear down the whole function — just
+    // a flaky LLM call doesn't tear down the whole function - just
     // this step retries.
     const result = await step.run("analyze", async () => {
       return await runAnalyzeFor(userId, sessionId);

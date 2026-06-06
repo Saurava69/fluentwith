@@ -23,7 +23,7 @@ ${TAXONOMY_BLURB}
 
 If nothing fits well, return "word_choice.other".
 
-Respond with ONLY a JSON array of strings — one ruleKey per input annotation, in the same order. No prose, no fences.`;
+Respond with ONLY a JSON array of strings - one ruleKey per input annotation, in the same order. No prose, no fences.`;
 
 const ResultSchema = z.array(z.string());
 
@@ -32,7 +32,7 @@ export async function classifyAnnotations(
 ): Promise<string[]> {
   if (annotations.length === 0) return [];
 
-  // Compact input — one annotation per line.
+  // Compact input - one annotation per line.
   const lines = annotations.map((a, i) => {
     return `${i}. [${a.issue}] said="${a.span.replace(/"/g, '\\"')}" → better="${a.better.replace(/"/g, '\\"')}"`;
   });

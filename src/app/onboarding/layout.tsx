@@ -1,4 +1,4 @@
-// /onboarding — gated so only signed-in users hit it.
+// /onboarding - gated so only signed-in users hit it.
 
 import { requireAuth, getCachedOnboardingStatus } from "@/lib/requireAuth";
 import { redirect } from "next/navigation";

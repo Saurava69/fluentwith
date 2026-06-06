@@ -10,11 +10,11 @@
 // Plus EMAIL_FROM (the From: header, e.g. "fluentwith <hello@yourdomain.com>")
 // and APP_URL (used in templates for links back to the app).
 //
-// If SMTP_URL is unset, sendEmail() logs the message and returns ok — useful
+// If SMTP_URL is unset, sendEmail() logs the message and returns ok - useful
 // for local dev without a real SMTP account.
 //
-// SECURITY: Two open Nodemailer CVEs (vvjj-xcjg-gr5g — SMTP command injection
-// via CRLF in transport `name`; c7w3-x93f-qmm8 — `envelope.size` injection)
+// SECURITY: Two open Nodemailer CVEs (vvjj-xcjg-gr5g - SMTP command injection
+// via CRLF in transport `name`; c7w3-x93f-qmm8 - `envelope.size` injection)
 // are NOT fixable while Auth.js v5 pins nodemailer ^7.x. They're not
 // exploitable in OUR code path: the transport is built from a fixed env URL
 // (no caller-controlled `name`), and sendMail() below never sets `envelope`.
@@ -50,7 +50,7 @@ export async function sendEmail(opts: SendOptions): Promise<{ ok: boolean; reaso
   const t = getTransporter();
   if (!t) {
     if (!warnedNoSmtp) {
-      console.warn("[email] SMTP_URL not set — email is disabled. Subject:", opts.subject);
+      console.warn("[email] SMTP_URL not set - email is disabled. Subject:", opts.subject);
       warnedNoSmtp = true;
     }
     return { ok: false, reason: "smtp-not-configured" };
