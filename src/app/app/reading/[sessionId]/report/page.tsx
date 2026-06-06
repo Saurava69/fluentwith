@@ -39,7 +39,12 @@ const SCORE_ENTRIES: { key: keyof ReadingScores; label: string; color: string }[
 
 export default function ReadingReportPage({ params }: PageProps) {
   const { sessionId } = use(params);
-  const [status, setStatus] = useState<"loading" | "ready" | "skipped" | "failed" | "missing">("loading");
+  // "analyzing" is the new state for the running-but-not-yet-done case.
+  // Pre-Inngest the analyze ran inline so this state never existed; now
+  // it can take ~5-15s typical, ~30s+ for slow Groq runs, so we poll.
+  const [status, setStatus] = useState<
+    "loading" | "analyzing" | "ready" | "skipped" | "failed" | "missing"
+  >("loading");
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<SessionRow | null>(null);
   const [attempt, setAttempt] = useState<AttemptRow | null>(null);
@@ -80,12 +85,53 @@ export default function ReadingReportPage({ params }: PageProps) {
         setError("Analysis failed. Try the reading again.");
         return;
       }
-      // pending / running — for v1 we don't poll; the analyze runs synchronously.
-      setStatus("loading");
+      // pending / running — analyze runs in Inngest now, so poll until
+      // it's ready (or fails, or we time out at ~2 minutes).
+      setStatus("analyzing");
+      void pollUntilReady();
     } catch (e) {
       setStatus("failed");
       setError(e instanceof Error ? e.message : String(e));
     }
+  }
+
+  /**
+   * Poll /api/me/reading/[id] every 2s for up to ~2 minutes. Same
+   * contract as the conversational report's poller — the reading
+   * analyze is normally faster (~5-15s) but slow Groq paths or future
+   * heavier pronunciation models could need the full window.
+   */
+  async function pollUntilReady() {
+    for (let i = 0; i < 60; i++) {
+      await new Promise((r) => setTimeout(r, 2000));
+      try {
+        const res = await fetch(`/api/me/reading/${sessionId}`);
+        if (!res.ok) continue;
+        const data = await res.json();
+        setSession(data.session);
+        setAttempt(data.attempt);
+        if (data.attempt?.report) {
+          const parsed = ReadingReportSchema.safeParse(data.attempt.report);
+          if (parsed.success) {
+            setStatus("ready");
+            return;
+          }
+        }
+        if (data.session?.analysisStatus === "failed") {
+          setStatus("failed");
+          setError("Analysis failed on the server. Try reading again.");
+          return;
+        }
+        if (data.session?.analysisStatus === "skipped") {
+          setStatus("skipped");
+          return;
+        }
+      } catch {
+        // network blip — keep polling
+      }
+    }
+    setStatus("failed");
+    setError("Analysis is taking longer than expected. Try reading again.");
   }
 
   const passage = attempt ? getPassage(attempt.passageId) : null;
@@ -106,6 +152,43 @@ export default function ReadingReportPage({ params }: PageProps) {
 
       {status === "loading" && (
         <p className="text-sm text-[var(--color-mute)]">Loading report…</p>
+      )}
+
+      {status === "analyzing" && (
+        <>
+          <Card>
+            <CardBody className="flex flex-col gap-1.5 pt-5">
+              <div className="flex items-center gap-3">
+                <div className="h-2 w-2 animate-pulse rounded-full bg-[var(--color-coral)]" />
+                <span className="text-sm text-[var(--color-ink-2)]">
+                  Scoring your reading… usually 20–60 seconds.
+                </span>
+              </div>
+              <p className="ml-5 text-xs text-[var(--color-mute)]">
+                Feel free to leave this page — we&apos;ll keep working in the background. Refresh
+                later or check your <Link href="/app/history" className="underline">history</Link>{" "}
+                to find the report.
+              </p>
+            </CardBody>
+          </Card>
+          {/* Skeleton matching the real report layout so the page doesn't feel empty. */}
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="flex flex-col items-center gap-2 rounded-2xl border border-[var(--color-line)] bg-white p-3">
+                <div className="h-16 w-16 animate-pulse rounded-full bg-[var(--color-paper-2)]" />
+                <div className="h-2 w-12 animate-pulse rounded bg-[var(--color-paper-2)]" />
+              </div>
+            ))}
+          </div>
+          <Card>
+            <CardBody className="flex flex-col gap-2 pt-5">
+              <div className="h-3 w-20 animate-pulse rounded bg-[var(--color-paper-2)]" />
+              <div className="h-3 w-full animate-pulse rounded bg-[var(--color-paper-2)]" />
+              <div className="h-3 w-4/5 animate-pulse rounded bg-[var(--color-paper-2)]" />
+              <div className="h-3 w-3/5 animate-pulse rounded bg-[var(--color-paper-2)]" />
+            </CardBody>
+          </Card>
+        </>
       )}
 
       {status === "missing" && (

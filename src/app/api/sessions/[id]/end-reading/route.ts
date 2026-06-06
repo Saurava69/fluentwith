@@ -1,24 +1,33 @@
 // POST /api/sessions/[id]/end-reading
 //
 // Body: { passageId, transcript, targetWpm, durationSec, telemetry }
-// Behavior:
-//   1. Verifies the session belongs to this user and is mode='reading'.
-//   2. Marks the session ended (reuses endSession).
-//   3. Runs the reading analyzer (deterministic + 1 LLM call for hints).
-//   4. Persists the result to reading_attempts.
-//   5. Sets analysisStatus on the parent session row.
 //
-// Skipped if the user transcript is too short (under 10 spoken words).
+// Behavior:
+//   1. Verify session ownership + mode='reading'.
+//   2. Mark the session ended (writes telemetry blob to practiceSessions).
+//   3. Insert a STUB reading_attempts row with the transcript (no report
+//      yet). This makes the attempt visible in /history immediately and
+//      gives the Inngest function something to load.
+//   4. If the transcript is too short (< MIN_SPOKEN_WORDS), short-circuit
+//      with status='skipped' — no AI call needed.
+//   5. Otherwise: setAnalysisStatus='running', fire reading/analyze-requested,
+//      return. The analyzeReading Inngest function picks it up, runs the
+//      Haiku call out-of-band, persists the report, and fans out
+//      reading/analyzed to the mistake-extraction pipeline.
+//
+// Why no inline AI work: same architecture as /api/sessions/[id]/analyze
+// — see analyzeReading.ts. The Haiku call is normally fast (3-8s), but
+// keeping it out of the request path is consistent with the conversational
+// path and gives headroom for slower future models (phoneme-level scoring).
 
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db/client";
-import { practiceSessions, readingAttempts } from "@/lib/db/schema";
+import { readingAttempts } from "@/lib/db/schema";
 import { endSession, getSession, setAnalysisStatus } from "@/lib/db/queries/sessions";
 import { TelemetrySchema } from "@/lib/schemas/analysis";
-import { runReadingAnalyze } from "@/lib/reading/runReadingAnalyze";
 import { getPassage } from "@/lib/reading/passages";
 import { inngest } from "@/lib/inngest/client";
 
@@ -68,75 +77,50 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     return Response.json({ error: "passage not found" }, { status: 404 });
   }
 
-  // Mark ended (parent session row).
+  // Mark ended (writes telemetry to practice_sessions). The Inngest
+  // analyzeReading function reads telemetry back from there.
   if (!sessionRow.endedAt) {
     await endSession(userId, sessionId, telemetry, durationSec);
   }
 
+  // Always upsert a reading_attempts row with the transcript. Two reasons:
+  //   (a) Visible in /history immediately, even before analyze finishes.
+  //   (b) analyzeReading reads transcript back from this row instead of
+  //       carrying it in the event payload (events should be small).
+  // ON CONFLICT keeps idempotency: if the user double-submits or the
+  // route is retried, we don't create duplicate rows.
+  await db
+    .insert(readingAttempts)
+    .values({ sessionId, passageId, targetWpm, transcript, report: null })
+    .onConflictDoUpdate({
+      target: readingAttempts.sessionId,
+      set: { passageId, targetWpm, transcript, createdAt: new Date() },
+    });
+
+  // Skip the analyze for trivially-short transcripts. No AI call, no event.
   const spokenWords = transcript.trim().split(/\s+/).filter(Boolean).length;
   if (spokenWords < MIN_SPOKEN_WORDS) {
     await setAnalysisStatus(userId, sessionId, "skipped");
-    // Still persist the attempt row (no report) so it shows in history.
-    await db.insert(readingAttempts).values({
-      sessionId,
-      passageId,
-      targetWpm,
-      transcript,
-      report: null,
-    });
     return Response.json({ ok: true, status: "skipped" });
   }
 
+  // Set running BEFORE the dispatch so the report page sees a running
+  // state immediately. analyzeReading.ts re-asserts this defensively.
+  await setAnalysisStatus(userId, sessionId, "running");
+
   try {
-    await setAnalysisStatus(userId, sessionId, "running");
-    const report = await runReadingAnalyze({
-      targetText: passage.text,
-      transcript,
-      targetWpm,
-      durationSec,
-      telemetry: {
-        pitchStdDev: telemetry.pitchStdDev,
-        rmsStdDev: telemetry.rmsStdDev,
-        intraTurnPauseCount: telemetry.intraTurnPauseCount,
-        fillers: telemetry.fillers,
-      },
-      userId,
+    await inngest.send({
+      name: "reading/analyze-requested",
+      data: { sessionId, userId, passageId, targetWpm, durationSec },
     });
-
-    await db
-      .insert(readingAttempts)
-      .values({ sessionId, passageId, targetWpm, transcript, report })
-      .onConflictDoUpdate({
-        target: readingAttempts.sessionId,
-        set: { passageId, targetWpm, transcript, report, createdAt: new Date() },
-      });
-    await setAnalysisStatus(userId, sessionId, "ready");
-
-    // Hand off to the personalization pipeline. The Inngest function
-    // extractReadingMistakes turns substituted-word patterns into Mistake
-    // rows, then fans into the same recurring-pattern detector + exercise
-    // generator the conversational pipeline uses.
-    //
-    // Best-effort: a missing/invalid INNGEST_EVENT_KEY (common in local dev
-    // without `inngest-cli` running) must NOT fail the user's session — the
-    // report is already persisted above. Log and move on.
-    try {
-      await inngest.send({
-        name: "reading/analyzed",
-        data: { sessionId, userId },
-      });
-    } catch (e) {
-      console.warn(`[end-reading] inngest dispatch failed for ${sessionId}:`, e);
-    }
-
-    return Response.json({ ok: true, status: "ready" });
   } catch (e) {
-    console.error(`[end-reading] analyze failed for ${sessionId}:`, e);
+    console.error(`[end-reading] couldn't queue analysis for ${sessionId}:`, e);
     await setAnalysisStatus(userId, sessionId, "failed").catch(() => undefined);
-    const detail = e instanceof Error ? e.message : String(e);
-    return Response.json({ error: "analyze failed", detail }, { status: 502 });
+    // Don't fail the request — the session WAS ended, the transcript
+    // IS persisted. The user can retry analyze from the report page.
   }
+
+  return Response.json({ ok: true, status: "running" });
 }
 
 void eq;
-void practiceSessions;

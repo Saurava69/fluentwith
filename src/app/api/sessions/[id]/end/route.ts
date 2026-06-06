@@ -1,21 +1,32 @@
 // POST /api/sessions/[id]/end
-//   Body: { telemetry, durationSec }
-//   Behavior:
-//     1. Marks the session ended.
-//     2. Synchronously calls the analyze pipeline so the report is ready by
-//        the time the client lands on /report/[id]. (Phase 3 will move this
-//        to an Inngest job to free the request.)
 //
-// The analyze call may take 15–40 s on long sessions. We don't `await` it;
-// instead we kick it off and return immediately. The client polls
-// /api/me/sessions/:id which surfaces analysisStatus.
+// Body: { telemetry, durationSec }
+// Behavior:
+//   1. Marks the session ended (writes the final telemetry blob to the
+//      practiceSessions row).
+//   2. Sets analysisStatus = "running".
+//   3. Fires "session/analyze-requested" — analyzeSession.ts (Inngest)
+//      picks it up and runs the long Sonnet call out-of-band.
+//   4. Returns immediately. The client polls /api/me/sessions/[id]
+//      to see when analysisStatus flips to "ready".
+//
+// Why the analyze isn't run inline: it can take 2–4 minutes on long
+// sessions (one Sonnet call with up to 14k output tokens, sometimes
+// retried for schema repair). Vercel's Hobby plan caps function
+// duration at 60s, so the analyze MUST live in an Inngest function
+// (which can run for hours) rather than the HTTP request path.
+//
+// Earlier versions of this route used a "void (async () => {})()"
+// IIFE to fake background execution. That works on a long-lived host
+// but on Vercel the function is killed when the response returns,
+// so the IIFE was being aborted partway through the analyze call.
+// The Inngest dispatch fixes this for real.
 
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { endSession, getSession, setAnalysisStatus } from "@/lib/db/queries/sessions";
 import { TelemetrySchema } from "@/lib/schemas/analysis";
-import { runAnalyzeFor } from "@/lib/analyze/runAnalyze";
 import { inngest } from "@/lib/inngest/client";
 
 export const runtime = "nodejs";
@@ -54,27 +65,23 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   }
 
   await endSession(userId, sessionId, parsed.data.telemetry, parsed.data.durationSec);
+  await setAnalysisStatus(userId, sessionId, "running");
 
-  // Fire-and-forget the analyze pipeline. On Vercel this works because the
-  // Inngest event below is durable; on long-lived hosts the in-process
-  // analyze still runs synchronously.
-  void (async () => {
-    try {
-      await setAnalysisStatus(userId, sessionId, "running");
-      const result = await runAnalyzeFor(userId, sessionId);
-      await setAnalysisStatus(userId, sessionId, result.status);
-      if (result.status === "ready") {
-        // Hand off to Inngest only when there's a real report to mine.
-        await inngest.send({
-          name: "session/analyzed",
-          data: { sessionId, userId, mode: sessionRow.mode },
-        });
-      }
-    } catch (e) {
-      console.error(`[sessions/end] analyze failed for ${sessionId}:`, e);
-      await setAnalysisStatus(userId, sessionId, "failed").catch(() => undefined);
-    }
-  })();
+  // Hand off to Inngest. If the dispatch itself fails (missing event
+  // key in dev, network blip), mark the session failed so the report
+  // page shows "Retry" rather than spinning indefinitely.
+  try {
+    await inngest.send({
+      name: "session/analyze-requested",
+      data: { sessionId, userId, mode: sessionRow.mode },
+    });
+  } catch (e) {
+    console.error(`[sessions/end] couldn't queue analysis for ${sessionId}:`, e);
+    await setAnalysisStatus(userId, sessionId, "failed").catch(() => undefined);
+    // Still return 200 — the session WAS ended successfully. The
+    // analyze step is a separate concern and the client can retry
+    // it via /api/sessions/[id]/analyze.
+  }
 
-  return Response.json({ ok: true });
+  return Response.json({ ok: true, status: "running" });
 }

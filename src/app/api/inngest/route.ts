@@ -13,6 +13,8 @@
 
 import { serve } from "inngest/next";
 import { inngest } from "@/lib/inngest/client";
+import { analyzeSession } from "@/lib/inngest/functions/analyzeSession";
+import { analyzeReading } from "@/lib/inngest/functions/analyzeReading";
 import { extractMistakes } from "@/lib/inngest/functions/extractMistakes";
 import { detectRecurring } from "@/lib/inngest/functions/detectRecurring";
 import { generateExercises } from "@/lib/inngest/functions/generateExercises";
@@ -27,6 +29,8 @@ export const dynamic = "force-dynamic";
 const handlers = serve({
   client: inngest,
   functions: [
+    analyzeSession,
+    analyzeReading,
     extractMistakes,
     detectRecurring,
     generateExercises,

@@ -1,12 +1,22 @@
 // POST /api/sessions/[id]/analyze
+//
 // Re-runs the analyzer for an existing session. Used by the report page's
 // Retry button after a failed analysis. Server looks up everything by
 // sessionId — no payload required from the client.
+//
+// IMPORTANT: this route does NOT run runAnalyzeFor inline. The analyze
+// pipeline can take 2-4 minutes (one Sonnet call with up to 14k output
+// tokens), which exceeds Vercel Hobby's 60s function cap. Instead we
+// fire a "session/analyze-requested" event and let the analyzeSession
+// Inngest function handle the heavy work in the background.
+//
+// Client experience: this route returns ~200ms with status="running".
+// The report page polls /api/me/sessions/[id] (or refreshes) to see
+// when analysisStatus flips to "ready" / "failed".
 
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import { getSession, setAnalysisStatus } from "@/lib/db/queries/sessions";
-import { runAnalyzeFor } from "@/lib/analyze/runAnalyze";
 import { inngest } from "@/lib/inngest/client";
 
 export const runtime = "nodejs";
@@ -28,27 +38,23 @@ export async function POST(_req: NextRequest, ctx: { params: Promise<{ id: strin
     return Response.json({ error: "session is still open" }, { status: 409 });
   }
 
+  // Mark running BEFORE firing the event so the UI sees the running
+  // state instantly. analyzeSession.ts re-asserts this defensively.
+  await setAnalysisStatus(userId, sessionId, "running");
+
+  // Best-effort dispatch. If Inngest is misconfigured (missing event key
+  // in dev, network blip), surface that as a 502 so the user knows the
+  // retry didn't actually start — different from "analysis pending".
   try {
-    await setAnalysisStatus(userId, sessionId, "running");
-    const result = await runAnalyzeFor(userId, sessionId);
-    await setAnalysisStatus(userId, sessionId, result.status);
-    if (result.status === "ready") {
-      // Best-effort: a missing/invalid INNGEST_EVENT_KEY (common in local
-      // dev) must NOT fail this request — the analysis already succeeded
-      // and was persisted above.
-      try {
-        await inngest.send({
-          name: "session/analyzed",
-          data: { sessionId, userId, mode: sessionRow.mode },
-        });
-      } catch (e) {
-        console.warn(`[analyze] inngest dispatch failed for ${sessionId}:`, e);
-      }
-    }
-    return Response.json({ ok: true, status: result.status });
+    await inngest.send({
+      name: "session/analyze-requested",
+      data: { sessionId, userId, mode: sessionRow.mode },
+    });
   } catch (e) {
     await setAnalysisStatus(userId, sessionId, "failed").catch(() => undefined);
     const detail = e instanceof Error ? e.message : String(e);
-    return Response.json({ error: "analyze failed", detail }, { status: 502 });
+    return Response.json({ error: "couldn't queue analysis", detail }, { status: 502 });
   }
+
+  return Response.json({ ok: true, status: "running" });
 }

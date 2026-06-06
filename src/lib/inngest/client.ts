@@ -15,10 +15,28 @@ import type { ModeId } from "@/lib/modes";
 // Adding a new event = add it here AND in the EventSchemas record below.
 
 export type Events = {
+  /** Fired by /api/sessions/[id]/end and /analyze to request analysis.
+   *  Listened to by analyzeSession.ts which runs the heavy LLM call out
+   *  of the HTTP request path (where it'd hit Vercel's 60s function cap).
+   *  When analysis completes successfully, that function fires
+   *  "session/analyzed" — see below. */
+  "session/analyze-requested": {
+    data: { sessionId: string; userId: string; mode: ModeId };
+  };
+
   /** Fired by /api/sessions/[id]/end and /analyze after a successful analyze.
    *  Triggers mistake extraction → recurring detection → exercise generation. */
   "session/analyzed": {
     data: { sessionId: string; userId: string; mode: ModeId };
+  };
+
+  /** Fired by /api/sessions/[id]/end-reading to request reading analysis.
+   *  Listened to by analyzeReading.ts. Same architectural pattern as
+   *  session/analyze-requested — keeps multi-second LLM work out of the
+   *  HTTP request path so a slow Groq response (or future heavier
+   *  pronunciation models) doesn't blow Vercel's function cap. */
+  "reading/analyze-requested": {
+    data: { sessionId: string; userId: string; passageId: string; targetWpm: number; durationSec: number };
   };
 
   /** Fired by /api/sessions/[id]/end-reading after a successful reading
