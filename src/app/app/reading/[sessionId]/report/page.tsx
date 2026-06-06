@@ -9,6 +9,7 @@ import { PronunciationCard } from "@/components/reading/PronunciationCard";
 import { ReadingPlayback } from "@/components/reading/ReadingPlayback";
 import { ReadingReportSchema, type ReadingReport, type ReadingScores, type WordMatch } from "@/lib/schemas/reading";
 import { getPassage } from "@/lib/reading/passages";
+import { useTabAttention, type TabAttentionState } from "@/hooks/useTabAttention";
 
 interface PageProps {
   params: Promise<{ sessionId: string }>;
@@ -48,6 +49,13 @@ export default function ReadingReportPage({ params }: PageProps) {
   const [error, setError] = useState<string | null>(null);
   const [session, setSession] = useState<SessionRow | null>(null);
   const [attempt, setAttempt] = useState<AttemptRow | null>(null);
+
+  // Tab-attention: pulse the title + favicon while we're polling so
+  // the user notices when the report's ready, even if they tabbed away.
+  // Same hook the conversational report uses.
+  const tabAttention: TabAttentionState =
+    status === "analyzing" ? "analyzing" : status === "ready" ? "ready" : null;
+  useTabAttention({ state: tabAttention });
 
   useEffect(() => {
     void load();
