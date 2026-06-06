@@ -4,7 +4,7 @@ import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
 
 export const metadata: Metadata = {
-  title: "Help & FAQs — fluentwith",
+  title: "Help & FAQs - fluentwith",
   description:
     "Common questions about fluentwith - voice input, sessions, drills, pronunciation, account management, privacy.",
   alternates: { canonical: "https://fluentwith.com/help" },
@@ -13,7 +13,9 @@ export const metadata: Metadata = {
 export default function HelpPage() {
   const support = process.env.SUPPORT_EMAIL || "support@fluentwith.com";
   return (
-    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-8 px-4 py-6 sm:px-6 sm:py-10">
+    <main
+      className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-8 px-4 py-6 sm:px-6 sm:py-10"
+    >
       <MarketingNav />
 
       <article className="flex flex-col gap-8">
@@ -21,14 +23,14 @@ export default function HelpPage() {
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Help &amp; FAQs</h1>
           <p className="text-sm text-[var(--color-mute)]">
             Can&apos;t find what you need? Email{" "}
-            <a className="underline" href={`mailto:${support}`}>{support}</a> — we read every message.
+            <a className="underline" href={`mailto:${support}`}>{support}</a> - we read every message.
           </p>
         </header>
 
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-semibold">Getting started</h2>
           <Faq q="How do I start a session?">
-            Sign in with Google, finish onboarding (one minute), then on the home page pick a scenario —
+            Sign in with Google, finish onboarding (one minute), then on the home page pick a scenario -
             Casual, Interview, Workplace, Networking, Debate, Storytelling, Travel, or Reading aloud. The AI
             partner opens the conversation. Tap the mic and start talking.
           </Faq>
@@ -36,11 +38,11 @@ export default function HelpPage() {
             <strong>Casual mode.</strong> It&apos;s the lowest-pressure way to warm up. The welcome screen
             you saw on your first visit takes you straight there. After 1–2 sessions, try{" "}
             <Link href="/practice/english-pronunciation" className="underline">Reading mode</Link> for
-            pronunciation feedback — it&apos;s the most differentiated feature and the fastest signal of
+            pronunciation feedback - it&apos;s the most differentiated feature and the fastest signal of
             improvement.
           </Faq>
           <Faq q="Which browsers work?">
-            Chrome, Edge, Firefox, and Safari — desktop and mobile. We use server-side speech recognition
+            Chrome, Edge, Firefox, and Safari - desktop and mobile. We use server-side speech recognition
             (Whisper via Groq), so you don&apos;t need a specific browser&apos;s STT support. iOS Safari and
             Chrome on Android both work.
           </Faq>
@@ -56,16 +58,16 @@ export default function HelpPage() {
             When you tap the mic, your microphone records audio in your browser. When you tap the mic again
             (or auto-stop in Reading mode), the recording is sent to our transcription provider (Groq, using
             OpenAI Whisper) which returns text. The text is what we save and feed to the AI partner. Audio is
-            transient on our side — we forward it to Groq and don&apos;t keep a copy.
+            transient on our side - we forward it to Groq and don&apos;t keep a copy.
           </Faq>
           <Faq q="Are my Reading recordings saved anywhere?">
-            Yes — but only on your device. When you read a passage aloud, the recording is saved to your
+            Yes - but only on your device. When you read a passage aloud, the recording is saved to your
             browser&apos;s local storage (IndexedDB) so you can replay it on the report page (&quot;Hear
             yourself&quot; button). It never leaves your device except for the brief transcription round-trip.
             Sign-out wipes the local storage.
           </Faq>
           <Faq q="The transcription got a word wrong.">
-            Whisper is accurate but not perfect — names, technical terms, and strong accents sometimes get
+            Whisper is accurate but not perfect - names, technical terms, and strong accents sometimes get
             misheard. Edit the text in the textarea before clicking Send. The AI sees your edited version,
             not the raw transcript.
           </Faq>
@@ -74,14 +76,14 @@ export default function HelpPage() {
           </Faq>
           <Faq q="The mic indicator stays on after I stop.">
             Browser mic indicators have a small grace period (1–2 seconds) after the stream is closed.
-            If it stays on longer than 5 seconds, refresh the page — that&apos;s a bug, please email us.
+            If it stays on longer than 5 seconds, refresh the page - that&apos;s a bug, please email us.
           </Faq>
         </section>
 
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-semibold">Sessions &amp; reports</h2>
           <Faq q="How long should a session be?">
-            5–15 minutes is the sweet spot. Sessions under 30 seconds skip the full report — there&apos;s
+            5–15 minutes is the sweet spot. Sessions under 30 seconds skip the full report - there&apos;s
             not enough data for useful feedback.
           </Faq>
           <Faq q="The report is taking forever.">
@@ -108,18 +110,18 @@ export default function HelpPage() {
             and an explanation of why STT misheard.
           </Faq>
           <Faq q="Can I hear myself back?">
-            Yes — every reading session saves the audio locally on your device. The report page has a
+            Yes - every reading session saves the audio locally on your device. The report page has a
             &quot;Hear yourself&quot; player and a &quot;Correct version&quot; reference voice so you can
             compare side by side.
           </Faq>
           <Faq q="What if Whisper failed and I need to retry?">
             On the reading session page, if transcription fails, a &quot;Retry transcription&quot; button
-            appears. The recording is still on your device — we&apos;ll just re-send it. You don&apos;t need
+            appears. The recording is still on your device - we&apos;ll just re-send it. You don&apos;t need
             to read the passage again.
           </Faq>
           <Faq q="Why is the teleprompter pace different from my actual WPM?">
             The teleprompter scrolls at the target words-per-minute for your level. Your actual WPM is
-            measured from the transcript and recording duration — they should be close. If they&apos;re
+            measured from the transcript and recording duration - they should be close. If they&apos;re
             wildly off (e.g., teleprompter target 110 but you measured 145), the pacing maths might be off
             for that passage; report it via support.
           </Faq>
@@ -135,7 +137,7 @@ export default function HelpPage() {
             Dismiss it. We&apos;ll generate something different next time the pattern recurs.
           </Faq>
           <Faq q="Can I see drills I've already completed?">
-            Yes — Drills page → History (top-right). Shows every completed drill with your answer,
+            Yes - Drills page → History (top-right). Shows every completed drill with your answer,
             correctness, and feedback.
           </Faq>
         </section>
@@ -145,10 +147,10 @@ export default function HelpPage() {
           <Faq q="How do I delete my account?">
             Go to your <Link className="underline" href="/account">account page</Link> and click Delete.
             Your data is marked for deletion immediately and hard-deleted within 30 days. You can restore
-            within those 30 days by signing back in — we&apos;ll show you a restore screen.
+            within those 30 days by signing back in - we&apos;ll show you a restore screen.
           </Faq>
           <Faq q="Can I export my data?">
-            Yes — the account page has an Export button that gives you a JSON file with every session,
+            Yes - the account page has an Export button that gives you a JSON file with every session,
             message, mistake, drill, attempt, goal, and snapshot we have for you. It does NOT include the
             audio recordings (those live on your device, not on our servers).
           </Faq>
@@ -176,7 +178,7 @@ export default function HelpPage() {
           <h2 className="text-xl font-semibold">Privacy &amp; cookies</h2>
           <Faq q="What cookies does fluentwith use?">
             Two: a strictly-necessary auth-session cookie (always on; cleared on sign-out), and Google
-            Analytics cookies (off by default — only if you accept the cookie banner). Full list and
+            Analytics cookies (off by default - only if you accept the cookie banner). Full list and
             opt-out: <Link href="/cookies" className="underline">cookies page</Link>.
           </Faq>
           <Faq q="How do I opt out of analytics?">
@@ -202,7 +204,7 @@ export default function HelpPage() {
 
 function Faq({ q, children }: { q: string; children: React.ReactNode }) {
   return (
-    <details className="rounded-2xl border border-[var(--color-line)] bg-white px-4 py-3 text-sm">
+    <details className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] px-4 py-3 text-sm">
       <summary className="cursor-pointer font-medium text-[var(--color-ink)] hover:text-[var(--color-ink-2)]">
         {q}
       </summary>

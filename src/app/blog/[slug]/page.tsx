@@ -1,4 +1,4 @@
-// /blog/[slug] — dynamic post page. Looks up the slug in the post
+// /blog/[slug] - dynamic post page. Looks up the slug in the post
 // registry; 404s if not found. Uses generateStaticParams so Next can
 // pre-render every post at build time.
 //
@@ -96,7 +96,9 @@ export default async function BlogPostPage({ params }: Props) {
     .filter((p): p is NonNullable<typeof p> => p !== null);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-4xl flex-col gap-10 px-4 pb-16 pt-6 sm:gap-12 sm:px-6 sm:pt-10">
+    <main
+      className="mx-auto flex min-h-dvh max-w-4xl flex-col gap-10 px-4 pb-16 pt-6 sm:gap-12 sm:px-6 sm:pt-10"
+    >
       <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       <MarketingNav />
 
@@ -123,7 +125,7 @@ export default async function BlogPostPage({ params }: Props) {
 
       <BlogBody blocks={post.body} />
 
-      {/* Related posts — internal linking. */}
+      {/* Related posts - internal linking. */}
       {related.length > 0 && (
         <section className="flex flex-col gap-4 rounded-2xl bg-[var(--color-paper-2)] p-6">
           <h2 className="text-xl font-semibold tracking-tight">Read next</h2>
@@ -143,8 +145,8 @@ export default async function BlogPostPage({ params }: Props) {
         </section>
       )}
 
-      {/* CTA — every post ends with a soft conversion. */}
-      <section className="flex flex-col items-center gap-3 rounded-2xl border border-[var(--color-line)] bg-white p-8 text-center">
+      {/* CTA - every post ends with a soft conversion. */}
+      <section className="flex flex-col items-center gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-8 text-center">
         <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
           Ready to practice English speaking with AI?
         </h2>
