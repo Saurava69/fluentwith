@@ -93,7 +93,12 @@ export default function ReportPage({ params }: PageProps) {
   }
 
   async function pollUntilReady() {
-    for (let i = 0; i < 30; i++) {
+    // 60 retries × 2s = ~2 min budget. The Sonnet call inside Inngest
+    // can legitimately take that long on long sessions with a schema
+    // repair retry. Earlier this was 30 retries (60s budget) which was
+    // enough when analyze ran inline on Vercel; not enough now that
+    // it runs in Inngest where the heaviest path is realistic.
+    for (let i = 0; i < 60; i++) {
       await new Promise((r) => setTimeout(r, 2000));
       try {
         const res = await fetch(`/api/me/sessions/${sessionId}`);
@@ -193,11 +198,18 @@ export default function ReportPage({ params }: PageProps) {
       {status === "analyzing" && (
         <>
           <Card>
-            <CardBody className="flex items-center gap-3 pt-5">
-              <div className="h-2 w-2 animate-pulse rounded-full bg-[var(--color-coral)]" />
-              <span className="text-sm text-[var(--color-ink-2)]">
-                Analyzing your conversation… this can take 15–40 seconds for longer sessions.
-              </span>
+            <CardBody className="flex flex-col gap-1.5 pt-5">
+              <div className="flex items-center gap-3">
+                <div className="h-2 w-2 animate-pulse rounded-full bg-[var(--color-coral)]" />
+                <span className="text-sm text-[var(--color-ink-2)]">
+                  Analyzing your conversation… usually 20–60 seconds, longer for very long sessions.
+                </span>
+              </div>
+              <p className="ml-5 text-xs text-[var(--color-mute)]">
+                Feel free to leave this page — we&apos;ll keep working in the background. The report
+                will be waiting in your <Link href="/app/history" className="underline">history</Link>{" "}
+                when it&apos;s ready.
+              </p>
             </CardBody>
           </Card>
           {/* Skeleton placeholders so the page doesn't feel empty during the wait. */}

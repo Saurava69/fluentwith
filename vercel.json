@@ -3,23 +3,23 @@
   "regions": ["sin1"],
   "functions": {
     "src/app/api/chat/route.ts": {
-      "maxDuration": 60,
+      "maxDuration": 30,
       "memory": 1024
     },
     "src/app/api/transcribe/route.ts": {
-      "maxDuration": 60,
+      "maxDuration": 30,
       "memory": 1024
     },
     "src/app/api/sessions/[id]/end-reading/route.ts": {
-      "maxDuration": 60,
+      "maxDuration": 10,
       "memory": 1024
     },
     "src/app/api/sessions/[id]/end/route.ts": {
-      "maxDuration": 60,
+      "maxDuration": 10,
       "memory": 1024
     },
     "src/app/api/sessions/[id]/analyze/route.ts": {
-      "maxDuration": 60,
+      "maxDuration": 10,
       "memory": 1024
     },
     "src/app/api/inngest/route.ts": {
