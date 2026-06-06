@@ -1,7 +1,7 @@
 // Postgres connection client.
 //
 // Uses node-postgres `Pool` for local dev. When deploying to Vercel/Neon, swap
-// to `@neondatabase/serverless` — Drizzle's drizzle() call accepts both;
+// to `@neondatabase/serverless` - Drizzle's drizzle() call accepts both;
 // only this file changes.
 //
 // Reads DATABASE_URL via the SAP-AI-Core-style raw env loader (same module)

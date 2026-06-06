@@ -82,7 +82,7 @@ export async function markRuleFixed(userId: string, ruleKey: string): Promise<vo
     );
 }
 
-/** Just the count — fast existence/threshold check. */
+/** Just the count - fast existence/threshold check. */
 export async function countActiveForRule(userId: string, ruleKey: string): Promise<number> {
   const [row] = await db
     .select({ count: sql<number>`count(*)::int` })

@@ -1,4 +1,4 @@
-// Single barrel — import from "@/lib/db/schema" everywhere instead of from
+// Single barrel - import from "@/lib/db/schema" everywhere instead of from
 // individual files. Drizzle's migrator scans this file for table definitions.
 
 export * from "./enums";
@@ -9,3 +9,4 @@ export * from "./exercises";
 export * from "./personalization";
 export * from "./rateLimits";
 export * from "./reading";
+export * from "./video";

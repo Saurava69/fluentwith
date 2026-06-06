@@ -1,9 +1,9 @@
-// Rate-limit table — sliding-window counter. One row per (key, window_start).
+// Rate-limit table - sliding-window counter. One row per (key, window_start).
 //
 // `key` is opaque: e.g. `chat:user:abc123` or `chat:ip:1.2.3.4`. Callers from
 // src/lib/rateLimit.ts use prefixes to scope.
 //
-// The (key, window_start) combo is UNIQUE — required because rateLimit.ts
+// The (key, window_start) combo is UNIQUE - required because rateLimit.ts
 // upserts via `ON CONFLICT (key, window_start) DO UPDATE` to atomically bump
 // the counter. Postgres needs a unique constraint to match the conflict
 // target; a non-unique index won't satisfy the planner.

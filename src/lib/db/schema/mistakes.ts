@@ -1,4 +1,4 @@
-// Mistakes — the personalization atom.
+// Mistakes - the personalization atom.
 //
 // One row per individual mistake the analyzer flagged. The crucial column is
 // `ruleKey`: a stable taxonomy slug (see src/lib/personalization/ruleKeys.ts)
@@ -20,7 +20,7 @@ export const mistakes = pgTable(
     sessionId: uuid("session_id")
       .notNull()
       .references(() => practiceSessions.id, { onDelete: "cascade" }),
-    /** Nullable — for cross-session aggregates we may insert without a turn. */
+    /** Nullable - for cross-session aggregates we may insert without a turn. */
     messageId: uuid("message_id").references(() => messages.id, { onDelete: "set null" }),
     turnIndex: integer("turn_index"),
 
@@ -30,7 +30,7 @@ export const mistakes = pgTable(
     span: text("span").notNull(),                  // what the user said
     correction: text("correction").notNull(),      // what they should have said
     explanation: text("explanation").notNull(),    // one-line "why"
-    /** 0..1 — analyzer's confidence this is a real mistake. */
+    /** 0..1 - analyzer's confidence this is a real mistake. */
     confidence: numeric("confidence", { precision: 3, scale: 2 }).notNull(),
     status: mistakeStatusEnum("status").default("active").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),

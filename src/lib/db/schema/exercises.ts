@@ -15,7 +15,7 @@ export interface FillBlankPayload {
 export interface RewritePayload {
   source: string;
   hint: string;
-  /** Reference solution(s) — used by the scoring LLM as exemplars. */
+  /** Reference solution(s) - used by the scoring LLM as exemplars. */
   exemplars: string[];
 }
 export interface MinimalPairPayload {
@@ -51,7 +51,7 @@ export const exercises = pgTable("exercises", {
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
   type: exerciseTypeEnum("type").notNull(),
-  /** Which ruleKeys this exercise targets — used for status updates after attempt. */
+  /** Which ruleKeys this exercise targets - used for status updates after attempt. */
   targetRuleKeys: text("target_rule_keys").array().notNull(),
   targetCategory: mistakeCategoryEnum("target_category"),
   prompt: text("prompt").notNull(),
