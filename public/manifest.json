@@ -1,0 +1,30 @@
+{
+  "name": "fluentwith",
+  "short_name": "fluentwith",
+  "description": "Voice-to-voice English coaching with personalized feedback and drills.",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#fbfaf7",
+  "theme_color": "#161412",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

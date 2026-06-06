@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@theme {
+  /* Palette — warm coral accent on a soft paper-ink base */
+  --color-paper: #fbfaf7;
+  --color-paper-2: #f3f0ea;
+  --color-ink: #161412;
+  --color-ink-2: #3a3530;
+  --color-mute: #8b837a;
+  --color-line: #e5e0d6;
+
+  --color-coral: #ec5a3b;
+  --color-coral-soft: #fbe6df;
+  --color-indigo: #4c4ee0;
+  --color-violet: #7c4ee0;
+  --color-sky: #2e8fd9;
+  --color-amber: #d99a2e;
+  --color-emerald: #2eaa6b;
+  --color-rose: #d9337a;
+
+  --color-good: #2eaa6b;
+  --color-warn: #d99a2e;
+  --color-bad: #d9433a;
+
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", monospace;
+
+  --radius-card: 1rem;
+}
+
+html,
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  /* Honor iOS notch / dynamic-island safe areas. */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Disable iOS's default tap-highlight blue flash. */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Prevent iOS Safari from auto-zooming when focusing inputs (≥16px font). */
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+@media (min-width: 640px) {
+  input,
+  textarea,
+  select {
+    font-size: 14px;
+  }
+}
+
+::selection {
+  background: var(--color-coral-soft);
+  color: var(--color-ink);
+}
+
+/* Subtle dotted background that sits behind the home hero */
+.bg-grain {
+  background-image: radial-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Mic button pulse */
+@keyframes mic-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(236, 90, 59, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 18px rgba(236, 90, 59, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(236, 90, 59, 0);
+  }
+}
+.mic-listening {
+  animation: mic-pulse 1.4s ease-out infinite;
+}
+
+/* Smooth fade for streaming tokens */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.streaming-token {
+  animation: fade-in 200ms ease-out both;
+}
