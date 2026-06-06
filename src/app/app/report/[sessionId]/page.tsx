@@ -14,6 +14,7 @@ import { FillerBreakdown } from "@/components/report/FillerBreakdown";
 import { PacingChart } from "@/components/report/PacingChart";
 import { getMode, type Difficulty, type ModeId } from "@/lib/modes";
 import { AnalysisReportSchema, type AnalysisReport } from "@/lib/schemas/analysis";
+import { useTabAttention, type TabAttentionState } from "@/hooks/useTabAttention";
 
 interface PageProps {
   params: Promise<{ sessionId: string }>;
@@ -46,6 +47,14 @@ export default function ReportPage({ params }: PageProps) {
   const [record, setRecord] = useState<ServerSession | null>(null);
   const [messages, setMessages] = useState<ServerMessage[]>([]);
   const [report, setReport] = useState<AnalysisReport | null>(null);
+
+  // Tab-attention: when the user tabs away while we're polling, flash
+  // the title + favicon so they notice the report's done. Map our
+  // page status to the hook's tri-state. Only "analyzing" pulses;
+  // "ready" shows a static checkmark until they come back.
+  const tabAttention: TabAttentionState =
+    status === "analyzing" ? "analyzing" : status === "ready" ? "ready" : null;
+  useTabAttention({ state: tabAttention });
 
   useEffect(() => {
     void load();
