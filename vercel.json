@@ -1,0 +1,42 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+
+  "//comments": [
+    "Per-function overrides for routes that legitimately exceed Vercel's",
+    "default 10s function timeout. Memory is bumped where it helps the",
+    "third-party API round-trip stay snappy (Anthropic + Groq are the",
+    "two we care about). Region is set to bom1 (Mumbai) since the",
+    "project is India-based and Neon Postgres is configured in the same",
+    "region — co-locating the function with the DB cuts ~50-150ms off",
+    "every auth-gated request."
+  ],
+
+  "regions": ["bom1"],
+
+  "functions": {
+    "src/app/api/chat/route.ts": {
+      "maxDuration": 60,
+      "memory": 1024
+    },
+    "src/app/api/transcribe/route.ts": {
+      "maxDuration": 60,
+      "memory": 1024
+    },
+    "src/app/api/sessions/[id]/end-reading/route.ts": {
+      "maxDuration": 60,
+      "memory": 1024
+    },
+    "src/app/api/sessions/[id]/end/route.ts": {
+      "maxDuration": 60,
+      "memory": 1024
+    },
+    "src/app/api/sessions/[id]/analyze/route.ts": {
+      "maxDuration": 60,
+      "memory": 1024
+    },
+    "src/app/api/inngest/route.ts": {
+      "maxDuration": 60,
+      "memory": 1024
+    }
+  }
+}

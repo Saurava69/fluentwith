@@ -1,0 +1,16 @@
+node_modules/
+.next/
+out/
+build/
+
+.env
+.env.local
+.env*.local
+
+*.log
+.DS_Store
+.idea/
+.vscode/
+next-env.d.ts
+DEPLOY.md
+scripts/
