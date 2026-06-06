@@ -1,4 +1,4 @@
-// reading_attempts — one row per reading-mode session.
+// reading_attempts - one row per reading-mode session.
 //
 // 1:1 with practice_sessions where mode = 'reading'. The parent session row
 // holds user/timing/telemetry; this row holds reading-specific state:

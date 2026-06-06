@@ -1,7 +1,7 @@
 // Shared Postgres enums. Re-exported through ./index.ts.
 //
 // Mode + difficulty mirror the existing client-side constants in src/lib/modes.ts
-// — keep both in sync if either changes.
+// - keep both in sync if either changes.
 
 import { pgEnum } from "drizzle-orm/pg-core";
 
@@ -14,6 +14,7 @@ export const modeEnum = pgEnum("mode", [
   "debate",
   "storytelling",
   "reading",
+  "video",
 ]);
 
 export const difficultyEnum = pgEnum("difficulty", ["beginner", "intermediate", "advanced"]);
@@ -68,3 +69,12 @@ export const exerciseStatusEnum = pgEnum("exercise_status", [
 ]);
 
 export const goalStatusEnum = pgEnum("goal_status", ["active", "achieved", "abandoned"]);
+
+// ─── Video mode ────────────────────────────────────────────────────────────
+// Used by video_attempts (which session was a curated clip vs a user-pasted
+// URL) and saved_items (whether the user saved a single word or a full
+// sentence/cue line for later study).
+
+export const videoSourceEnum = pgEnum("video_source", ["curated", "user_url"]);
+
+export const savedItemKindEnum = pgEnum("saved_item_kind", ["word", "sentence"]);

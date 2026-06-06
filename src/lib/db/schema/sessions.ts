@@ -57,7 +57,7 @@ export const messages = pgTable(
       .references(() => practiceSessions.id, { onDelete: "cascade" }),
     role: roleEnum("role").notNull(),
     content: text("content").notNull(),
-    /** Epoch ms — the moment this turn started (for the user, when they began
+    /** Epoch ms - the moment this turn started (for the user, when they began
      *  speaking; for the AI, when streaming began). */
     startedAt: timestamp("started_at", { withTimezone: false, mode: "date" }).notNull(),
     endedAt: timestamp("ended_at", { withTimezone: false, mode: "date" }).notNull(),

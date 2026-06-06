@@ -2,7 +2,7 @@
 //
 // All exports take a userId so the caller (always a Route Handler) is forced
 // to scope by authenticated user. This is the single source of "who can see
-// what" — a wrong join elsewhere can't leak data.
+// what" - a wrong join elsewhere can't leak data.
 
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db/client";
@@ -139,11 +139,11 @@ export async function deleteSession(userId: string, sessionId: string): Promise<
 }
 
 /**
- * Lightweight "where is this user in their journey?" probe — used by
+ * Lightweight "where is this user in their journey?" probe - used by
  * `/app` to decide whether to show the welcome flow, the suggested-next
  * banner, or the regular dashboard. One round-trip.
  *
- * `endedAt is not null` means the user actually FINISHED a session — not
+ * `endedAt is not null` means the user actually FINISHED a session - not
  * just opened one and bailed mid-conversation. Open sessions don't count
  * toward the first-session milestone.
  */

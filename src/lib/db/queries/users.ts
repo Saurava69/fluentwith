@@ -1,6 +1,6 @@
 // User-row queries for account-lifecycle paths (deletion / restoration).
 //
-// We keep these separate from onboarding.ts so the imports don't tangle —
+// We keep these separate from onboarding.ts so the imports don't tangle -
 // the deletion gate runs in requireAuth.ts on every request, so its
 // helpers stay tiny and dependency-free.
 
@@ -22,7 +22,7 @@ export async function getDeletedAt(userId: string): Promise<Date | null> {
   return rows[0]?.deletedAt ?? null;
 }
 
-/** Clear the soft-delete sentinel. Idempotent — calling on a non-deleted
+/** Clear the soft-delete sentinel. Idempotent - calling on a non-deleted
  *  user is a no-op. */
 export async function restoreUser(userId: string): Promise<void> {
   await db.update(users).set({ deletedAt: null }).where(eq(users.id, userId));
@@ -30,7 +30,7 @@ export async function restoreUser(userId: string): Promise<void> {
 
 /**
  * Hard-delete the user immediately. The schema cascade (every domain table
- * references users.id with onDelete: "cascade") wipes everything — sessions,
+ * references users.id with onDelete: "cascade") wipes everything - sessions,
  * messages, mistakes, exercises, attempts, profile snapshots, recordings.
  * Used by the "permanently delete now" path on /account/restore so a user
  * who really meant it doesn't have to wait 30 days for the cron.

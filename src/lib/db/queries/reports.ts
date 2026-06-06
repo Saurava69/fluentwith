@@ -6,7 +6,7 @@ import { analysisReports, practiceSessions } from "@/lib/db/schema";
 import type { AnalysisReport } from "@/lib/schemas/analysis";
 
 /** Upsert: 1-to-1 with sessions, so we replace any prior report.
- *  Caller MUST verify session ownership before invoking — `persistReport`
+ *  Caller MUST verify session ownership before invoking - `persistReport`
  *  is a write path used by the analyze pipeline which has already verified
  *  ownership upstream. */
 export async function persistReport(sessionId: string, report: AnalysisReport): Promise<void> {
@@ -19,7 +19,7 @@ export async function persistReport(sessionId: string, report: AnalysisReport): 
     });
 }
 
-/** Returns the report only if the session belongs to `userId` — defense in
+/** Returns the report only if the session belongs to `userId` - defense in
  *  depth so a forgotten upstream check can't IDOR a foreign user's report. */
 export async function getReport(userId: string, sessionId: string): Promise<AnalysisReport | null> {
   const ownedSessionIds = db

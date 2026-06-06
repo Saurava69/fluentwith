@@ -2,7 +2,7 @@
 //
 // The `users` table is the canonical user record (Auth.js writes to it via the
 // Drizzle adapter). The `accounts`, `authSessions`, and `verificationTokens`
-// tables are required by the adapter spec — we don't write to them directly.
+// tables are required by the adapter spec - we don't write to them directly.
 //
 // Domain-specific user fields (defaultDifficulty, nativeLanguage, primaryGoal)
 // live on `users` for fast access. Anything that varies per session belongs on
@@ -56,7 +56,7 @@ export const accounts = pgTable(
   }),
 );
 
-/** Auth.js sessions — the "logged-in browser" sessions. Distinct from
+/** Auth.js sessions - the "logged-in browser" sessions. Distinct from
  *  practice_sessions which are the user's English-practice conversations. */
 export const authSessions = pgTable("auth_sessions", {
   sessionToken: text("sessionToken").primaryKey(),

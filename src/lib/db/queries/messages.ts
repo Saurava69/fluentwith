@@ -2,7 +2,7 @@
 //
 // All writes are wrapped in tiny helpers so we never leak the position-math
 // (next position = max(position) + 1) into callers. Reads always order by
-// position, never createdAt — clocks lie, position doesn't.
+// position, never createdAt - clocks lie, position doesn't.
 //
 // SECURITY: every helper that touches a session takes `userId` and filters
 // through practiceSessions.userId. Even if a caller forgets to verify
@@ -87,7 +87,7 @@ export async function listMessages(userId: string, sessionId: string): Promise<M
  * building the sliding window for the next turn. Returns [] if the session
  * doesn't belong to this user.
  *
- * Postgres doesn't have a native "select last N ordered ascending" — we do
+ * Postgres doesn't have a native "select last N ordered ascending" - we do
  * `ORDER BY position DESC LIMIT N` then reverse on the client.
  */
 export async function getRecentTurns(userId: string, sessionId: string, n: number): Promise<MessageRow[]> {
@@ -125,7 +125,7 @@ export async function getMaxPosition(userId: string, sessionId: string): Promise
   return row?.max ?? -1;
 }
 
-/** Verify the session belongs to this user — caller must check before any
+/** Verify the session belongs to this user - caller must check before any
  *  message read/write. Returns true if the session exists and is owned. */
 export async function userOwnsSession(userId: string, sessionId: string): Promise<boolean> {
   const rows = await db

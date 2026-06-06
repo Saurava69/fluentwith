@@ -40,13 +40,13 @@ export async function listQueuedExercises(userId: string, limit = 20): Promise<E
  * drill from the curated library at the user's onboarded difficulty and
  * return it so the page never renders an empty state.
  *
- * The starter is a real `exercises` row — same shape, same dismiss/
- * complete/score paths — so downstream code (history, attempt scoring,
+ * The starter is a real `exercises` row - same shape, same dismiss/
+ * complete/score paths - so downstream code (history, attempt scoring,
  * recurring-mistake closeout) doesn't need a special case. The only
  * difference: starters have `targetRuleKeys: []` and `targetCategory: null`,
  * which the UI uses to render a "Warm-up" chip instead of category badges.
  *
- * De-dupe: starters this user has SEEN recently (any status — queued,
+ * De-dupe: starters this user has SEEN recently (any status - queued,
  * completed, dismissed, in the last 30 days) are excluded from the
  * candidate pool, so the same starter doesn't loop back-to-back. If the
  * pool is exhausted at the user's level, we fall back to the first
@@ -81,7 +81,7 @@ export async function listQueuedExercisesWithFallback(
       .where(
         and(
           eq(exercises.userId, userId),
-          // Starters have no rule keys — that's how we tell them apart
+          // Starters have no rule keys - that's how we tell them apart
           // from personalization-pipeline drills.
           sql`array_length(${exercises.targetRuleKeys}, 1) IS NULL`,
           gte(exercises.createdAt, since30),
@@ -93,7 +93,7 @@ export async function listQueuedExercisesWithFallback(
   const recentPrompts = recentStarters.map((r) => r.prompt);
   const starter = pickStarterForDifficulty(difficulty, recentPrompts);
 
-  // Insert as a real exercise row. NOT awaited inside a transaction —
+  // Insert as a real exercise row. NOT awaited inside a transaction -
   // see the idempotency note above.
   const [inserted] = await db
     .insert(exercises)
@@ -145,7 +145,7 @@ export async function hasRecentExerciseForRules(
   return (row?.count ?? 0) > 0;
 }
 
-/** Mark an exercise as surfaced (rendered to the user) — scoped to the
+/** Mark an exercise as surfaced (rendered to the user) - scoped to the
  *  owning user so a foreign exerciseId is a no-op. */
 export async function markSurfaced(userId: string, exerciseId: string): Promise<void> {
   await db
@@ -154,7 +154,7 @@ export async function markSurfaced(userId: string, exerciseId: string): Promise<
     .where(and(eq(exercises.id, exerciseId), eq(exercises.userId, userId)));
 }
 
-/** Mark an exercise as completed — scoped to the owning user so a foreign
+/** Mark an exercise as completed - scoped to the owning user so a foreign
  *  exerciseId is a no-op. Defense in depth on top of the route's existing
  *  getExercise(userId, id) check. */
 export async function markCompleted(userId: string, exerciseId: string): Promise<void> {
