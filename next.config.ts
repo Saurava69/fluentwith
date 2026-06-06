@@ -94,6 +94,39 @@ const nextConfig: NextConfig = {
     ];
   },
 
+  // Canonical-host redirect.
+  //
+  // Vercel exposes every project at its `.vercel.app` subdomain in
+  // addition to the custom domain. Without action, both serve identical
+  // HTML and Google indexes both, splitting authority and risking the
+  // "duplicate content" penalty. The fix is a 308 redirect from the
+  // production .vercel.app host to the canonical custom domain,
+  // preserving the path so /blog/foo redirects to fluentwith.com/blog/foo.
+  //
+  // We MATCH ON HOST so this only fires for the production .vercel.app
+  // alias — preview deploys (which have hashes in their hostnames like
+  // fluentwith-three-git-feature-x-yourteam.vercel.app) keep working
+  // unredirected so you can QA branches before merging.
+  //
+  // 308 (Permanent Redirect) preserves the HTTP method — a POST to the
+  // .vercel.app URL doesn't get demoted to GET. Use 308 for SEO so
+  // Google passes link equity to the canonical URL.
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [
+          {
+            type: "host",
+            value: "fluentwith-three.vercel.app",
+          },
+        ],
+        destination: "https://fluentwith.com/:path*",
+        permanent: true,
+      },
+    ];
+  },
+
   experimental: {
     // Streaming SSE responses don't need any flag, but keep the option here
     // for future static-asset optimisations.
