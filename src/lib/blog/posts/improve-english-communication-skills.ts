@@ -1,4 +1,4 @@
-// Blog post: "How to Improve Your English Communication Skills" — targets
+// Blog post: "How to Improve Your English Communication Skills" - targets
 // the high-CPC business cluster. KD ~31, $1.43–$2.73 CPC. Pairs with the
 // Workplace landing page so internal links flow both ways.
 
@@ -8,7 +8,7 @@ export const post2: BlogPost = {
   slug: "improve-english-communication-skills",
   title: "How to Improve Your English Communication Skills (Without Another Course)",
   description:
-    "Practical tactics to improve your English communication skills at work — meetings, presentations, emails. What actually works, what doesn't.",
+    "Practical tactics to improve your English communication skills at work - meetings, presentations, emails. What actually works, what doesn't.",
   author: "fluentwith team",
   publishedAt: "2026-06-02",
   readingTime: "7 min read",
@@ -27,7 +27,7 @@ export const post2: BlogPost = {
   body: [
     {
       type: "p",
-      text: "Most advice on how to improve English communication skills points you at a course. Sometimes that's right — if you don't know basic grammar, a course will help. But if you're reading this, you probably already have decent grammar and a working vocabulary. Your problem is different. Your problem is the gap between knowing the words and getting them out cleanly under pressure. No course fixes that. Reps fix that, plus a feedback loop tight enough that you actually notice what you're doing wrong.",
+      text: "Most advice on how to improve English communication skills points you at a course. Sometimes that's right - if you don't know basic grammar, a course will help. But if you're reading this, you probably already have decent grammar and a working vocabulary. Your problem is different. Your problem is the gap between knowing the words and getting them out cleanly under pressure. No course fixes that. Reps fix that, plus a feedback loop tight enough that you actually notice what you're doing wrong.",
     },
     { type: "h2", text: "Diagnose what's actually slowing you down" },
     {
@@ -37,11 +37,11 @@ export const post2: BlogPost = {
     {
       type: "ul",
       items: [
-        "**Vocabulary gap** — You can express yourself, but you keep reaching for the same simple words. 'Good' instead of 'effective'. 'Bad' instead of 'inadequate'. Reading + flashcards help here.",
-        "**Hesitation** — You know the words, but you stall mid-sentence. Lots of 'um', 'like', long pauses. Practice + recording yourself helps here.",
-        "**Translation** — You think in your native language and translate before speaking. This produces grammatically odd sentences and slows you to a crawl. The fix is forced English-only thinking, daily, for weeks.",
-        "**Register mismatch** — You sound too casual in formal settings or too stiff in casual ones. 'I want to ask you something' vs 'Got a sec?'. Reading professional writing in your field, then mimicking, helps.",
-        "**Pronunciation drift** — Specific sounds (th, v/w, final consonants) make you sound non-native and sometimes hard to understand. Targeted pronunciation drills help.",
+        "**Vocabulary gap** - You can express yourself, but you keep reaching for the same simple words. 'Good' instead of 'effective'. 'Bad' instead of 'inadequate'. Reading + flashcards help here.",
+        "**Hesitation** - You know the words, but you stall mid-sentence. Lots of 'um', 'like', long pauses. Practice + recording yourself helps here.",
+        "**Translation** - You think in your native language and translate before speaking. This produces grammatically odd sentences and slows you to a crawl. The fix is forced English-only thinking, daily, for weeks.",
+        "**Register mismatch** - You sound too casual in formal settings or too stiff in casual ones. 'I want to ask you something' vs 'Got a sec?'. Reading professional writing in your field, then mimicking, helps.",
+        "**Pronunciation drift** - Specific sounds (th, v/w, final consonants) make you sound non-native and sometimes hard to understand. Targeted pronunciation drills help.",
       ],
     },
     {
@@ -68,12 +68,12 @@ export const post2: BlogPost = {
     { type: "h3", text: "Meetings + standups" },
     {
       type: "p",
-      text: "Pre-write three things before the meeting: an opener ('I want to flag a risk on the Q4 launch'), a status template ('Yesterday: X. Today: Y. Blocker: Z.'), and one fallback line for when you're put on the spot ('Let me think for a moment'). Practice all three out loud, daily, for a week. After two weeks they're reflexes — you don't think 'how do I phrase this', you just say it.",
+      text: "Pre-write three things before the meeting: an opener ('I want to flag a risk on the Q4 launch'), a status template ('Yesterday: X. Today: Y. Blocker: Z.'), and one fallback line for when you're put on the spot ('Let me think for a moment'). Practice all three out loud, daily, for a week. After two weeks they're reflexes - you don't think 'how do I phrase this', you just say it.",
     },
     { type: "h3", text: "Presentations + Q&A" },
     {
       type: "p",
-      text: "The hardest part of presenting in English isn't the prepared speech — it's the Q&A. Prepare a list of 10 likely tough questions. For each, draft a STAR-format answer. Practice answering them out loud, with someone or with an AI playing the skeptical questioner. Record. Listen back. Cut filler. The actual presentation will feel easy after the Q&A drilling.",
+      text: "The hardest part of presenting in English isn't the prepared speech - it's the Q&A. Prepare a list of 10 likely tough questions. For each, draft a STAR-format answer. Practice answering them out loud, with someone or with an AI playing the skeptical questioner. Record. Listen back. Cut filler. The actual presentation will feel easy after the Q&A drilling.",
     },
     { type: "h3", text: "Email + writing" },
     {
@@ -101,7 +101,7 @@ export const post2: BlogPost = {
     },
     {
       type: "p",
-      text: "After 30 days you'll have one fluency pattern fully internalized and one in progress. That's a real, measurable improvement — and a foundation for the next 30 days. The compounding only starts if you don't break the chain.",
+      text: "After 30 days you'll have one fluency pattern fully internalized and one in progress. That's a real, measurable improvement - and a foundation for the next 30 days. The compounding only starts if you don't break the chain.",
     },
   ],
 };

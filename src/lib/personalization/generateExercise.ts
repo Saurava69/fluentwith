@@ -11,7 +11,7 @@ import { RULE_KEY_INDEX } from "./ruleKeys";
 import type { UserContext } from "./userContext";
 
 // Subset of exercise types we generate today. Shadowing/minimal_pair require
-// audio — skipped until we wire TTS pre-rendering.
+// audio - skipped until we wire TTS pre-rendering.
 export const ExerciseGenSchema = z.object({
   type: z.enum(["fill_blank", "rewrite", "scenario_prompt", "vocab_swap"]),
   prompt: z.string().min(5).max(280),

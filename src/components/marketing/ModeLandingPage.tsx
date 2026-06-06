@@ -1,7 +1,7 @@
 // Shared layout for SEO-targeted landing pages under /practice/*.
 //
-// Each page has the same shape — H1 with target keyword, intro, value
-// props, "how it works", FAQ, CTA — so we render them through a single
+// Each page has the same shape - H1 with target keyword, intro, value
+// props, "how it works", FAQ, CTA - so we render them through a single
 // component fed a config object. New mode = one new config + one new
 // route file under /practice/<slug>/page.tsx.
 //
@@ -13,19 +13,26 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
+import { MODE_LANDING_LINKS } from "@/components/marketing/modeLandingLinks";
+import { getCachedSession, hasSessionTokenCookie } from "@/lib/requireAuth";
+
+// Sibling landing pages — sourced from the shared registry so adding a
+// new /practice/<slug> page only happens in modeLandingLinks.ts. The
+// internal-link block at the bottom of each landing page filters out
+// the current page from this list so it doesn't link to itself.
 
 export interface ModeLandingConfig {
-  /** Slug under /practice/ — e.g. "interview-english". Used in URL + canonical. */
+  /** Slug under /practice/ - e.g. "interview-english". Used in URL + canonical. */
   slug: string;
   /** Primary target keyword, used as the H1 verbatim. */
   h1: string;
   /** Subtitle paragraph below the H1. Front-load secondary keywords. */
   intro: string;
   /** Mode id in src/lib/modes.ts that this page deep-links to. */
-  modeId: "casual" | "interview" | "workplace" | "travel" | "networking" | "debate" | "storytelling" | "reading";
+  modeId: "casual" | "interview" | "workplace" | "travel" | "networking" | "debate" | "storytelling" | "reading" | "video";
   /** Three value-prop cards (h3 + body). Keep h3s keyword-rich. */
   valueProps: { title: string; body: string }[];
-  /** Plain-prose body section — the "main content" Google looks for.
+  /** Plain-prose body section - the "main content" Google looks for.
    *  Aim for 400+ words across these paragraphs. */
   bodyParagraphs: string[];
   /** FAQ entries. Doubled into FAQPage JSON-LD + visible <details> so the
@@ -34,8 +41,32 @@ export interface ModeLandingConfig {
   faqs: { q: string; a: string }[];
 }
 
-export function ModeLandingPage({ config }: { config: ModeLandingConfig }) {
-  const ctaHref = `/login?next=${encodeURIComponent(`/app/practice/${config.modeId}?difficulty=intermediate`)}`;
+export async function ModeLandingPage({ config }: { config: ModeLandingConfig }) {
+  // Different modes have different in-app entry points:
+  //   - reading + video have their own picker pages
+  //   - chat modes (casual / interview / etc.) use /app/practice/<mode>
+  // Built once here so individual config files don't have to know the mapping.
+  const inAppPath =
+    config.modeId === "reading"
+      ? "/app/reading"
+      : config.modeId === "video"
+        ? "/app/video"
+        : `/app/practice/${config.modeId}?difficulty=intermediate`;
+
+  // Auth-aware CTA. Three reasons we don't always send people through
+  // /login:
+  //   1. Signed-in users were getting bounced to /login → /app instead
+  //      of straight to the mode's in-app entry, which felt broken.
+  //   2. The /login page reads `?from=`, not `?next=`. Earlier code
+  //      passed `?next=` so even unauthenticated visitors lost the
+  //      intended destination after signing in.
+  //   3. The cookie pre-check (hasSessionTokenCookie) avoids the
+  //      auth_sessions DB lookup for anonymous visitors — same
+  //      optimization the marketing homepage uses.
+  const session = hasSessionTokenCookie() ? await getCachedSession() : null;
+  const ctaHref = session?.user
+    ? inAppPath
+    : `/login?from=${encodeURIComponent(inAppPath)}`;
 
   // JSON-LD: WebPage + LearningResource (specific to educational pages) +
   // FAQPage. The graph keeps them tied to one URL.
@@ -76,11 +107,13 @@ export function ModeLandingPage({ config }: { config: ModeLandingConfig }) {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-12 px-4 pb-16 pt-6 sm:gap-16 sm:px-6 sm:pt-10">
+    <main
+      className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-12 px-4 pb-16 pt-6 sm:gap-16 sm:px-6 sm:pt-10"
+    >
       <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       <MarketingNav />
 
-      {/* Hero — H1 is the target keyword, verbatim. */}
+      {/* Hero - H1 is the target keyword, verbatim. */}
       <section className="flex flex-col items-center gap-6 pt-4 text-center sm:gap-8 sm:pt-8">
         <h1 className="max-w-3xl text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
           {config.h1}
@@ -92,17 +125,17 @@ export function ModeLandingPage({ config }: { config: ModeLandingConfig }) {
           href={ctaHref}
           className="inline-flex items-center gap-2 rounded-full bg-[var(--color-ink)] px-6 py-3 text-sm font-medium text-[var(--color-paper)] hover:bg-[var(--color-ink-2)]"
         >
-          Start practicing — free <ArrowRight className="h-4 w-4" />
+          Start practicing - free <ArrowRight className="h-4 w-4" />
         </Link>
         <p className="text-xs text-[var(--color-mute)]">No credit card. Sign in with Google.</p>
       </section>
 
-      {/* Value props — three keyword-rich H3 cards. */}
+      {/* Value props - three keyword-rich H3 cards. */}
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         {config.valueProps.map((p) => (
           <article
             key={p.title}
-            className="flex flex-col gap-2 rounded-2xl border border-[var(--color-line)] bg-white p-5"
+            className="flex flex-col gap-2 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-5"
           >
             <CheckCircle2 className="h-5 w-5 text-[var(--color-coral)]" />
             <h3 className="text-base font-semibold tracking-tight">{p.title}</h3>
@@ -111,7 +144,7 @@ export function ModeLandingPage({ config }: { config: ModeLandingConfig }) {
         ))}
       </section>
 
-      {/* Long-form body — the meat that Google reads. Each paragraph gets
+      {/* Long-form body - the meat that Google reads. Each paragraph gets
          its own <p> for readability + so headings can be added later
          without breaking the existing markup. */}
       <section className="mx-auto flex max-w-3xl flex-col gap-4">
@@ -120,7 +153,7 @@ export function ModeLandingPage({ config }: { config: ModeLandingConfig }) {
         ))}
       </section>
 
-      {/* FAQ — visible content matching FAQPage JSON-LD. */}
+      {/* FAQ - visible content matching FAQPage JSON-LD. */}
       <section className="flex flex-col gap-6">
         <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">
           Frequently asked questions
@@ -129,7 +162,7 @@ export function ModeLandingPage({ config }: { config: ModeLandingConfig }) {
           {config.faqs.map((f) => (
             <details
               key={f.q}
-              className="group rounded-2xl border border-[var(--color-line)] bg-white p-5 [&>summary]:cursor-pointer"
+              className="group rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-5 [&>summary]:cursor-pointer"
             >
               <summary className="flex items-center justify-between gap-4 text-base font-semibold tracking-tight">
                 {f.q}
@@ -141,19 +174,27 @@ export function ModeLandingPage({ config }: { config: ModeLandingConfig }) {
         </div>
       </section>
 
-      {/* Internal-link block — points back to the homepage and to sister
+      {/* Internal-link block - points back to the homepage and to sister
          landing pages. Boosts internal PageRank distribution + helps
-         Google discover the cluster. */}
+         Google discover the cluster. We list every sister page rather
+         than a curated 3 so the link graph is dense and uniform. */}
       <section className="mx-auto flex max-w-3xl flex-col gap-3 text-center text-sm text-[var(--color-mute)]">
         <p>
           More ways to practice English speaking with AI:{" "}
           <Link href="/" className="underline hover:text-[var(--color-ink)]">all modes</Link>
-          {" · "}
-          <Link href="/practice/interview-english" className="underline hover:text-[var(--color-ink)]">interview English practice</Link>
-          {" · "}
-          <Link href="/practice/business-english" className="underline hover:text-[var(--color-ink)]">business English</Link>
-          {" · "}
-          <Link href="/practice/english-pronunciation" className="underline hover:text-[var(--color-ink)]">pronunciation practice</Link>
+        </p>
+        <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          {MODE_LANDING_LINKS
+            .filter((s) => s.slug !== config.slug)
+            .map((s) => (
+              <Link
+                key={s.slug}
+                href={`/practice/${s.slug}`}
+                className="underline hover:text-[var(--color-ink)]"
+              >
+                {s.shortLabel}
+              </Link>
+            ))}
         </p>
       </section>
 
@@ -166,7 +207,7 @@ export function ModeLandingPage({ config }: { config: ModeLandingConfig }) {
           href={ctaHref}
           className="inline-flex items-center gap-2 rounded-full bg-[var(--color-ink)] px-6 py-3 text-sm font-medium text-[var(--color-paper)] hover:bg-[var(--color-ink-2)]"
         >
-          Start practicing — free <ArrowRight className="h-4 w-4" />
+          Start practicing - free <ArrowRight className="h-4 w-4" />
         </Link>
       </section>
 

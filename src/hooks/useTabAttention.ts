@@ -1,27 +1,27 @@
 "use client";
 
-// useTabAttention — flashes the browser tab to grab attention when
+// useTabAttention - flashes the browser tab to grab attention when
 // something happens in the background.
 //
 // Two visual signals layered together:
 //
-//   1. document.title — prepends a status glyph + brand. This is the
+//   1. document.title - prepends a status glyph + brand. This is the
 //      ONLY signal that's reliable across every browser and every
 //      platform (mobile Chrome, iOS Safari, etc.) since they all show
 //      tab titles. On desktop, the user sees it in the tab strip.
 //
-//   2. favicon — overlays a colored dot on the bottom-right corner of
+//   2. favicon - overlays a colored dot on the bottom-right corner of
 //      the existing favicon. Some browsers throttle favicon updates
 //      from background tabs, but we redraw on a slow cadence (1.5 s)
 //      so even throttled environments tick at least once per glance.
 //
-// Both effects are gated on document.hidden — when the user is back on
+// Both effects are gated on document.hidden - when the user is back on
 // the tab, we revert immediately (no point flashing what they're
 // already looking at). When state goes null, we revert too.
 //
 // Used by:
-//   /app/report/[sessionId]                — conv analyze
-//   /app/reading/[sessionId]/report        — reading analyze
+//   /app/report/[sessionId]                - conv analyze
+//   /app/reading/[sessionId]/report        - reading analyze
 //
 // Future callers can use the same hook for any long-running thing that
 // finishes asynchronously (drill grading, weekly summary, etc.).
@@ -29,10 +29,10 @@
 import { useEffect, useRef } from "react";
 
 /**
- * - "analyzing" — work is in progress; tab pulses with a coral dot.
- * - "ready"     — done; tab shows a green checkmark until the user
+ * - "analyzing" - work is in progress; tab pulses with a coral dot.
+ * - "ready"     - done; tab shows a green checkmark until the user
  *                 returns to the tab, then reverts.
- * - null        — no attention needed; everything reverts.
+ * - null        - no attention needed; everything reverts.
  */
 export type TabAttentionState = "analyzing" | "ready" | null;
 
@@ -85,7 +85,7 @@ export function useTabAttention({
     }
 
     function applyHidden() {
-      // Active state but tab IS hidden — apply the flash.
+      // Active state but tab IS hidden - apply the flash.
       if (state === "analyzing") {
         // Pulse: alternate dot vs no-dot every TICK_MS.
         if (tickerRef.current === null) {
@@ -100,7 +100,7 @@ export function useTabAttention({
           drawFaviconWithDot(originalFaviconRef.current, "var(--color-coral)", 1);
         }
       } else if (state === "ready") {
-        // Static checkmark — no pulsing needed; the user just needs
+        // Static checkmark - no pulsing needed; the user just needs
         // to notice and come look.
         if (tickerRef.current !== null) {
           window.clearInterval(tickerRef.current);
@@ -119,7 +119,7 @@ export function useTabAttention({
       if (document.hidden) {
         applyHidden();
       } else {
-        // Back on tab. Cancel the flash but leave state alone — the
+        // Back on tab. Cancel the flash but leave state alone - the
         // page itself shows the real status. Title + favicon revert.
         restore();
       }
@@ -147,7 +147,7 @@ function findFaviconLink(): HTMLLinkElement | null {
 }
 
 /** Restore the favicon href in place. We DON'T remove and re-add the
- *  link — some browsers cache aggressively if the link element changes. */
+ *  link - some browsers cache aggressively if the link element changes. */
 function restoreFavicon(href: string | null): void {
   if (!href) return;
   const link = findFaviconLink();
@@ -162,7 +162,7 @@ function restoreFavicon(href: string | null): void {
  *
  * Uses Image() to load the original source. If the source is a remote
  * URL (e.g., user uploaded their own favicon) the canvas may go
- * tainted and toDataURL would throw — we catch and revert. For our
+ * tainted and toDataURL would throw - we catch and revert. For our
  * own /favicon.ico that's served same-origin, no tainting issue.
  */
 function drawFaviconWithDot(originalHref: string | null, color: string, opacity: number): void {
@@ -199,12 +199,12 @@ function drawFaviconWithDot(originalHref: string | null, color: string, opacity:
       const dataUrl = canvas.toDataURL("image/png");
       link.href = dataUrl;
     } catch {
-      // Tainted canvas or other draw failure — fall back to original.
+      // Tainted canvas or other draw failure - fall back to original.
       link.href = originalHref;
     }
   };
   img.onerror = () => {
-    // Image didn't load (404 / CORS) — silently skip.
+    // Image didn't load (404 / CORS) - silently skip.
   };
   img.src = originalHref;
 }

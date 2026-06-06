@@ -69,7 +69,7 @@ export function RestoreActions() {
 
   return (
     <>
-      {/* Primary: restore — green, prominent. */}
+      {/* Primary: restore - green, prominent. */}
       <button
         type="button"
         onClick={handleRestore}
@@ -81,11 +81,11 @@ export function RestoreActions() {
             <Loader2 className="h-4 w-4 animate-spin" /> Restoring…
           </>
         ) : (
-          <>Restore my account — keep all my data</>
+          <>Restore my account - keep all my data</>
         )}
       </button>
 
-      {/* Secondary: hard-delete — needs explicit confirm to avoid
+      {/* Secondary: hard-delete - needs explicit confirm to avoid
           accidental clicks. Once confirmingPurge is true, the button
           color flips to bad and the label is unambiguous. */}
       {!confirmingPurge ? (
@@ -93,7 +93,7 @@ export function RestoreActions() {
           type="button"
           onClick={() => setConfirmingPurge(true)}
           disabled={phase === "restoring"}
-          className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[var(--color-line)] bg-white px-4 py-3 text-sm font-medium text-[var(--color-bad)] hover:bg-[color-mix(in_oklab,var(--color-bad),white_94%)] disabled:opacity-50"
+          className="inline-flex items-center justify-center gap-2 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] px-4 py-3 text-sm font-medium text-[var(--color-bad)] hover:bg-[color-mix(in_oklab,var(--color-bad),white_94%)] disabled:opacity-50"
         >
           Permanently delete now
         </button>
@@ -102,7 +102,7 @@ export function RestoreActions() {
           <div className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-[var(--color-bad)]" />
             <p className="text-xs leading-relaxed text-[var(--color-ink-2)]">
-              This deletes everything immediately — every session, recording, drill, and your account
+              This deletes everything immediately - every session, recording, drill, and your account
               itself. <strong>Cannot be undone.</strong>
             </p>
           </div>
@@ -111,7 +111,7 @@ export function RestoreActions() {
               type="button"
               onClick={() => setConfirmingPurge(false)}
               disabled={phase === "purging"}
-              className="flex-1 rounded-xl border border-[var(--color-line)] bg-white px-3 py-2 text-xs font-medium hover:bg-[var(--color-paper-2)] disabled:opacity-50"
+              className="flex-1 rounded-xl border border-[var(--color-line)] bg-[var(--color-paper-2)] px-3 py-2 text-xs font-medium hover:bg-[var(--color-line)] disabled:opacity-50"
             >
               Cancel
             </button>

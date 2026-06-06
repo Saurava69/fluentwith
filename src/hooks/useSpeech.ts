@@ -1,6 +1,6 @@
 "use client";
 
-// useSpeech — text-to-speech only, after the migration from Web Speech
+// useSpeech - text-to-speech only, after the migration from Web Speech
 // API STT to Groq Whisper. Speech-to-text now lives in `useTranscribe`
 // (server-mediated batch via Whisper). TTS via the browser's
 // `SpeechSynthesis` API stays here because:

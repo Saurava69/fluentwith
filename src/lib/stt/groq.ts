@@ -14,7 +14,7 @@ const GROQ_URL = "https://api.groq.com/openai/v1/audio/transcriptions";
 const MODEL = "whisper-large-v3-turbo";
 /** Pre-flight cap. Groq's hard limit is 25 MB; we leave ~1 MB headroom for
  *  multipart boundaries and form fields. A typical reading session at WebM
- *  Opus 32 kbps is ~250 KB/min, so 24 MB ≈ 96 minutes — far beyond any
+ *  Opus 32 kbps is ~250 KB/min, so 24 MB ≈ 96 minutes - far beyond any
  *  realistic single recording. */
 const MAX_BYTES = 24 * 1024 * 1024;
 const TIMEOUT_MS = 30_000;
@@ -25,7 +25,7 @@ export interface TranscribeResult {
   /** Audio duration in seconds, from Groq verbose_json. May be undefined
    *  if the response shape ever changes; callers must tolerate. */
   durationSec?: number;
-  /** End-to-end latency of the Groq round-trip — useful for the route's
+  /** End-to-end latency of the Groq round-trip - useful for the route's
    *  log line and future quota tracking. */
   modelLatencyMs: number;
 }
@@ -33,7 +33,7 @@ export interface TranscribeResult {
 /** Typed error from the Groq round-trip. `status` carries the upstream HTTP
  *  status when one is available, 0 for client-side failures (timeout, no
  *  network, missing key). `upstream` is the parsed JSON body when Groq
- *  returned one — useful for surfacing `error.message` to the client. */
+ *  returned one - useful for surfacing `error.message` to the client. */
 export class GroqTranscribeError extends Error {
   status: number;
   upstream?: unknown;
@@ -57,7 +57,7 @@ export async function transcribeAudioBlob(
   const apiKey = rawEnv("GROQ_API_KEY");
   if (!apiKey) {
     throw new GroqTranscribeError(
-      "GROQ_API_KEY not configured. Add it to .env.local — see https://console.groq.com.",
+      "GROQ_API_KEY not configured. Add it to .env.local - see https://console.groq.com.",
       0,
     );
   }
@@ -72,7 +72,7 @@ export async function transcribeAudioBlob(
     );
   }
 
-  // Filename matters — Groq sniffs the extension on the multipart filename.
+  // Filename matters - Groq sniffs the extension on the multipart filename.
   // We DERIVE the filename from the validated MIME type rather than trust
   // anything off the incoming Blob/File. This way a future caller (curl,
   // mobile client) can't sneak a "../etc/passwd" filename through.

@@ -1,11 +1,11 @@
 // Centralized client-side helpers for cookie/analytics consent.
 //
 // Storage: a single localStorage key on the user's device. We don't sync
-// consent across devices — each browser asks once. Three states:
+// consent across devices - each browser asks once. Three states:
 //
-//   "accepted"  — user clicked Accept; analytics may load.
-//   "rejected"  — user clicked Reject (or "essentials only"); analytics off.
-//   absent      — user hasn't decided yet; banner shows. Treated as
+//   "accepted"  - user clicked Accept; analytics may load.
+//   "rejected"  - user clicked Reject (or "essentials only"); analytics off.
+//   absent      - user hasn't decided yet; banner shows. Treated as
 //                 "rejected" for actual analytics gating, since GDPR/
 //                 ePrivacy require positive opt-in.
 //

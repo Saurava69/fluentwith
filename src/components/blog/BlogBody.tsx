@@ -62,14 +62,20 @@ function renderBlock(b: BlogBlock, key: number) {
           className="border-l-4 border-[var(--color-coral)] bg-[var(--color-paper-2)] px-4 py-3 text-base italic leading-relaxed text-[var(--color-ink-2)]"
         >
           {renderInline(b.text)}
-          {b.cite && <cite className="mt-2 block text-sm not-italic text-[var(--color-mute)]">— {b.cite}</cite>}
+          {b.cite && <cite className="mt-2 block text-sm not-italic text-[var(--color-mute)]">- {b.cite}</cite>}
         </blockquote>
       );
     case "callout": {
+      // Tone tints use color-mix against `--color-paper` (the theme's
+      // page background) rather than literal white. On the light
+      // theme, paper is cream so the tip/warn tiles read as soft
+      // mint / soft amber. On the dark theme, paper is charcoal so
+      // the same tokens produce muted dark-tinted tiles instead of
+      // bright pastel squares against the dark page.
       const tones = {
-        tip: "border-[var(--color-good)] bg-[color-mix(in_oklab,var(--color-good),white_92%)]",
+        tip: "border-[var(--color-good)] bg-[color-mix(in_oklab,var(--color-good),var(--color-paper)_88%)]",
         note: "border-[var(--color-line)] bg-[var(--color-paper-2)]",
-        warn: "border-[var(--color-warn)] bg-[color-mix(in_oklab,var(--color-warn),white_92%)]",
+        warn: "border-[var(--color-warn)] bg-[color-mix(in_oklab,var(--color-warn),var(--color-paper)_88%)]",
       } as const;
       return (
         <aside
@@ -84,7 +90,7 @@ function renderBlock(b: BlogBlock, key: number) {
 }
 
 /**
- * Inline renderer: turns **bold** into <strong>. No links yet — when we
+ * Inline renderer: turns **bold** into <strong>. No links yet - when we
  * need them we'll add a [text](url) pattern. Keeping the surface narrow
  * keeps the parser trivial and predictable.
  */

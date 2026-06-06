@@ -5,7 +5,7 @@
 //
 // Forwards the recorded audio blob to Groq's whisper-large-v3-turbo. Auth +
 // rate-limit are enforced here so the Groq quota can't be drained by a
-// runaway client. We don't verify ownership of `sessionId` — it's a
+// runaway client. We don't verify ownership of `sessionId` - it's a
 // free-form correlation token used for log lines.
 
 import { NextRequest } from "next/server";
@@ -16,7 +16,7 @@ import { GroqTranscribeError, transcribeAudioBlob } from "@/lib/stt/groq";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Hard cap on incoming multipart size — matches the Groq pre-flight in
+/** Hard cap on incoming multipart size - matches the Groq pre-flight in
  *  groq.ts so we reject early before reading the whole body into memory. */
 const MAX_BYTES = 24 * 1024 * 1024;
 
@@ -67,14 +67,14 @@ export async function POST(req: NextRequest): Promise<Response> {
     const result = await transcribeAudioBlob(audioFile, { language: "en" });
     console.info(
       `[transcribe] user=${userId} session=${sessionId || "-"} bytes=${audioFile.size} ` +
-        `latencyMs=${result.modelLatencyMs} durSec=${result.durationSec ?? "-"} textLen=${result.transcript.length}`,
+      `latencyMs=${result.modelLatencyMs} durSec=${result.durationSec ?? "-"} textLen=${result.transcript.length}`,
     );
     return Response.json({ transcript: result.transcript, durationSec: result.durationSec });
   } catch (e) {
     if (e instanceof GroqTranscribeError) {
       console.warn(
         `[transcribe] user=${userId} session=${sessionId || "-"} status=${e.status} ` +
-          `msg=${e.message} upstream=${JSON.stringify(e.upstream)}`,
+        `msg=${e.message} upstream=${JSON.stringify(e.upstream)}`,
       );
       // Map upstream statuses to client-meaningful codes.
       if (e.status === 401) {

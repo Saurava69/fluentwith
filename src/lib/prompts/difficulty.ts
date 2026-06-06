@@ -6,5 +6,5 @@ export const DIFFICULTY_GUIDE: Record<Difficulty, string> = {
   intermediate:
     "Use everyday vocabulary including common idioms. Sentences up to 20 words. Natural conversational pace. Push the learner with one follow-up question per turn.",
   advanced:
-    "Use rich, idiomatic, professional English. Vary sentence length. Press on hand-wavy answers. Introduce nuance and counter-arguments. Don't soften feedback inside the conversation — that's for the post-session report.",
+    "Use rich, idiomatic, professional English. Vary sentence length. Press on hand-wavy answers. Introduce nuance and counter-arguments. Don't soften feedback inside the conversation - that's for the post-session report.",
 };

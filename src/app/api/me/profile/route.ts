@@ -1,4 +1,4 @@
-// GET /api/me/profile — latest profile snapshot
+// GET /api/me/profile - latest profile snapshot
 import { auth } from "@/lib/auth";
 import { getProfileSnapshot } from "@/lib/db/queries/profile";
 

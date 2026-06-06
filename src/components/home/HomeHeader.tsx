@@ -1,4 +1,4 @@
-// Server component — fetches the current Auth.js session and renders the
+// Server component - fetches the current Auth.js session and renders the
 // home page header with a sign-in / sign-out control. Used from the home page.
 
 import Link from "next/link";
@@ -6,6 +6,7 @@ import { History, LineChart, Sparkles } from "lucide-react";
 import { auth, signOut } from "@/lib/auth";
 import { BrandLockup } from "@/components/marketing/BrandLockup";
 import { SignOutForm } from "@/components/home/SignOutForm";
+import { ThemeToggle } from "@/components/theme/ThemeToggle";
 
 export async function HomeHeader() {
   const session = await auth();
@@ -21,24 +22,25 @@ export async function HomeHeader() {
           <Link
             href="/app/drills"
             aria-label="Drills"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm font-medium hover:bg-[var(--color-paper-2)]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-3 py-1.5 text-sm font-medium hover:bg-[var(--color-line)]"
           >
             <Sparkles className="h-4 w-4" /> <span className="hidden sm:inline">Drills</span>
           </Link>
           <Link
             href="/app/progress"
             aria-label="Progress"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm font-medium hover:bg-[var(--color-paper-2)]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-3 py-1.5 text-sm font-medium hover:bg-[var(--color-line)]"
           >
             <LineChart className="h-4 w-4" /> <span className="hidden sm:inline">Progress</span>
           </Link>
           <Link
             href="/app/history"
             aria-label="History"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm font-medium hover:bg-[var(--color-paper-2)]"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-3 py-1.5 text-sm font-medium hover:bg-[var(--color-line)]"
           >
             <History className="h-4 w-4" /> <span className="hidden sm:inline">History</span>
           </Link>
+          <ThemeToggle />
           <Link href="/account" aria-label="Account" title="Account">
             <UserChip name={session.user.name} email={session.user.email} image={session.user.image} />
           </Link>
@@ -50,12 +52,15 @@ export async function HomeHeader() {
           />
         </div>
       ) : (
-        <Link
-          href="/login"
-          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-ink)] px-4 py-1.5 text-sm font-medium text-[var(--color-paper)] hover:bg-[var(--color-ink-2)]"
-        >
-          Sign in
-        </Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-ink)] px-4 py-1.5 text-sm font-medium text-[var(--color-paper)] hover:bg-[var(--color-ink-2)]"
+          >
+            Sign in
+          </Link>
+        </div>
       )}
     </header>
   );

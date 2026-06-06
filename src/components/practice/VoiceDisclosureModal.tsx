@@ -53,7 +53,7 @@ export function VoiceDisclosureModal({ triggerOpen, onAcknowledge, onCancel }: P
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
-      <div className="flex w-full max-w-md flex-col gap-4 rounded-2xl bg-white p-5 shadow-xl">
+      <div className="flex w-full max-w-md flex-col gap-4 rounded-2xl bg-[var(--color-paper-2)] p-5 shadow-xl">
         <div className="flex flex-col gap-1">
           <h2 className="text-base font-semibold tracking-tight">Heads up - voice input</h2>
         </div>

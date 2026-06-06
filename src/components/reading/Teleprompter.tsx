@@ -1,6 +1,6 @@
 "use client";
 
-// Teleprompter — auto-scrolls passage text upward at a controllable WPM.
+// Teleprompter - auto-scrolls passage text upward at a controllable WPM.
 // The user reads aloud while the text scrolls; the mic captures their speech
 // for analysis.
 //
@@ -71,7 +71,7 @@ export function Teleprompter({ text, initialWpm, onComplete, onPlayingChange }: 
       //   - textHeight / totalSeconds → spreads `totalSeconds` over text only.
       //     Felt too slow because lead-in/lead-out padding adds wall-clock on
       //     top of the budget.
-      // The hybrid (their average) lands between the two extremes — text
+      // The hybrid (their average) lands between the two extremes - text
       // dominates the experience, but the padding doesn't fully balloon the
       // total run-time. Empirically tuned against an 88-word / 110-WPM
       // passage; user-measured WPM lands close to target.
@@ -117,7 +117,7 @@ export function Teleprompter({ text, initialWpm, onComplete, onPlayingChange }: 
     };
   }, [playing, wpm, text, onComplete]);
 
-  // Reset scroll when user pauses + drags slider — comfortable behavior.
+  // Reset scroll when user pauses + drags slider - comfortable behavior.
   useEffect(() => {
     if (!playing) lastTickRef.current = 0;
   }, [wpm, playing]);
@@ -127,7 +127,7 @@ export function Teleprompter({ text, initialWpm, onComplete, onPlayingChange }: 
       {/* Reading viewport */}
       <div
         ref={containerRef}
-        className="relative h-[40vh] min-h-[280px] max-h-[480px] overflow-hidden rounded-2xl border border-[var(--color-line)] bg-white"
+        className="relative h-[40vh] min-h-[280px] max-h-[480px] overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)]"
       >
         {/* Top fade for current-line emphasis */}
         <div
@@ -163,7 +163,7 @@ export function Teleprompter({ text, initialWpm, onComplete, onPlayingChange }: 
       </div>
 
       {/* Controls */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-white p-4">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-4">
         <div className="flex items-center gap-3">
           <Button
             type="button"

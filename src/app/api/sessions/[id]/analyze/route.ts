@@ -2,7 +2,7 @@
 //
 // Re-runs the analyzer for an existing session. Used by the report page's
 // Retry button after a failed analysis. Server looks up everything by
-// sessionId — no payload required from the client.
+// sessionId - no payload required from the client.
 //
 // IMPORTANT: this route does NOT run runAnalyzeFor inline. The analyze
 // pipeline can take 2-4 minutes (one Sonnet call with up to 14k output
@@ -44,7 +44,7 @@ export async function POST(_req: NextRequest, ctx: { params: Promise<{ id: strin
 
   // Best-effort dispatch. If Inngest is misconfigured (missing event key
   // in dev, network blip), surface that as a 502 so the user knows the
-  // retry didn't actually start — different from "analysis pending".
+  // retry didn't actually start - different from "analysis pending".
   try {
     await inngest.send({
       name: "session/analyze-requested",

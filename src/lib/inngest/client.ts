@@ -2,7 +2,7 @@
 //
 // All jobs live under /lib/inngest/functions/*.ts and are registered with the
 // Next.js route handler at /api/inngest/route.ts. Local dev: run
-// `npx inngest-cli@latest dev` in a second terminal — it auto-discovers the
+// `npx inngest-cli@latest dev` in a second terminal - it auto-discovers the
 // app, replays events, and surfaces step-level inspection.
 //
 // Production deploy (Vercel): set INNGEST_EVENT_KEY + INNGEST_SIGNING_KEY in
@@ -19,7 +19,7 @@ export type Events = {
    *  Listened to by analyzeSession.ts which runs the heavy LLM call out
    *  of the HTTP request path (where it'd hit Vercel's 60s function cap).
    *  When analysis completes successfully, that function fires
-   *  "session/analyzed" — see below. */
+   *  "session/analyzed" - see below. */
   "session/analyze-requested": {
     data: { sessionId: string; userId: string; mode: ModeId };
   };
@@ -32,7 +32,7 @@ export type Events = {
 
   /** Fired by /api/sessions/[id]/end-reading to request reading analysis.
    *  Listened to by analyzeReading.ts. Same architectural pattern as
-   *  session/analyze-requested — keeps multi-second LLM work out of the
+   *  session/analyze-requested - keeps multi-second LLM work out of the
    *  HTTP request path so a slow Groq response (or future heavier
    *  pronunciation models) doesn't blow Vercel's function cap. */
   "reading/analyze-requested": {
@@ -57,6 +57,15 @@ export type Events = {
    *  refresh the user's profile snapshot. */
   "profile/refresh": {
     data: { userId: string };
+  };
+
+  /** Fired by POST /api/sessions and POST /api/video/replay when a
+   *  user-pasted YouTube URL session is created. fetchVideoCaptions
+   *  picks it up, scrapes captions in the background, and updates
+   *  video_attempts.captionsStatus. The session page polls until the
+   *  status transitions out of 'pending'. */
+  "video/captions-fetch-requested": {
+    data: { sessionId: string; youtubeId: string };
   };
 };
 

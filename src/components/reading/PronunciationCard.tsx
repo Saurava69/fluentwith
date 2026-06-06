@@ -28,7 +28,7 @@ export function PronunciationCard({ hint }: Props) {
     setSupported(true);
 
     // Voice picking: prefer en-US natural voices. The voices list isn't
-    // always populated immediately — it loads asynchronously on some browsers.
+    // always populated immediately - it loads asynchronously on some browsers.
     function pickVoice() {
       const voices = window.speechSynthesis.getVoices();
       voiceRef.current =
@@ -78,7 +78,7 @@ export function PronunciationCard({ hint }: Props) {
               disabled={speaking}
               aria-label={`Hear ${hint.word}`}
               title="Hear it (normal speed)"
-              className="inline-flex h-7 items-center gap-1 rounded-full border border-[var(--color-line)] bg-white px-2.5 text-[11px] font-medium hover:bg-[var(--color-paper-2)] disabled:opacity-50"
+              className="inline-flex h-7 items-center gap-1 rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-2.5 text-[11px] font-medium hover:bg-[var(--color-line)] disabled:opacity-50"
             >
               {speaking ? <Loader2 className="h-3 w-3 animate-spin" /> : <Volume2 className="h-3 w-3" />}
               Hear it
@@ -89,7 +89,7 @@ export function PronunciationCard({ hint }: Props) {
               disabled={speaking}
               aria-label={`Hear ${hint.word} slowly`}
               title="Hear it slowly"
-              className="inline-flex h-7 items-center gap-1 rounded-full border border-[var(--color-line)] bg-white px-2.5 text-[11px] font-medium hover:bg-[var(--color-paper-2)] disabled:opacity-50"
+              className="inline-flex h-7 items-center gap-1 rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-2.5 text-[11px] font-medium hover:bg-[var(--color-line)] disabled:opacity-50"
             >
               <Volume2 className="h-3 w-3" />
               Slow

@@ -68,7 +68,7 @@ export default function HistoryPage() {
     try {
       await fetch(`/api/me/sessions/${id}`, { method: "DELETE" });
     } catch {
-      // ignore — reload will refresh state
+      // ignore - reload will refresh state
     }
     void load();
   }
@@ -135,13 +135,13 @@ export default function HistoryPage() {
                     )}
                     <Link
                       href={r.mode === "reading" ? `/app/reading/${r.id}/report` : `/app/report/${r.id}`}
-                      className="rounded-full border border-[var(--color-line)] bg-white px-3 py-1.5 text-sm font-medium hover:bg-[var(--color-paper-2)]"
+                      className="rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-3 py-1.5 text-sm font-medium hover:bg-[var(--color-line)]"
                     >
                       Open
                     </Link>
                     <button
                       onClick={() => onDelete(r.id)}
-                      className="rounded-full p-2 text-[var(--color-mute)] hover:bg-[var(--color-paper-2)] hover:text-[var(--color-bad)]"
+                      className="rounded-full p-2 text-[var(--color-mute)] hover:bg-[var(--color-line)] hover:text-[var(--color-bad)]"
                       aria-label="Delete session"
                     >
                       <Trash2 className="h-4 w-4" />

@@ -1,4 +1,4 @@
-# fluentwith — AI Speaking Partner
+# fluentwith - AI Speaking Partner
 
 [fluentwith.com](https://fluentwith.com) - voice-to-voice conversation practice with an AI partner. Real-time signal feedback. Structured post-session reports. Personalized drills built around recurring mistakes.
 
@@ -25,7 +25,7 @@ npx inngest-cli@latest dev
 
 Open http://localhost:3001 in Chrome or Edge (Web Speech API required for STT; Firefox/Safari fall back to typed input).
 
-The Inngest dev UI runs at http://localhost:8288 — you can replay events, inspect step output, and time-travel debug the personalization pipeline.
+The Inngest dev UI runs at http://localhost:8288 - you can replay events, inspect step output, and time-travel debug the personalization pipeline.
 
 ## Stack
 
@@ -112,13 +112,13 @@ Set `NEXT_PUBLIC_STATUS_URL` to your status page URL (Instatus, statuspage.io, o
 ```bash
 npm run db:generate   # generate a new migration after schema changes
 npm run db:migrate    # apply pending migrations (production)
-npm run db:push       # push schema directly (dev only — skips migration history)
+npm run db:push       # push schema directly (dev only - skips migration history)
 npm run db:studio     # open Drizzle Studio at https://local.drizzle.studio
 ```
 
 ## Modes
 
-Casual · Job Interview · Workplace · Travel · Networking · Debate · Storytelling — each at Beginner / Intermediate / Advanced.
+Casual · Job Interview · Workplace · Travel · Networking · Debate · Storytelling - each at Beginner / Intermediate / Advanced.
 
 ## Smoke test
 

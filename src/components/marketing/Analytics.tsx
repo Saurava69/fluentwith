@@ -10,16 +10,16 @@
 // init snippet. We listen for consent changes so toggling "Accept" on
 // /cookies takes effect on the next page load (we don't try to inject GA
 // mid-session because GA's own initialization assumes it ran on document
-// load — best to require a navigation).
+// load - best to require a navigation).
 //
 // CSP note: gtag.js is loaded from www.googletagmanager.com and beacons
 // to www.google-analytics.com. Both domains are added to script-src and
 // connect-src in next.config.ts.
 //
 // Configuration choices:
-//   - anonymize_ip: true — strips the last octet before storage
-//   - allow_google_signals: false — disables ad personalization features
-//   - allow_ad_personalization_signals: false — same idea, belt-and-braces
+//   - anonymize_ip: true - strips the last octet before storage
+//   - allow_google_signals: false - disables ad personalization features
+//   - allow_ad_personalization_signals: false - same idea, belt-and-braces
 
 import Script from "next/script";
 import { useEffect, useState } from "react";
@@ -38,7 +38,7 @@ export function Analytics() {
   }, []);
 
   // Gate on env config + consent + hydration. SSR returns nothing so the
-  // server-rendered HTML never includes GA — the client decides on mount.
+  // server-rendered HTML never includes GA - the client decides on mount.
   if (!hydrated) return null;
   if (!GA_ID) return null;
   if (consent !== "accepted") return null;

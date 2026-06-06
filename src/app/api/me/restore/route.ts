@@ -1,4 +1,4 @@
-// POST /api/me/restore — clear the soft-delete sentinel.
+// POST /api/me/restore - clear the soft-delete sentinel.
 //
 // Reachable only to a signed-in user whose users.deletedAt is set. The
 // /account/restore page calls this when the user picks "Restore my account".

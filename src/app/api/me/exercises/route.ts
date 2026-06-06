@@ -1,4 +1,4 @@
-// GET /api/me/exercises  — queued/active exercises for the user
+// GET /api/me/exercises  - queued/active exercises for the user
 //
 // Uses listQueuedExercisesWithFallback so the page is never empty: when
 // the personalized queue is exhausted (or for new users with no recurring

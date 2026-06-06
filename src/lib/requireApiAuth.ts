@@ -1,4 +1,4 @@
-// API auth helper — auth() with a built-in soft-delete check.
+// API auth helper - auth() with a built-in soft-delete check.
 //
 // Existing routes inline `await auth()` + a 401 check. New routes (and any
 // existing one being touched) should prefer this helper because it also
@@ -8,7 +8,7 @@
 // hitting /api/chat etc. for the full grace period.
 //
 // The session callback in src/lib/auth.ts denormalizes `deletedAt` onto
-// the session, so this is a free check — no extra DB query.
+// the session, so this is a free check - no extra DB query.
 
 import { auth } from "@/lib/auth";
 
@@ -33,7 +33,7 @@ export async function requireApiAuth(): Promise<ApiAuthResult> {
           deletedAt: session.user.deletedAt,
           restoreUrl: "/account/restore",
         },
-        { status: 410 }, // Gone — semantically right; client should redirect
+        { status: 410 }, // Gone - semantically right; client should redirect
       ),
     };
   }

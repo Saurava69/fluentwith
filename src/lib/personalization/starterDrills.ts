@@ -1,4 +1,4 @@
-// Starter drill library — hand-curated, generic, never-personalized drills
+// Starter drill library - hand-curated, generic, never-personalized drills
 // used as a fallback when a user's queue is empty.
 //
 // The personalization pipeline (extractMistakes → detectRecurring →
@@ -14,7 +14,7 @@
 //   - prompt: shown to the user
 //   - payload: type-specific shape per src/lib/db/schema/exercises.ts
 //
-// We DON'T set targetRuleKeys on starters — they're not closing any
+// We DON'T set targetRuleKeys on starters - they're not closing any
 // recurring pattern. The drill page renders a "Warm-up" chip when this
 // array is empty so users know it's not personalized to them.
 //
@@ -33,7 +33,7 @@ type Difficulty = "beginner" | "intermediate" | "advanced";
 type DrillType = "fill_blank" | "rewrite" | "vocab_swap" | "scenario_prompt";
 
 export interface StarterDrill {
-  /** Stable identifier — used to avoid repeating starters back-to-back.
+  /** Stable identifier - used to avoid repeating starters back-to-back.
    *  Stored in `prompt` prefix as a HIDDEN sentinel comment so we can
    *  filter on it later without a separate column. */
   id: string;
@@ -92,7 +92,7 @@ const BEGINNER: StarterDrill[] = [
     type: "scenario_prompt",
     difficulty: "beginner",
     prompt:
-      "Introduce yourself in 60–90 seconds: your name, where you're from, what you do, and one thing you enjoy. Speak naturally — you'll get feedback on pace and word choice.",
+      "Introduce yourself in 60–90 seconds: your name, where you're from, what you do, and one thing you enjoy. Speak naturally - you'll get feedback on pace and word choice.",
     payload: {
       prompt: "Self-introduction (60-90 seconds)",
       framework: "free",
@@ -107,7 +107,7 @@ const BEGINNER: StarterDrill[] = [
     prompt: "Rewrite this sentence in casual English. Keep the meaning.",
     payload: {
       source: "I would like to inquire about the possibility of obtaining a refund for my recent purchase.",
-      hint: "Sound friendly, not formal — like you're texting a friend who works at the store.",
+      hint: "Sound friendly, not formal - like you're texting a friend who works at the store.",
       exemplars: [
         "Hey, can I get a refund for what I just bought?",
         "Hi, I'd like to ask about getting a refund for my recent order.",
@@ -139,7 +139,7 @@ const INTERMEDIATE: StarterDrill[] = [
     type: "rewrite",
     difficulty: "intermediate",
     prompt:
-      "Rewrite as a tight standup status update — yesterday / today / blockers. Keep it under 30 seconds spoken.",
+      "Rewrite as a tight standup status update - yesterday / today / blockers. Keep it under 30 seconds spoken.",
     payload: {
       source:
         "So um, yesterday I was kind of working on the login bug and I think I figured out what's wrong but I didn't fully fix it yet. Today I'm probably going to keep working on that and also start looking at the other ticket. I don't really have a blocker right now I think.",
@@ -172,7 +172,7 @@ const INTERMEDIATE: StarterDrill[] = [
         {
           source: "I just wanted to maybe quickly run something by you if that's okay.",
           awkwardSpan: "I just wanted to maybe quickly run something by you if that's okay",
-          betterOptions: ["Got a minute? Quick question.", "Do you have a moment? I have a question.", "Quick question — got a sec?"],
+          betterOptions: ["Got a minute? Quick question.", "Do you have a moment? I have a question.", "Quick question - got a sec?"],
           correct: "Got a minute? Quick question.",
         },
       ],
@@ -185,7 +185,7 @@ const INTERMEDIATE: StarterDrill[] = [
     prompt:
       "Answer 'Tell me about yourself' as if it's a job interview. 60–90 seconds. Use the STAR-ish flow: who you are now, one specific accomplishment, what you're looking for next.",
     payload: {
-      prompt: "Tell me about yourself — interview answer",
+      prompt: "Tell me about yourself - interview answer",
       framework: "STAR",
       minSeconds: 60,
       maxSeconds: 90,
@@ -283,7 +283,7 @@ const ALL_STARTERS: StarterDrill[] = [...BEGINNER, ...INTERMEDIATE, ...ADVANCED]
 /**
  * Pick a starter drill for this difficulty, avoiding any prompts that are
  * already in `recentPrompts` (the prompts of starters this user has been
- * shown recently — used for de-dupe). Falls back to an arbitrary starter
+ * shown recently - used for de-dupe). Falls back to an arbitrary starter
  * at this level if every option has been seen, then to ANY starter if the
  * difficulty has zero matches (defensive).
  */
@@ -295,7 +295,7 @@ export function pickStarterForDifficulty(
   const atLevel = ALL_STARTERS.filter((d) => d.difficulty === difficulty);
   const unseen = atLevel.find((d) => !seen.has(d.prompt));
   if (unseen) return unseen;
-  // Everything at this level has been seen recently — rotate back to the
+  // Everything at this level has been seen recently - rotate back to the
   // first one (better than empty UX).
   if (atLevel.length > 0) return atLevel[0];
   // No starters configured for this difficulty (shouldn't happen). Fall

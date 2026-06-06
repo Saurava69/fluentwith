@@ -1,6 +1,6 @@
 "use client";
 
-// /app/drills/history — review past drill attempts.
+// /app/drills/history - review past drill attempts.
 //
 // Two things on this page:
 //   1. A small accuracy chart (last 14 days). Each bar is one day; height
@@ -9,7 +9,7 @@
 //      original prompt, your answer, a correctness badge, the feedback,
 //      and when you attempted it.
 //
-// The data is already saved by /api/exercises/[id]/attempt — this page
+// The data is already saved by /api/exercises/[id]/attempt - this page
 // just makes it visible. See `listCompletedExercisesWithAttempts` in
 // src/lib/db/queries/exercises.ts.
 
@@ -105,7 +105,7 @@ export default function DrillsHistoryPage() {
       </header>
 
       {/* ── Summary + 14-day chart ────────────────────────────────────── */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-white p-4 sm:p-5">
+      <section className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-4 sm:p-5">
         <div className="grid grid-cols-3 gap-3 text-center">
           <Stat label="Completed" value={stats.total} />
           <Stat label="Correct" value={stats.correct} tone="good" />
@@ -114,7 +114,7 @@ export default function DrillsHistoryPage() {
             value={
               stats.correct + stats.incorrect > 0
                 ? `${Math.round((stats.correct / (stats.correct + stats.incorrect)) * 100)}%`
-                : "—"
+                : "-"
             }
           />
         </div>
@@ -144,7 +144,7 @@ export default function DrillsHistoryPage() {
           {error}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-[var(--color-line)] bg-white p-6 text-center text-sm text-[var(--color-mute)]">
+        <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-6 text-center text-sm text-[var(--color-mute)]">
           {items.length === 0
             ? "No completed drills yet. Open the drills page and try one."
             : "No drills match this filter."}
@@ -166,8 +166,8 @@ function Stat({ label, value, tone }: { label: string; value: number | string; t
     tone === "good"
       ? "text-[var(--color-good)]"
       : tone === "bad"
-      ? "text-[var(--color-bad)]"
-      : "text-[var(--color-ink)]";
+        ? "text-[var(--color-bad)]"
+        : "text-[var(--color-ink)]";
   return (
     <div>
       <div className={`text-2xl font-semibold tabular-nums ${color}`}>{value}</div>
@@ -189,11 +189,10 @@ function FilterChip({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-        active
+      className={`rounded-full px-3 py-1 text-xs font-medium transition ${active
           ? "bg-[var(--color-ink)] text-[var(--color-paper)]"
-          : "border border-[var(--color-line)] bg-white text-[var(--color-ink-2)] hover:bg-[var(--color-paper-2)]"
-      }`}
+          : "border border-[var(--color-line)] bg-[var(--color-paper-2)] text-[var(--color-ink-2)] hover:bg-[var(--color-line)]"
+        }`}
     >
       {children}
     </button>
@@ -241,15 +240,15 @@ function AccuracyChart({ items }: { items: HistoryItem[] }) {
             b.total === 0
               ? "bg-[var(--color-paper-2)]"
               : accuracy >= 0.75
-              ? "bg-[var(--color-good)]"
-              : accuracy >= 0.5
-              ? "bg-[var(--color-coral)]"
-              : "bg-[var(--color-bad)]";
+                ? "bg-[var(--color-good)]"
+                : accuracy >= 0.5
+                  ? "bg-[var(--color-coral)]"
+                  : "bg-[var(--color-bad)]";
           return (
             <div
               key={i}
               className="group relative flex flex-1 items-end"
-              title={`${b.date.toLocaleDateString()} — ${b.correct}/${b.total} correct`}
+              title={`${b.date.toLocaleDateString()} - ${b.correct}/${b.total} correct`}
             >
               <div
                 className={`w-full rounded-sm transition-all ${color}`}
@@ -280,13 +279,13 @@ function HistoryCard({ item }: { item: HistoryItem }) {
     verdict === "correct"
       ? "text-[var(--color-good)]"
       : verdict === "incorrect"
-      ? "text-[var(--color-bad)]"
-      : "text-[var(--color-mute)]";
+        ? "text-[var(--color-bad)]"
+        : "text-[var(--color-mute)]";
   const verdictLabel =
     verdict === "correct" ? "Correct" : verdict === "incorrect" ? "Needs work" : "Not graded";
 
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-white p-4 sm:p-5">
+    <li className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-1 flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -316,7 +315,7 @@ function HistoryCard({ item }: { item: HistoryItem }) {
 
       {/* AI feedback. */}
       {attempt?.feedback && (
-        <div className="rounded-xl border border-[var(--color-line)] bg-white p-3">
+        <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-3">
           <div className="mb-1 text-[10px] uppercase tracking-wider text-[var(--color-mute)]">Feedback</div>
           <p className="text-sm leading-relaxed text-[var(--color-ink-2)]">{attempt.feedback}</p>
         </div>
@@ -326,12 +325,12 @@ function HistoryCard({ item }: { item: HistoryItem }) {
         <span>
           {attempt
             ? new Date(attempt.attemptedAt).toLocaleString(undefined, {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-                hour: "numeric",
-                minute: "2-digit",
-              })
+              year: "numeric",
+              month: "short",
+              day: "numeric",
+              hour: "numeric",
+              minute: "2-digit",
+            })
             : new Date(item.completedAt).toLocaleDateString()}
         </span>
         {item.targetRuleKeys.length > 0 && (
@@ -365,7 +364,7 @@ function prettyType(t: DrillType): string {
 // ─── Type-specific response rendering ────────────────────────────────────
 // We saved the raw `response` JSON. Rendering depends on drill type. For
 // each type we show the QUESTION (from payload) alongside the user's
-// ANSWER (from response), so the history card is self-contained — the
+// ANSWER (from response), so the history card is self-contained - the
 // user shouldn't have to remember what was being asked.
 //
 // Defensive: every `as` cast falls back gracefully if the shape is wrong
@@ -424,8 +423,8 @@ function ResponseView({
                     ok === false
                       ? "text-[var(--color-bad)] line-through"
                       : ok === true
-                      ? "font-medium text-[var(--color-good)]"
-                      : ""
+                        ? "font-medium text-[var(--color-good)]"
+                        : ""
                   }
                 >
                   {userAnswer || <em className="text-[var(--color-mute)]">(blank)</em>}
@@ -499,8 +498,8 @@ function ResponseView({
                     ok === false
                       ? "text-[var(--color-bad)] line-through"
                       : ok === true
-                      ? "font-medium text-[var(--color-good)]"
-                      : ""
+                        ? "font-medium text-[var(--color-good)]"
+                        : ""
                   }
                 >
                   {userText ?? <em className="text-[var(--color-mute)]">(none)</em>}
@@ -569,7 +568,7 @@ function renderSentenceWithBlank(
   correct: string,
   ok: boolean | null,
 ): React.ReactNode {
-  // Match common blank patterns: "___", "____", "_____" — three or more
+  // Match common blank patterns: "___", "____", "_____" - three or more
   // underscores in a row. Case-insensitive case where the LLM produced
   // "_______" of varying length.
   const match = sentence.match(/_{3,}/);
@@ -582,8 +581,8 @@ function renderSentenceWithBlank(
     ok === true
       ? "bg-[color-mix(in_oklab,var(--color-good),white_85%)] text-[var(--color-good)]"
       : ok === false
-      ? "bg-[color-mix(in_oklab,var(--color-bad),white_85%)] text-[var(--color-bad)] line-through"
-      : "bg-[var(--color-paper-2)] text-[var(--color-mute)]";
+        ? "bg-[color-mix(in_oklab,var(--color-bad),white_85%)] text-[var(--color-bad)] line-through"
+        : "bg-[var(--color-paper-2)] text-[var(--color-mute)]";
   return (
     <>
       {before}

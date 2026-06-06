@@ -138,7 +138,7 @@ type AnalyzeOutcome =
  * (the DB-driven entry point); not exported as a public API surface itself.
  *
  * `userContextBlock` is a pre-formatted snippet from formatUserContextBlock()
- * — appended to the analysis system prompt so Claude calibrates scoring to
+ * - appended to the analysis system prompt so Claude calibrates scoring to
  * the learner's level, goal, native language, and recurring patterns.
  */
 async function analyzePayload(
@@ -169,7 +169,7 @@ async function analyzePayload(
     "```json\n" +
     JSON.stringify(trimmed, null, 2) +
     "\n```\n\n" +
-    `Now produce the JSON report. Reply with the JSON object only — no prose, no fences.`;
+    `Now produce the JSON report. Reply with the JSON object only - no prose, no fences.`;
 
   // Compose the system prompt: schema/rules first, then learner context.
   const systemPrompt = userContextBlock
@@ -198,7 +198,7 @@ async function analyzePayload(
     console.warn(`[analyze] first reply ${attempt.reason}. Preview:`, attempt.preview);
   }
 
-  // Repair pass — same augmented system prompt.
+  // Repair pass - same augmented system prompt.
   let repaired: string;
   try {
     repaired = await callAI(
@@ -242,15 +242,15 @@ async function analyzePayload(
  * runs analyze, persists the report.
  *
  * Returns:
- *   { status: "ready" }    — report persisted
- *   { status: "skipped" }  — session was too short; not a failure, set
+ *   { status: "ready" }    - report persisted
+ *   { status: "skipped" }  - session was too short; not a failure, set
  *                            analysisStatus="skipped" upstream
  *
  * Throws ONLY for genuine failures (network, schema mismatch, etc.) so the
  * caller can mark analysisStatus="failed" only when something actually broke.
  *
  * Takes `userId` so the message read goes through the userId-scoped query
- * helper — defense-in-depth so even if a future caller forgets the upstream
+ * helper - defense-in-depth so even if a future caller forgets the upstream
  * ownership check, no foreign session data leaks.
  */
 export async function runAnalyzeFor(

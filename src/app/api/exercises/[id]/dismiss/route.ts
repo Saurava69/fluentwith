@@ -1,4 +1,4 @@
-// POST /api/exercises/[id]/dismiss — user dismisses a queued exercise.
+// POST /api/exercises/[id]/dismiss - user dismisses a queued exercise.
 
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";

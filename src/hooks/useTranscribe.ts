@@ -1,11 +1,11 @@
 "use client";
 
-// useTranscribe — sends a recorded audio blob to /api/transcribe and returns
+// useTranscribe - sends a recorded audio blob to /api/transcribe and returns
 // the transcript text. Stateless apart from the in-flight flag and last
 // error, so multiple call sites can each have their own instance.
 //
 // Pairs with useAudioRecorder: recorder.stop() returns a Blob, this hook
-// uploads it. They don't share state — they compose at the call site.
+// uploads it. They don't share state - they compose at the call site.
 
 import { useCallback, useState } from "react";
 
@@ -13,7 +13,7 @@ export interface UseTranscribeApi {
   /**
    * Upload `blob` to /api/transcribe and resolve with the transcript.
    * `sessionId` is forwarded to the server as a free-form correlation token
-   * (used in log lines only — not validated). `mimeType` is used to pick
+   * (used in log lines only - not validated). `mimeType` is used to pick
    * a sensible filename for the multipart upload (Groq sniffs by extension).
    *
    * Throws on non-2xx responses with a message lifted from the server's
@@ -48,7 +48,7 @@ export function useTranscribe(): UseTranscribeApi {
       form.set("audio", file);
       form.set("sessionId", sessionId);
 
-      // Don't set Content-Type — the browser fills the multipart boundary.
+      // Don't set Content-Type - the browser fills the multipart boundary.
       const res = await fetch("/api/transcribe", { method: "POST", body: form });
       if (!res.ok) {
         let body: { error?: string; detail?: unknown } = {};

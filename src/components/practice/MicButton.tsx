@@ -12,12 +12,12 @@ interface MicButtonProps {
 export function MicButton({ state, onToggle, disabled }: MicButtonProps) {
   const label =
     state === "listening"
-      ? "Listening — click to stop"
+      ? "Listening - click to stop"
       : state === "speaking"
-      ? "Partner is speaking…"
-      : state === "thinking"
-      ? "Thinking…"
-      : "Click to speak";
+        ? "Partner is speaking…"
+        : state === "thinking"
+          ? "Thinking…"
+          : "Click to speak";
 
   return (
     <div className="flex flex-col items-center gap-2 sm:gap-3">
@@ -32,10 +32,10 @@ export function MicButton({ state, onToggle, disabled }: MicButtonProps) {
           state === "listening"
             ? "mic-listening bg-[var(--color-coral)] text-white"
             : state === "speaking"
-            ? "bg-[var(--color-indigo)] text-white"
-            : state === "thinking"
-            ? "bg-[var(--color-paper-2)] text-[var(--color-mute)]"
-            : "bg-[var(--color-ink)] text-[var(--color-paper)] hover:scale-105",
+              ? "bg-[var(--color-indigo)] text-white"
+              : state === "thinking"
+                ? "bg-[var(--color-paper-2)] text-[var(--color-mute)]"
+                : "bg-[var(--color-ink)] text-[var(--color-paper)] hover:scale-105",
           disabled && "cursor-not-allowed opacity-50",
         )}
       >

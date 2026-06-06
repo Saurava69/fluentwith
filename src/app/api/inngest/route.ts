@@ -1,10 +1,10 @@
-// /api/inngest — webhook endpoint Inngest hits to invoke our registered
+// /api/inngest - webhook endpoint Inngest hits to invoke our registered
 // functions. The dev server discovers this URL automatically.
 //
 // All functions are registered here so the auto-discovery picks them up.
 //
 // SECURITY NOTE: this route is intentionally NOT auth-gated. It's protected
-// instead by Inngest's request-signing — every incoming request carries a
+// instead by Inngest's request-signing - every incoming request carries a
 // signature that the SDK validates against INNGEST_SIGNING_KEY before
 // dispatching to any of our functions. If that key is missing in production,
 // the endpoint becomes a public way to trigger arbitrary backend functions
@@ -22,6 +22,7 @@ import { refreshProfile, refreshProfileNightly } from "@/lib/inngest/functions/r
 import { purgeDeletedUsers } from "@/lib/inngest/functions/purgeDeletedUsers";
 import { weeklySummary } from "@/lib/inngest/functions/weeklySummary";
 import { extractReadingMistakesFn } from "@/lib/inngest/functions/extractReadingMistakes";
+import { fetchVideoCaptions, fetchVideoCaptionsFailed } from "@/lib/inngest/functions/fetchVideoCaptions";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,6 +40,8 @@ const handlers = serve({
     purgeDeletedUsers,
     weeklySummary,
     extractReadingMistakesFn,
+    fetchVideoCaptions,
+    fetchVideoCaptionsFailed,
   ],
 });
 
@@ -52,7 +55,7 @@ function guard<H extends (...args: never[]) => unknown>(h: H): H {
   return ((...args: Parameters<H>) => {
     if (process.env.NODE_ENV === "production" && !process.env.INNGEST_SIGNING_KEY) {
       console.error(
-        "[/api/inngest] INNGEST_SIGNING_KEY missing in production — refusing request",
+        "[/api/inngest] INNGEST_SIGNING_KEY missing in production - refusing request",
       );
       return new Response(
         JSON.stringify({ error: "inngest webhook not configured" }),

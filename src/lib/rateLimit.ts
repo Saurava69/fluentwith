@@ -1,12 +1,12 @@
-// Rate limiter — sliding-window counter backed by Postgres.
+// Rate limiter - sliding-window counter backed by Postgres.
 //
 // No external deps (no Redis, no Upstash). The table holds one row per
 // (key, window_start) where windowStart is the bucket boundary. We sum
 // counts across the trailing N buckets to get the rolling count.
 //
 // Two presets cover everything we need:
-//   chat (/api/chat)        — 60/min/user, 200/min/ip
-//   sessions (/api/sessions) — 30/day/user, 60/day/ip
+//   chat (/api/chat)        - 60/min/user, 200/min/ip
+//   sessions (/api/sessions) - 30/day/user, 60/day/ip
 //
 // Usage:
 //   const ok = await rateLimit("chat", { userId, ip });
@@ -14,7 +14,7 @@
 //
 // Concurrency: we use a single UPSERT per call. Postgres serializes the
 // row-level conflict resolution so two concurrent requests can't both write
-// `count=1` — one writes 1, the other writes 2.
+// `count=1` - one writes 1, the other writes 2.
 
 import { and, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
@@ -38,20 +38,27 @@ const PRESETS = {
   sessions_user: { perWindow: 30, windowMs: 24 * 3600_000, bucketMs: 3600_000 } satisfies Limit,
   sessions_ip: { perWindow: 60, windowMs: 24 * 3600_000, bucketMs: 3600_000 } satisfies Limit,
 
-  // 10/min/user, 30/min/ip — caps a single user well under Groq's 20 RPM
+  // 10/min/user, 30/min/ip - caps a single user well under Groq's 20 RPM
   // free-tier ceiling so one runaway client can't blow the shared quota.
   transcribe_user: { perWindow: 10, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
   transcribe_ip: { perWindow: 30, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
 
-  // 5/hour/user, 20/hour/ip — exporting your full account dump is expensive
+  // 5/hour/user, 20/hour/ip - exporting your full account dump is expensive
   // (pulls every session, message, mistake, exercise). Authenticated users
   // can only call this a handful of times per hour to stop them hammering
   // the DB.
   export_user: { perWindow: 5, windowMs: 3600_000, bucketMs: 600_000 } satisfies Limit,
   export_ip: { perWindow: 20, windowMs: 3600_000, bucketMs: 600_000 } satisfies Limit,
+
+  // 60/min/user, 200/min/ip - vocab lookups + saves fire many times per
+  // video session (one per word/sentence tap). Higher than chat because
+  // each call is cheap (cached definitions, single Haiku-class call on
+  // miss) and users tap a lot.
+  vocab_user: { perWindow: 60, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
+  vocab_ip: { perWindow: 200, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
 } as const;
 
-export type LimitKind = "chat" | "sessions" | "transcribe" | "export";
+export type LimitKind = "chat" | "sessions" | "transcribe" | "export" | "vocab";
 
 export interface LimitResult {
   allowed: boolean;
@@ -63,7 +70,7 @@ export interface LimitResult {
  * Check + record a request against the limiter. Both userId and ip are checked;
  * the request is allowed only if BOTH are within their respective limits.
  *
- * In non-production environments the limiter is a no-op — local iteration on
+ * In non-production environments the limiter is a no-op - local iteration on
  * the reading/practice flows would otherwise burn through the daily cap in
  * minutes. Production preserves the full caps. Override either way with
  * `RATE_LIMIT_FORCE=on` (always enforce) or `RATE_LIMIT_FORCE=off` (always
@@ -135,7 +142,7 @@ async function checkOne(key: string, limit: Limit): Promise<LimitResult> {
   return { allowed: true };
 }
 
-/** Pull the client IP from a Next.js Request — best-effort. */
+/** Pull the client IP from a Next.js Request - best-effort. */
 export function getRequestIp(req: Request): string | null {
   const fwd = req.headers.get("x-forwarded-for");
   if (fwd) return fwd.split(",")[0]!.trim();

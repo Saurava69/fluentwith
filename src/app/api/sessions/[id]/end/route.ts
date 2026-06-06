@@ -5,7 +5,7 @@
 //   1. Marks the session ended (writes the final telemetry blob to the
 //      practiceSessions row).
 //   2. Sets analysisStatus = "running".
-//   3. Fires "session/analyze-requested" — analyzeSession.ts (Inngest)
+//   3. Fires "session/analyze-requested" - analyzeSession.ts (Inngest)
 //      picks it up and runs the long Sonnet call out-of-band.
 //   4. Returns immediately. The client polls /api/me/sessions/[id]
 //      to see when analysisStatus flips to "ready".
@@ -78,7 +78,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   } catch (e) {
     console.error(`[sessions/end] couldn't queue analysis for ${sessionId}:`, e);
     await setAnalysisStatus(userId, sessionId, "failed").catch(() => undefined);
-    // Still return 200 — the session WAS ended successfully. The
+    // Still return 200 - the session WAS ended successfully. The
     // analyze step is a separate concern and the client can retry
     // it via /api/sessions/[id]/analyze.
   }

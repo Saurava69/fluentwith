@@ -60,7 +60,7 @@ function rawEnv(key: string): string | undefined {
   return process.env[key];
 }
 
-/** Same as the internal `rawEnv()` — exported so other modules (e.g. the
+/** Same as the internal `rawEnv()` - exported so other modules (e.g. the
  *  Groq STT client) can read env vars without dotenv-expand mangling.
  *  XSUAA secrets and some API keys contain literal `$` which Next's bundled
  *  dotenv-expand silently corrupts. */
@@ -71,7 +71,7 @@ function assertEnv(): void {
   if (missing.length > 0) {
     throw new Error(
       `SAP AI Core is not configured. Missing env vars: ${missing.join(", ")}. ` +
-        `Copy .env.local.example to .env.local and fill values from your service-key JSON.`,
+      `Copy .env.local.example to .env.local and fill values from your service-key JSON.`,
     );
   }
 }
@@ -185,7 +185,7 @@ async function loadDeployments(token: string): Promise<DeploymentSnapshot> {
 /**
  * Resolve a model name → deployment URL. If the exact name isn't deployed,
  * try a substring match (so `claude-haiku-4-5` matches `anthropic--claude-haiku-4-5`).
- * Returns null if no deployment matches — callers can fall back.
+ * Returns null if no deployment matches - callers can fall back.
  */
 async function findDeployUrlFor(token: string, modelName: string): Promise<string | null> {
   const snap = await loadDeployments(token);
@@ -201,7 +201,7 @@ async function findDeployUrlFor(token: string, modelName: string): Promise<strin
 }
 
 /**
- * Resolve a default deployment based on SAP_MODEL — kept for backward
+ * Resolve a default deployment based on SAP_MODEL - kept for backward
  * compatibility and used as the implicit fallback.
  */
 async function resolveDeployUrl(token: string, modelOverride?: string): Promise<{ url: string; model: string }> {
@@ -227,7 +227,7 @@ async function resolveDeployUrl(token: string, modelOverride?: string): Promise<
 }
 
 /**
- * Public probe — does this tenant have a deployment for any of the given
+ * Public probe - does this tenant have a deployment for any of the given
  * candidate model names? Returns the first match. Used by API routes to pick
  * Haiku when available without throwing if it isn't.
  */
@@ -271,7 +271,7 @@ async function streamAnthropic(
 
   if (!response.ok) {
     const err = await response.text();
-    onEvent({ type: "error", data: { message: `SAP AI Core error: ${response.status} — ${err}` } });
+    onEvent({ type: "error", data: { message: `SAP AI Core error: ${response.status} - ${err}` } });
     return;
   }
 
@@ -338,7 +338,7 @@ async function streamOpenAI(
 
   if (!response.ok) {
     const err = await response.text();
-    onEvent({ type: "error", data: { message: `SAP AI Core error: ${response.status} — ${err}` } });
+    onEvent({ type: "error", data: { message: `SAP AI Core error: ${response.status} - ${err}` } });
     return;
   }
 

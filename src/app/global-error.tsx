@@ -39,7 +39,7 @@ export default function GlobalError({
             </button>
             <Link
               href="/"
-              className="rounded-full border border-[var(--color-line)] bg-white px-5 py-2 text-sm font-medium hover:bg-[var(--color-paper-2)]"
+              className="rounded-full border border-[var(--color-line)] bg-white px-5 py-2 text-sm font-medium hover:bg-[var(--color-line)]"
             >
               Home
             </Link>

@@ -1,6 +1,6 @@
 // GET /api/me/exercises/history
 //
-// Returns the user's completed drills with their latest attempt — answer
+// Returns the user's completed drills with their latest attempt - answer
 // JSON, correctness flag, feedback, timestamp. Cached headers are
 // inherited from the /api/me/* rule in next.config.ts (private, no-store).
 //
@@ -34,11 +34,11 @@ export async function GET(): Promise<Response> {
     completedAt: (exercise.surfacedAt ?? exercise.createdAt).toISOString(),
     attempt: attempt
       ? {
-          response: attempt.response,
-          isCorrect: attempt.isCorrect,
-          feedback: attempt.feedback,
-          attemptedAt: attempt.attemptedAt.toISOString(),
-        }
+        response: attempt.response,
+        isCorrect: attempt.isCorrect,
+        feedback: attempt.feedback,
+        attemptedAt: attempt.attemptedAt.toISOString(),
+      }
       : null,
   }));
 

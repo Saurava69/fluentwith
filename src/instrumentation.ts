@@ -1,4 +1,4 @@
-// Sentry initialization — Next.js calls this automatically for both server
+// Sentry initialization - Next.js calls this automatically for both server
 // and edge runtimes (instrumentation hook).
 //
 // Behavior:
@@ -18,7 +18,7 @@ export function register() {
       dsn,
       environment: process.env.NODE_ENV,
       tracesSampleRate: 0,
-      // Don't capture 4xx — those aren't bugs, they're user errors.
+      // Don't capture 4xx - those aren't bugs, they're user errors.
       beforeSend(event) {
         const tag = event.tags?.["http.status_code"];
         if (tag && Number(tag) < 500) return null;

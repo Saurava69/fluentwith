@@ -71,7 +71,7 @@ export const extractReadingMistakesFn = inngest.createFunction(
 
     // 4. Threshold check: any ruleKey now at ≥3? Fan out to existing
     //    exercise generator (it doesn't care which mode the mistakes came
-    //    from — the rule-key taxonomy is shared).
+    //    from - the rule-key taxonomy is shared).
     const distinctRules = Array.from(new Set(extracted.map((m) => m.ruleKey)));
     const recurring: { ruleKey: string; count: number }[] = [];
     for (const ruleKey of distinctRules) {
@@ -92,7 +92,7 @@ export const extractReadingMistakesFn = inngest.createFunction(
       );
     }
 
-    // 5. Kick a profile refresh — cheap, idempotent.
+    // 5. Kick a profile refresh - cheap, idempotent.
     await step.sendEvent("kick-profile-refresh", {
       name: "profile/refresh",
       data: { userId },

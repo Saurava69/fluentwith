@@ -29,7 +29,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   }
   const userId = session.user.id;
 
-  // Export is expensive — every session, message, mistake, exercise. Cap to
+  // Export is expensive - every session, message, mistake, exercise. Cap to
   // a handful per hour so a compromised account or curious user can't hammer
   // the DB.
   const rl = await rateLimit("export", { userId, ip: getRequestIp(req) });

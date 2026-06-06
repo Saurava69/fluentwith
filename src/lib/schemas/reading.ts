@@ -5,7 +5,7 @@
 // pronunciation hints (which words STT consistently misheard), and pacing
 // against a target WPM.
 //
-// All five top-level scores are 0..100 — same shape as the conversational
+// All five top-level scores are 0..100 - same shape as the conversational
 // scores so the UI can reuse <ScoreGrid /> and <ScoreRing />.
 
 import { z } from "zod";
@@ -15,11 +15,11 @@ export const ReadingScoresSchema = z.object({
   pace: z.number().int().min(0).max(100),
   /** Fraction of target words actually spoken (no major omissions). */
   accuracy: z.number().int().min(0).max(100),
-  /** Smoothness — penalizes long mid-sentence pauses, restarts, fillers. */
+  /** Smoothness - penalizes long mid-sentence pauses, restarts, fillers. */
   fluency: z.number().int().min(0).max(100),
   /** Volume + pitch variance from telemetry. */
   confidence: z.number().int().min(0).max(100),
-  /** Inverse of the proportion of words STT couldn't match — proxy for clarity. */
+  /** Inverse of the proportion of words STT couldn't match - proxy for clarity. */
   clarity: z.number().int().min(0).max(100),
 });
 
@@ -28,27 +28,27 @@ export const ReadingScoresSchema = z.object({
 export const WordMatchSchema = z.object({
   /** The word as it appears in the target. */
   target: z.string(),
-  /** "matched" — said correctly. "skipped" — not present in transcript.
-   *  "substituted" — replaced by something else (heard `tree` instead of `three`). */
+  /** "matched" - said correctly. "skipped" - not present in transcript.
+   *  "substituted" - replaced by something else (heard `tree` instead of `three`). */
   status: z.enum(["matched", "skipped", "substituted"]),
   /** When status = "substituted", what STT thought the user said. */
   heard: z.string().optional(),
 });
 export type WordMatch = z.infer<typeof WordMatchSchema>;
 
-/** A pronunciation hint — a word the user consistently mismatched. */
+/** A pronunciation hint - a word the user consistently mismatched. */
 export const PronunciationHintSchema = z.object({
   word: z.string(),
   /** What STT heard (if substituted). */
   heard: z.string().nullable(),
-  /** IPA transcription, e.g. "/θriː/". Optional — model may omit when uncertain. */
+  /** IPA transcription, e.g. "/θriː/". Optional - model may omit when uncertain. */
   ipa: z.string().max(40).optional(),
   /** Plain-English mouth-shape instruction.
-   *  e.g. "TH-REE — place tongue between teeth, push air, then say 'REE'".
+   *  e.g. "TH-REE - place tongue between teeth, push air, then say 'REE'".
    *  Always present when a hint is generated; this is the actionable bit. */
   plain: z.string().max(180),
   /** Why STT misheard / what learners typically get wrong with this word.
-   *  e.g. "STT heard 'tree' — the 'th' sound was missing." */
+   *  e.g. "STT heard 'tree' - the 'th' sound was missing." */
   hint: z.string().max(200),
 });
 export type PronunciationHint = z.infer<typeof PronunciationHintSchema>;

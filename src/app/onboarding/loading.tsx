@@ -1,4 +1,4 @@
-// Loading for /onboarding. The onboarding flow is a single-card stepper —
+// Loading for /onboarding. The onboarding flow is a single-card stepper -
 // show the card shape so the page doesn't pop in.
 
 import { Skeleton } from "@/components/ui/Skeleton";

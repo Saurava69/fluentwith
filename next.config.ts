@@ -17,7 +17,7 @@ import type { NextConfig } from "next";
 //   - microphone=(self) is REQUIRED for the recording feature; tightening it
 //     to () would break /app/practice and /app/reading entirely
 //
-// HSTS is set to 2 years + preload — only flip the preload flag when you've
+// HSTS is set to 2 years + preload - only flip the preload flag when you've
 // actually submitted to https://hstspreload.org. Keeping it set is harmless
 // pre-submission; it just doesn't get picked up by browsers' built-in lists
 // until you submit.
@@ -40,8 +40,16 @@ const SECURITY_HEADERS = [
     value: [
       "default-src 'self'",
       // Google Analytics: gtag.js loads from googletagmanager.com.
+      // YouTube IFrame Player API: react-youtube injects a <script> tag
+      //   that loads <protocol>//www.youtube.com/iframe_api so the host
+      //   page can drive the embedded player. The lib hardcodes the URL
+      //   to match window.location.protocol, so on https://fluentwith.com
+      //   it requests https://, but on http://localhost:3000 it requests
+      //   http://. CSP requires exact-protocol match, so we whitelist
+      //   http://www.youtube.com in dev only. s.ytimg.com hosts the
+      //   actual widget JS (www-widgetapi.js) that iframe_api pulls in.
       // 'unsafe-eval' is dev-only (Next Fast Refresh).
-      `script-src 'self' 'unsafe-inline' https://www.googletagmanager.com${isDev ? " 'unsafe-eval'" : ""}`,
+      `script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.youtube.com https://s.ytimg.com${isDev ? " 'unsafe-eval' http://www.youtube.com" : ""}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: https: https://www.google-analytics.com https://www.googletagmanager.com",
@@ -49,6 +57,10 @@ const SECURITY_HEADERS = [
       // GA4 beacons go to *.google-analytics.com and *.analytics.google.com.
       // ws:/wss: are dev-only for Next HMR.
       `connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com${isDev ? " ws: wss:" : ""}`,
+      // YouTube embedded player + the privacy-enhanced variant. Without
+      // an explicit frame-src, default-src 'self' refuses the iframe and
+      // the embed renders as a blank black box.
+      "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -60,7 +72,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
 
   // Sentry's Node SDK pulls in OpenTelemetry instrumentations for Prisma,
-  // Redis, Fastify, etc. We don't use any of those — telling webpack to leave
+  // Redis, Fastify, etc. We don't use any of those - telling webpack to leave
   // them external silences the "Critical dependency" warnings without losing
   // the error-capture functionality.
   serverExternalPackages: [
@@ -104,11 +116,11 @@ const nextConfig: NextConfig = {
   // preserving the path so /blog/foo redirects to fluentwith.com/blog/foo.
   //
   // We MATCH ON HOST so this only fires for the production .vercel.app
-  // alias — preview deploys (which have hashes in their hostnames like
+  // alias - preview deploys (which have hashes in their hostnames like
   // fluentwith-three-git-feature-x-yourteam.vercel.app) keep working
   // unredirected so you can QA branches before merging.
   //
-  // 308 (Permanent Redirect) preserves the HTTP method — a POST to the
+  // 308 (Permanent Redirect) preserves the HTTP method - a POST to the
   // .vercel.app URL doesn't get demoted to GET. Use 308 for SEO so
   // Google passes link equity to the canonical URL.
   async redirects() {

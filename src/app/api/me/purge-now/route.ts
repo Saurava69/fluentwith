@@ -1,4 +1,4 @@
-// POST /api/me/purge-now — immediately hard-delete the user instead of
+// POST /api/me/purge-now - immediately hard-delete the user instead of
 // waiting 30 days for the cron.
 //
 // The schema cascade wipes every domain table referencing users.id. After
@@ -8,7 +8,7 @@
 //
 // Guard: only runs when the user IS pending deletion (deletedAt set). A
 // signed-in active user calling this directly would essentially nuke their
-// own account with one POST — we don't want that path. The proper "delete
+// own account with one POST - we don't want that path. The proper "delete
 // my active account" flow lives at DELETE /api/me which sets the sentinel
 // + signs out, giving a 30-day grace period.
 
@@ -27,7 +27,7 @@ export async function POST(): Promise<Response> {
 
   const deletedAt = await getDeletedAt(userId);
   if (!deletedAt) {
-    // Caller is an active user who hasn't requested deletion. Refuse —
+    // Caller is an active user who hasn't requested deletion. Refuse -
     // they should use DELETE /api/me which puts them in the grace period.
     return Response.json(
       { error: "account is not pending deletion; use DELETE /api/me first" },

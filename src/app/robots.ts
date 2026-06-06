@@ -1,4 +1,4 @@
-// robots.txt — disallow authenticated areas, allow everything else.
+// robots.txt - disallow authenticated areas, allow everything else.
 
 import type { MetadataRoute } from "next";
 

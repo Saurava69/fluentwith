@@ -1,4 +1,4 @@
-// /app/reading — picker for the curated passage library.
+// /app/reading - picker for the curated passage library.
 //
 // Auth-gated by the parent /app layout. Shows level + topic chips at the top
 // and a grid of passage cards. Tapping a card creates a practice_session
@@ -129,7 +129,7 @@ export default function ReadingPickerPage() {
                 type="button"
                 onClick={() => startPassage(p)}
                 disabled={starting !== null}
-                className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-white p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <div className="flex items-center gap-2">
                   <Badge tone="coral">{p.level}</Badge>
@@ -171,11 +171,10 @@ function FilterChip({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-        active
+      className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${active
           ? "bg-[var(--color-ink)] text-[var(--color-paper)]"
-          : "bg-white border border-[var(--color-line)] text-[var(--color-ink-2)] hover:bg-[var(--color-paper-2)]"
-      }`}
+          : "bg-[var(--color-paper-2)] border border-[var(--color-line)] text-[var(--color-ink-2)] hover:bg-[var(--color-line)]"
+        }`}
     >
       {children}
     </button>

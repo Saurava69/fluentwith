@@ -10,7 +10,7 @@
 //                       at the target WPM.
 //
 // Native <audio controls> is more reliable than custom buttons across
-// browsers — Safari especially is picky about blob playback unless it's
+// browsers - Safari especially is picky about blob playback unless it's
 // driven by a real media element.
 
 import { useEffect, useRef, useState } from "react";
@@ -21,7 +21,7 @@ interface Props {
   sessionId: string;
   /** The target passage text (full, with newlines). */
   targetText: string;
-  /** Target WPM — used to pick a TTS rate that matches. */
+  /** Target WPM - used to pick a TTS rate that matches. */
   targetWpm: number;
 }
 
@@ -43,7 +43,7 @@ export function ReadingPlayback({ sessionId, targetText, targetWpm }: Props) {
 
   // ── Load user clip on mount ─────────────────────────────────────────────
   // Build the blob URL and stash it in state. The <audio> element binds to
-  // it via the `src` prop — so the URL exists BEFORE the element mounts.
+  // it via the `src` prop - so the URL exists BEFORE the element mounts.
   useEffect(() => {
     let cancelled = false;
     let createdUrl: string | null = null;
@@ -74,7 +74,7 @@ export function ReadingPlayback({ sessionId, targetText, targetWpm }: Props) {
     return () => {
       cancelled = true;
       // Revoke the URL we created in this run, if any. Don't read from
-      // clipState here — closure would be stale.
+      // clipState here - closure would be stale.
       if (createdUrl) URL.revokeObjectURL(createdUrl);
     };
   }, [sessionId]);
@@ -150,7 +150,7 @@ export function ReadingPlayback({ sessionId, targetText, targetWpm }: Props) {
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {/* ── Hear yourself ─────────────────────────────────────────────── */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-white p-4">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Volume2 className="h-4 w-4 text-[var(--color-coral)]" />
@@ -171,7 +171,7 @@ export function ReadingPlayback({ sessionId, targetText, targetWpm }: Props) {
 
         {clipState.kind === "missing" && (
           <p className="text-sm leading-snug text-[var(--color-mute)]">
-            No recording on this device. Audio is stored locally for now —
+            No recording on this device. Audio is stored locally for now -
             it&apos;ll sync across devices once cloud storage is enabled.
           </p>
         )}
@@ -189,7 +189,7 @@ export function ReadingPlayback({ sessionId, targetText, targetWpm }: Props) {
       </div>
 
       {/* ── Correct version (TTS) ─────────────────────────────────────── */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-white p-4">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Volume2 className="h-4 w-4 text-[var(--color-good)]" />

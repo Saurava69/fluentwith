@@ -15,7 +15,7 @@ const VARIANT: Record<Variant, string> = {
   secondary:
     "bg-[var(--color-paper-2)] text-[var(--color-ink)] hover:bg-[var(--color-line)]",
   ghost:
-    "bg-transparent text-[var(--color-ink)] hover:bg-[var(--color-paper-2)]",
+    "bg-transparent text-[var(--color-ink)] hover:bg-[var(--color-line)]",
   danger:
     "bg-[var(--color-bad)] text-white hover:opacity-90",
 };

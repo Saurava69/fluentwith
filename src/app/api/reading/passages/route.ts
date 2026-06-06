@@ -2,7 +2,7 @@
 // Returns the curated passage library, optionally filtered.
 //
 // Performance notes:
-//   - The passage library is HARDCODED in src/lib/reading/passages.ts —
+//   - The passage library is HARDCODED in src/lib/reading/passages.ts -
 //     same for every user, no DB hit. The route's hot path is a pure
 //     in-memory array filter (microseconds).
 //   - We deliberately DON'T call auth() here. The data is identical for
@@ -21,7 +21,7 @@ import { pickPassages } from "@/lib/reading/passages";
 export const runtime = "nodejs";
 
 // Validate query params explicitly. The downstream filter only does
-// equality, so a bad value previously couldn't escalate — but Zod here
+// equality, so a bad value previously couldn't escalate - but Zod here
 // makes the contract clear and protects us if the filter logic ever
 // gains side effects (e.g. lookup-by-key).
 const LevelSchema = z.enum(["beginner", "intermediate", "advanced"]);
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest): Promise<Response> {
   const rawLevel = url.searchParams.get("level");
   const rawTopic = url.searchParams.get("topic");
 
-  // Drop unknown values silently (treat as "no filter") rather than 400 —
+  // Drop unknown values silently (treat as "no filter") rather than 400 -
   // this endpoint just powers a list page and a benign typo in the URL
   // shouldn't break it.
   const level = rawLevel && LevelSchema.safeParse(rawLevel).success
@@ -51,9 +51,9 @@ export async function GET(req: NextRequest): Promise<Response> {
     {
       headers: {
         // Cache aggressively. The passages list changes only on redeploy.
-        //   max-age=86400        — browsers cache for 24h
-        //   s-maxage=86400       — Cloudflare/CDN caches for 24h
-        //   stale-while-revalidate=604800 — for the next 7 days, serve
+        //   max-age=86400        - browsers cache for 24h
+        //   s-maxage=86400       - Cloudflare/CDN caches for 24h
+        //   stale-while-revalidate=604800 - for the next 7 days, serve
         //                          stale instantly while fetching a fresh
         //                          copy in the background
         "Cache-Control":

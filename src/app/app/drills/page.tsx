@@ -56,7 +56,7 @@ export default function DrillsPage() {
     try {
       await fetch(`/api/exercises/${id}/dismiss`, { method: "POST" });
     } catch {
-      /* ignore — reload refreshes state */
+      /* ignore - reload refreshes state */
     }
     void load();
   }
@@ -84,7 +84,7 @@ export default function DrillsPage() {
             href="/app/drills/history"
             aria-label="Drill history"
             title="Drill history"
-            className="inline-flex items-center gap-1 rounded-full border border-[var(--color-line)] bg-white px-2.5 py-1 text-xs font-medium text-[var(--color-ink-2)] hover:bg-[var(--color-paper-2)]"
+            className="inline-flex items-center gap-1 rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-2.5 py-1 text-xs font-medium text-[var(--color-ink-2)] hover:bg-[var(--color-line)]"
           >
             <History className="h-3.5 w-3.5" /> <span className="hidden sm:inline">History</span>
           </Link>
@@ -195,7 +195,7 @@ function ExerciseCard({
             <button
               type="button"
               onClick={onDismiss}
-              className="ml-auto rounded-full p-1 text-[var(--color-mute)] hover:bg-[var(--color-paper-2)] hover:text-[var(--color-bad)]"
+              className="ml-auto rounded-full p-1 text-[var(--color-mute)] hover:bg-[var(--color-line)] hover:text-[var(--color-bad)]"
               aria-label="Dismiss drill"
               title="Dismiss"
             >
@@ -239,11 +239,10 @@ function ExerciseRunner({ exercise, onDone }: { exercise: ExerciseRow; onDone: (
     const tone = feedback.isCorrect === true ? "good" : feedback.isCorrect === false ? "bad" : "neutral";
     return (
       <div className="flex flex-col gap-3">
-        <div className={`rounded-xl px-3 py-2 text-sm ${
-          tone === "good" ? "bg-[color-mix(in_oklab,var(--color-good),white_88%)] text-[var(--color-good)]"
-          : tone === "bad" ? "bg-[color-mix(in_oklab,var(--color-bad),white_88%)] text-[var(--color-bad)]"
-          : "bg-[var(--color-paper-2)]"
-        }`}>
+        <div className={`rounded-xl px-3 py-2 text-sm ${tone === "good" ? "bg-[color-mix(in_oklab,var(--color-good),white_88%)] text-[var(--color-good)]"
+            : tone === "bad" ? "bg-[color-mix(in_oklab,var(--color-bad),white_88%)] text-[var(--color-bad)]"
+              : "bg-[var(--color-paper-2)]"
+          }`}>
           {feedback.feedback}
         </div>
         <div>
@@ -302,11 +301,10 @@ function FillBlankRunner({
                 type="button"
                 key={opt}
                 onClick={() => setAnswers((a) => a.map((v, j) => (j === i ? opt : v)))}
-                className={`rounded-full border px-3 py-1 text-xs transition ${
-                  answers[i] === opt
+                className={`rounded-full border px-3 py-1 text-xs transition ${answers[i] === opt
                     ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-paper)]"
-                    : "border-[var(--color-line)] bg-white hover:bg-[var(--color-paper-2)]"
-                }`}
+                    : "border-[var(--color-line)] bg-[var(--color-paper-2)] hover:bg-[var(--color-line)]"
+                  }`}
               >
                 {opt}
               </button>
@@ -358,11 +356,10 @@ function VocabSwapRunner({
                 type="button"
                 key={opt}
                 onClick={() => setAnswers((a) => a.map((v, j) => (j === i ? opt : v)))}
-                className={`rounded-full border px-3 py-1 text-xs transition ${
-                  answers[i] === opt
+                className={`rounded-full border px-3 py-1 text-xs transition ${answers[i] === opt
                     ? "border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-paper)]"
-                    : "border-[var(--color-line)] bg-white hover:bg-[var(--color-paper-2)]"
-                }`}
+                    : "border-[var(--color-line)] bg-[var(--color-paper-2)] hover:bg-[var(--color-line)]"
+                  }`}
               >
                 {opt}
               </button>
@@ -407,7 +404,7 @@ function RewriteRunner({
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={3}
-        className="w-full rounded-lg border border-[var(--color-line)] bg-white px-3 py-2 text-sm focus:border-[var(--color-ink)] focus:outline-none"
+        className="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-paper-2)] px-3 py-2 text-sm focus:border-[var(--color-ink)] focus:outline-none"
         placeholder="Your rewrite…"
       />
       <Button size="sm" type="submit" disabled={disabled || !text.trim()}>
@@ -490,7 +487,7 @@ function ScenarioRunner({
   }
 
   async function stopMic() {
-    // Fold the current segment into the accumulator BEFORE awaiting — so
+    // Fold the current segment into the accumulator BEFORE awaiting - so
     // the visible timer freezes immediately rather than continuing to tick
     // while we wait on Whisper.
     if (segmentStartedAtRef.current !== null) {
@@ -508,7 +505,7 @@ function ScenarioRunner({
     } catch (e) {
       setError(
         e instanceof Error
-          ? `Transcription failed — ${e.message}. Tap mic to try again.`
+          ? `Transcription failed - ${e.message}. Tap mic to try again.`
           : "Transcription failed.",
       );
       return;
@@ -545,18 +542,17 @@ function ScenarioRunner({
       <div className="rounded-xl bg-[var(--color-paper-2)] px-3 py-2 text-sm">{prompt}</div>
 
       {recorder.supported && (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-line)] bg-white px-3 py-2">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-line)] bg-[var(--color-paper-2)] px-3 py-2">
           <button
             type="button"
             onClick={toggleMic}
             disabled={disabled || isTranscribing}
             aria-label={recorder.recording ? "Stop recording" : "Start recording"}
             title={recorder.recording ? "Stop (Ctrl/⌘+Shift+M)" : "Start (Ctrl/⌘+Shift+M)"}
-            className={`flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full transition ${
-              recorder.recording
+            className={`flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full transition ${recorder.recording
                 ? "mic-listening bg-[var(--color-coral)] text-white"
                 : "bg-[var(--color-ink)] text-[var(--color-paper)] hover:scale-105"
-            } disabled:cursor-not-allowed disabled:opacity-50`}
+              } disabled:cursor-not-allowed disabled:opacity-50`}
           >
             {recorder.recording ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-5 w-5" />}
           </button>
@@ -567,8 +563,8 @@ function ScenarioRunner({
                   inRange
                     ? "font-mono text-[var(--color-good)]"
                     : overTime
-                    ? "font-mono text-[var(--color-warn)]"
-                    : "font-mono text-[var(--color-mute)]"
+                      ? "font-mono text-[var(--color-warn)]"
+                      : "font-mono text-[var(--color-mute)]"
                 }
               >
                 {String(Math.floor(elapsedSec / 60)).padStart(2, "0")}:
@@ -580,9 +576,8 @@ function ScenarioRunner({
             </div>
             <div className="h-1 w-full overflow-hidden rounded-full bg-[var(--color-paper-2)]">
               <div
-                className={`h-1 rounded-full transition-[width] duration-200 ${
-                  inRange ? "bg-[var(--color-good)]" : overTime ? "bg-[var(--color-warn)]" : "bg-[var(--color-coral)]"
-                }`}
+                className={`h-1 rounded-full transition-[width] duration-200 ${inRange ? "bg-[var(--color-good)]" : overTime ? "bg-[var(--color-warn)]" : "bg-[var(--color-coral)]"
+                  }`}
                 style={{ width: `${Math.min(100, (elapsedSec / targetMax) * 100)}%` }}
               />
             </div>
@@ -594,11 +589,11 @@ function ScenarioRunner({
         value={text}
         onChange={(e) => setText(e.target.value)}
         rows={5}
-        className="w-full rounded-lg border border-[var(--color-line)] bg-white px-3 py-2 text-sm focus:border-[var(--color-ink)] focus:outline-none disabled:opacity-50"
+        className="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-paper-2)] px-3 py-2 text-sm focus:border-[var(--color-ink)] focus:outline-none disabled:opacity-50"
         placeholder={
           recorder.supported
             ? "Tap the mic and speak. Edit your transcript here before submitting."
-            : "Voice input isn't supported in this browser — type your response."
+            : "Voice input isn't supported in this browser - type your response."
         }
         disabled={disabled}
       />

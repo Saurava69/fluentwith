@@ -26,7 +26,7 @@ export function NavProgress() {
   const safetyRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Hide on navigation complete. The dependency on pathname+searchParams
-  // means this fires whenever the URL changes — i.e. the new RSC has
+  // means this fires whenever the URL changes - i.e. the new RSC has
   // mounted.
   useEffect(() => {
     if (!visible) return;
@@ -39,7 +39,7 @@ export function NavProgress() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, searchParams]);
 
-  // Click listener — kicks off the animation when the user clicks an
+  // Click listener - kicks off the animation when the user clicks an
   // internal link.
   useEffect(() => {
     function onClick(e: MouseEvent) {
@@ -78,7 +78,7 @@ export function NavProgress() {
       const startedAt = performance.now();
       const tick = () => {
         const elapsed = performance.now() - startedAt;
-        // Asymptote toward 70% over ~600ms — feels responsive without
+        // Asymptote toward 70% over ~600ms - feels responsive without
         // pretending to be done.
         const next = Math.min(70, 8 + (elapsed / 600) * 62);
         setProgress(next);

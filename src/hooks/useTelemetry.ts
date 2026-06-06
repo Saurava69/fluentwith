@@ -1,13 +1,13 @@
 "use client";
 
-// Live telemetry — fed by useAudioMeter (real VAD) and the user's submitted
+// Live telemetry - fed by useAudioMeter (real VAD) and the user's submitted
 // turn text. Replaces the previous synthesized-timestamp approach.
 //
 // What's measured (honestly, from audio):
 //   - speakingMs            ms the user actually voiced audio (from VAD)
 //   - voiceActivityRatio    speakingMs / micOpenMs
 //   - intraTurnPauses       silences ≥ 800 ms WITHIN a single turn (mid-thought)
-//   - wpm                   words / speakingMs · 60_000 — uses real speaking time
+//   - wpm                   words / speakingMs · 60_000 - uses real speaking time
 //   - pitchHz / pitchStdDev mean and variance of fundamental frequency (monotone)
 //   - rmsStdDev             volume variance (energy / engagement)
 //
@@ -18,7 +18,7 @@
 //   - selfCorrections       count of "I mean", "sorry", "let me", "wait,?"
 //   - vocabUniqueRatio      type-token ratio across all user turns
 //
-// Pauses are intra-turn only — mid-utterance hesitation, the real "thinking
+// Pauses are intra-turn only - mid-utterance hesitation, the real "thinking
 // in English" signal. Inter-turn (response latency) was removed when we
 // switched to push-to-talk recording.
 
@@ -32,9 +32,9 @@ import {
 import type { SpeechSegment } from "./useAudioMeter";
 
 export interface PauseEvent {
-  /** Epoch ms — start of the silence. */
+  /** Epoch ms - start of the silence. */
   atMs: number;
-  /** ms — duration of the silence. */
+  /** ms - duration of the silence. */
   durationMs: number;
   /** "intra" = inside one turn (the user paused mid-thought). */
   kind: "intra";
@@ -196,7 +196,7 @@ export function useTelemetry(): UseTelemetryApi {
     const rmsVar =
       segments.length > 0 ? Math.max(0, rmsSqSum / segments.length - rmsMean * rmsMean) : 0;
 
-    // Mic open time (rolling — add the current open span if mic is currently on).
+    // Mic open time (rolling - add the current open span if mic is currently on).
     let micOpenMs = micOpenAccumRef.current;
     if (micOpenedAtRef.current !== null) {
       micOpenMs += Date.now() - micOpenedAtRef.current;
@@ -237,7 +237,7 @@ export function useTelemetry(): UseTelemetryApi {
 
       // Intra-turn pause: gap between this segment and the previous one
       // within the same user turn. Inter-turn (response latency) is no
-      // longer measured — the mic only records while the user is speaking,
+      // longer measured - the mic only records while the user is speaking,
       // so we can't see the gap from "AI ended" to "user started".
       if (turnSegmentsRef.current.length > 0) {
         const prev = turnSegmentsRef.current[turnSegmentsRef.current.length - 1];

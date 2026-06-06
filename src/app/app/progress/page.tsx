@@ -1,10 +1,10 @@
 "use client";
 
-// /app/progress — rebuilt to actually motivate.
+// /app/progress - rebuilt to actually motivate.
 //
 // Sections, top to bottom:
 //   1. Hero strip: CEFR level + current streak + cadence dots (last 30d)
-//   2. Personalization brief (unchanged shape — driven by profile snapshot)
+//   2. Personalization brief (unchanged shape - driven by profile snapshot)
 //   3. Score trend sparkline (last 14 ENDED sessions, mixed conv + reading)
 //   4. Practice mix bar (sessions per mode, last 30d)
 //   5. Top recurring patterns (with friendly labels)
@@ -63,7 +63,7 @@ function friendlyRuleLabel(ruleKey: string): string {
   const k = RULE_KEY_INDEX[ruleKey];
   if (k?.description) {
     // The description is one sentence; trim to a clause for the chip.
-    return k.description.split(/[.,—]/, 1)[0].slice(0, 60);
+    return k.description.split(/[.,-]/, 1)[0].slice(0, 60);
   }
   // Best-effort prettify the key itself.
   const last = ruleKey.split(".").pop() ?? ruleKey;
@@ -114,7 +114,7 @@ export default function ProgressPage() {
       <HeroStrip profile={profile} data={data} />
 
       {/* ── 2. Personalization brief ───────────────────────────────────── */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-white p-5 sm:p-6">
+      <section className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-5 sm:p-6">
         <div className="flex items-center justify-between gap-3">
           <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-mute)]">
             Personalization brief
@@ -141,7 +141,7 @@ export default function ProgressPage() {
       <PracticeMix byMode={data?.byMode ?? []} />
 
       {/* ── 5. Top recurring patterns ──────────────────────────────────── */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-white p-5 sm:p-6">
+      <section className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-5 sm:p-6">
         <div className="flex items-center justify-between gap-3">
           <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-mute)]">
             Top recurring patterns (last 30 days)
@@ -156,7 +156,7 @@ export default function ProgressPage() {
         {!profile ? (
           <p className="text-sm text-[var(--color-mute)]">Loading…</p>
         ) : profile.topMistakes.length === 0 ? (
-          <p className="text-sm text-[var(--color-mute)]">No recurring patterns yet — keep practicing.</p>
+          <p className="text-sm text-[var(--color-mute)]">No recurring patterns yet - keep practicing.</p>
         ) : (
           <ul className="flex flex-col gap-2">
             {profile.topMistakes.map((m) => (
@@ -186,7 +186,7 @@ export default function ProgressPage() {
       <FixedPatterns fixedRules={data?.fixedRules ?? []} />
 
       {/* ── 7. Category trends ─────────────────────────────────────────── */}
-      <section className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-white p-5 sm:p-6">
+      <section className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-5 sm:p-6">
         <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-mute)]">
           Category trends (last 14 days vs prior 14)
         </div>
@@ -198,7 +198,7 @@ export default function ProgressPage() {
               return (
                 <span
                   key={cat}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-white px-2.5 py-1 text-xs"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-2.5 py-1 text-xs"
                 >
                   <Icon className="h-3 w-3" />
                   <span className="font-medium capitalize">{cat}</span>
@@ -231,17 +231,17 @@ function HeroStrip({
 }) {
   return (
     <section className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
-      <div className="rounded-2xl border border-[var(--color-line)] bg-white p-4">
+      <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-4">
         <div className="text-[10px] uppercase tracking-wider text-[var(--color-mute)]">
           Estimated level
         </div>
         <div className="mt-1 text-3xl font-semibold tracking-tight text-[var(--color-ink)]">
-          {profile?.estimatedLevel ?? "—"}
+          {profile?.estimatedLevel ?? "-"}
         </div>
         <div className="text-[11px] text-[var(--color-mute)]">CEFR estimate, updated daily</div>
       </div>
 
-      <div className="rounded-2xl border border-[var(--color-line)] bg-white p-4">
+      <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-4">
         <div className="text-[10px] uppercase tracking-wider text-[var(--color-mute)]">Streak</div>
         <div className="mt-1 flex items-baseline gap-2">
           <span className="text-3xl font-semibold tabular-nums text-[var(--color-coral)]">
@@ -254,7 +254,7 @@ function HeroStrip({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[var(--color-line)] bg-white p-4">
+      <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-4">
         <div className="text-[10px] uppercase tracking-wider text-[var(--color-mute)]">
           Cadence (last 30d)
         </div>
@@ -262,15 +262,14 @@ function HeroStrip({
           {(data?.cadence ?? []).map((c) => (
             <div
               key={c.date}
-              title={`${c.date} — ${c.active ? "practiced" : "off"}`}
-              className={`h-full flex-1 rounded-sm ${
-                c.active ? "bg-[var(--color-good)]" : "bg-[var(--color-paper-2)]"
-              }`}
+              title={`${c.date} - ${c.active ? "practiced" : "off"}`}
+              className={`h-full flex-1 rounded-sm ${c.active ? "bg-[var(--color-good)]" : "bg-[var(--color-paper-2)]"
+                }`}
             />
           ))}
         </div>
         <div className="mt-1 text-[11px] text-[var(--color-mute)]">
-          {data ? `${data.daysActiveLast30}/30 days active` : "—"}
+          {data ? `${data.daysActiveLast30}/30 days active` : "-"}
         </div>
       </div>
     </section>
@@ -300,10 +299,10 @@ function ScoreTrend({ points }: { points: ProgressData["scoreTrend"] }) {
   const delta = latest && oldest ? latest.overall - oldest.overall : 0;
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-white p-5 sm:p-6">
+    <section className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-5 sm:p-6">
       <div className="flex items-center justify-between gap-3">
         <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-mute)]">
-          Score trend (last {points.length || "—"} session{points.length === 1 ? "" : "s"})
+          Score trend (last {points.length || "-"} session{points.length === 1 ? "" : "s"})
         </div>
         {latest && (
           <div className="flex items-center gap-2 text-sm">
@@ -311,13 +310,12 @@ function ScoreTrend({ points }: { points: ProgressData["scoreTrend"] }) {
               {latest.overall}
             </span>
             <span
-              className={`text-xs ${
-                delta > 0
+              className={`text-xs ${delta > 0
                   ? "text-[var(--color-good)]"
                   : delta < 0
                     ? "text-[var(--color-bad)]"
                     : "text-[var(--color-mute)]"
-              }`}
+                }`}
             >
               {delta > 0 ? "+" : ""}
               {delta}
@@ -389,7 +387,7 @@ function ScoreTrend({ points }: { points: ProgressData["scoreTrend"] }) {
 function PracticeMix({ byMode }: { byMode: ProgressData["byMode"] }) {
   const total = byMode.reduce((s, m) => s + m.count, 0);
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-white p-5 sm:p-6">
+    <section className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-5 sm:p-6">
       <div className="flex items-center justify-between gap-3">
         <div className="text-xs font-semibold uppercase tracking-wider text-[var(--color-mute)]">
           Practice mix (last 30 days)
@@ -445,7 +443,7 @@ function FixedPatterns({ fixedRules }: { fixedRules: ProgressData["fixedRules"] 
         {fixedRules.map((r) => (
           <li
             key={r.ruleKey + r.fixedAt}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-good)]/30 bg-white px-3 py-1 text-xs"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-good)]/30 bg-[var(--color-paper-2)] px-3 py-1 text-xs"
           >
             <CheckCircle2 className="h-3 w-3 text-[var(--color-good)]" />
             <span className="font-medium text-[var(--color-ink)]">

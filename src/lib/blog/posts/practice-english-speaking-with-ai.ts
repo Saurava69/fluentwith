@@ -1,4 +1,4 @@
-// Blog post: "How to Practice English Speaking with AI" — targets the
+// Blog post: "How to Practice English Speaking with AI" - targets the
 // top-of-cluster KD-0 query plus the "how to" long-tail variants. First
 // post on the blog because it's the easiest to rank for and most directly
 // converts readers into product users.
@@ -9,7 +9,7 @@ export const post1: BlogPost = {
   slug: "practice-english-speaking-with-ai",
   title: "How to Practice English Speaking with AI: A Practical Guide for 2026",
   description:
-    "A practical guide to practicing English speaking with AI — what to do, what to avoid, and how to get real results in 30 days. Free tools and proven methods.",
+    "A practical guide to practicing English speaking with AI - what to do, what to avoid, and how to get real results in 30 days. Free tools and proven methods.",
   author: "fluentwith team",
   publishedAt: "2026-06-04",
   readingTime: "9 min read",
@@ -28,7 +28,7 @@ export const post1: BlogPost = {
   body: [
     {
       type: "p",
-      text: "If you can read English, write it, even understand fast podcasts — but freeze the moment you have to speak it out loud — you don't have an English problem. You have a speaking-out-loud problem. Speaking is a motor skill. The only fix is reps. The catch is that reps require a partner who's patient, available, and willing to give you honest feedback. Tutors are expensive. Friends are busy. Most language exchange apps are either dead chat rooms or full of people who want to text, not talk. AI fixes this gap.",
+      text: "If you can read English, write it, even understand fast podcasts - but freeze the moment you have to speak it out loud - you don't have an English problem. You have a speaking-out-loud problem. Speaking is a motor skill. The only fix is reps. The catch is that reps require a partner who's patient, available, and willing to give you honest feedback. Tutors are expensive. Friends are busy. Most language exchange apps are either dead chat rooms or full of people who want to text, not talk. AI fixes this gap.",
     },
     {
       type: "p",
@@ -37,7 +37,7 @@ export const post1: BlogPost = {
     { type: "h2", text: "Why practicing English speaking with AI works" },
     {
       type: "p",
-      text: "Conversational fluency is built from three loops, all of which need to fire fast: thinking in English (not translating), forming the sentence motorically (mouth, tongue, breath), and listening for response cues. Reading and writing only train the first loop. A real conversation trains all three. AI conversation practice gives you full-loop practice without the social cost of being slow in front of a real person — which is the thing that makes most learners avoid speaking until they 'feel ready'. They never feel ready, and the speaking never happens.",
+      text: "Conversational fluency is built from three loops, all of which need to fire fast: thinking in English (not translating), forming the sentence motorically (mouth, tongue, breath), and listening for response cues. Reading and writing only train the first loop. A real conversation trains all three. AI conversation practice gives you full-loop practice without the social cost of being slow in front of a real person - which is the thing that makes most learners avoid speaking until they 'feel ready'. They never feel ready, and the speaking never happens.",
     },
     {
       type: "p",
@@ -71,8 +71,8 @@ export const post1: BlogPost = {
       type: "ol",
       items: [
         "**Pick a scenario** matching what's coming up that week. Job interview tomorrow? Run Interview mode. Networking event Friday? Run Networking mode. Just want to keep sharp? Run Casual mode.",
-        "**Talk for 8–10 minutes**. The AI starts the conversation. You respond out loud. Don't translate in your head — say what comes out, even if it's broken. The goal is reps, not perfection.",
-        "**Read the report for 3–5 minutes**. Skim the scores. Read the annotated transcript carefully — every issue has a fix and a reason. Pick ONE thing to focus on tomorrow (e.g., 'reduce \"like\" filler', or 'use \"I'd recommend\" instead of \"I think maybe\"').",
+        "**Talk for 8–10 minutes**. The AI starts the conversation. You respond out loud. Don't translate in your head - say what comes out, even if it's broken. The goal is reps, not perfection.",
+        "**Read the report for 3–5 minutes**. Skim the scores. Read the annotated transcript carefully - every issue has a fix and a reason. Pick ONE thing to focus on tomorrow (e.g., 'reduce \"like\" filler', or 'use \"I'd recommend\" instead of \"I think maybe\"').",
         "**Save one phrase**. Pick one vocabulary upgrade from the report and write it on a sticky note. You'll naturally use it the next session.",
       ],
     },
@@ -88,13 +88,13 @@ export const post1: BlogPost = {
     { type: "h3", text: "Saturday: Free chat" },
     {
       type: "p",
-      text: "No structure, no goal. Open Casual mode. Talk for 10–15 minutes about whatever — your week, what you're cooking, what you're watching. The looseness is the point: you're training the 'just speak' reflex without performance pressure.",
+      text: "No structure, no goal. Open Casual mode. Talk for 10–15 minutes about whatever - your week, what you're cooking, what you're watching. The looseness is the point: you're training the 'just speak' reflex without performance pressure.",
     },
     { type: "h2", text: "Three traps that make people quit in week 2" },
     { type: "h3", text: "Trap 1: Trying to sound perfect" },
     {
       type: "p",
-      text: "If you stop every other sentence to find the 'right' word, you're not training fluency — you're training hesitation. Push through. Use the wrong word if you have to. The report afterward will tell you what to fix. Speaking has a different success metric than writing: did you communicate, fast enough, with the right energy. That's it.",
+      text: "If you stop every other sentence to find the 'right' word, you're not training fluency - you're training hesitation. Push through. Use the wrong word if you have to. The report afterward will tell you what to fix. Speaking has a different success metric than writing: did you communicate, fast enough, with the right energy. That's it.",
     },
     { type: "h3", text: "Trap 2: Skipping the report" },
     {
@@ -117,7 +117,7 @@ export const post1: BlogPost = {
         "**Week 1**: You'll get more comfortable hearing your own voice in English. The first session feels weird. By session 4 it's normal.",
         "**Week 2–3**: Filler density drops noticeably. You stop saying 'um' before every sentence. You catch yourself mid-hesitation.",
         "**Week 4–6**: Vocabulary upgrades stick. The phrases you saved in the first weeks come out naturally. People start telling you 'your English got better'.",
-        "**Month 3+**: You can do a 30-minute conversation in English without translating in your head. You make grammar mistakes still — but so do native speakers.",
+        "**Month 3+**: You can do a 30-minute conversation in English without translating in your head. You make grammar mistakes still - but so do native speakers.",
       ],
     },
     {
@@ -135,8 +135,8 @@ export const post1: BlogPost = {
       items: [
         "**fluentwith** (this site) - voice-to-voice, free, structured reports, personalized drills, 8 modes including pronunciation. Best fit if you want feedback as part of the loop.",
         "**ChatGPT voice mode** - voice-to-voice, free with a paid tier for advanced features. No structured feedback, no drill generation. Good for unstructured chat.",
-        "**Talkpal / Speak / TalkAI** — paid services, voice-to-voice. Each has its own teaching style.",
-        "**Cambly / iTalki** — human tutors, paid. Better than AI for cultural register and high-stakes prep, but expensive.",
+        "**Talkpal / Speak / TalkAI** - paid services, voice-to-voice. Each has its own teaching style.",
+        "**Cambly / iTalki** - human tutors, paid. Better than AI for cultural register and high-stakes prep, but expensive.",
       ],
     },
     { type: "h2", text: "Start today" },

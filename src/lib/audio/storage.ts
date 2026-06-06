@@ -2,10 +2,10 @@
 //
 // One interface, multiple implementations. Today we ship the local-only
 // IndexedDB version. When you're ready for cross-device persistence, drop in
-// `VercelBlobAudioStorage` (or S3, R2, anything) — the call sites don't
+// `VercelBlobAudioStorage` (or S3, R2, anything) - the call sites don't
 // change.
 //
-// Key shape: `reading:${sessionId}` — but the abstraction doesn't care; it
+// Key shape: `reading:${sessionId}` - but the abstraction doesn't care; it
 // treats keys as opaque strings. Callers build the keys.
 
 export interface StoredAudio {
@@ -140,7 +140,7 @@ export function readingAudioKey(sessionId: string): string {
   return `reading:${sessionId}`;
 }
 
-/** Wipe every stored audio clip — call this on sign-out so a shared device
+/** Wipe every stored audio clip - call this on sign-out so a shared device
  *  doesn't carry blobs across accounts. Best-effort: failures are swallowed
  *  because the user is leaving and we don't want to block sign-out. */
 export async function clearAllAudio(): Promise<void> {

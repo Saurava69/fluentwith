@@ -1,6 +1,6 @@
 "use client";
 
-// Per-segment error boundary — catches errors inside any /app/* page without
+// Per-segment error boundary - catches errors inside any /app/* page without
 // kicking the user back to the global root error.
 
 import { useEffect } from "react";
@@ -31,7 +31,7 @@ export default function AppError({
         </Button>
         <Link
           href="/app"
-          className="rounded-full border border-[var(--color-line)] bg-white px-4 py-1.5 text-sm font-medium hover:bg-[var(--color-paper-2)]"
+          className="rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-4 py-1.5 text-sm font-medium hover:bg-[var(--color-line)]"
         >
           Home
         </Link>

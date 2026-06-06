@@ -124,7 +124,7 @@ export const extractMistakes = inngest.createFunction(
       );
     }
 
-    // Also kick off a profile refresh — cheap, idempotent.
+    // Also kick off a profile refresh - cheap, idempotent.
     await step.sendEvent("kick-profile-refresh", {
       name: "profile/refresh",
       data: { userId },

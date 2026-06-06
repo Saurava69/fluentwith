@@ -1,4 +1,4 @@
-// All app routes under /app are gated. One layout for the whole tree —
+// All app routes under /app are gated. One layout for the whole tree -
 // replaces per-feature layouts.
 
 import { requireAuth, getCachedOnboardingStatus } from "@/lib/requireAuth";

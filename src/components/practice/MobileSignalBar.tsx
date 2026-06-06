@@ -1,6 +1,6 @@
 "use client";
 
-// Mobile-only horizontal pill bar — condenses LiveSignals into one row so the
+// Mobile-only horizontal pill bar - condenses LiveSignals into one row so the
 // chat + input stay above the fold on phones. Hidden on lg+ where the full
 // sidebar is shown.
 
@@ -25,22 +25,22 @@ export function MobileSignalBar({ telemetry, elapsedMs, difficulty, currentRms }
   const [lo, hi] = TARGET_WPM[difficulty];
   const wpmStatus =
     telemetry.wpm === 0
-      ? "—"
+      ? "-"
       : telemetry.wpm < lo
-      ? "slow"
-      : telemetry.wpm > hi
-      ? "fast"
-      : "good";
+        ? "slow"
+        : telemetry.wpm > hi
+          ? "fast"
+          : "good";
   const wpmColor =
     wpmStatus === "good"
       ? "text-[var(--color-good)]"
-      : wpmStatus === "—"
-      ? "text-[var(--color-ink-2)]"
-      : "text-[var(--color-warn)]";
+      : wpmStatus === "-"
+        ? "text-[var(--color-ink-2)]"
+        : "text-[var(--color-warn)]";
   const volPct = Math.min(100, Math.round(currentRms * 600));
 
   return (
-    <div className="flex items-center gap-2 overflow-x-auto rounded-2xl border border-[var(--color-line)] bg-white px-3 py-2 lg:hidden">
+    <div className="flex items-center gap-2 overflow-x-auto rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] px-3 py-2 lg:hidden">
       <Pill icon={<Timer className="h-3.5 w-3.5" />} label={fmtMMSS(elapsedMs)} />
       <Pill
         icon={<Gauge className="h-3.5 w-3.5" />}

@@ -1,4 +1,4 @@
-// Full Auth.js config — for server components, route handlers, and server
+// Full Auth.js config - for server components, route handlers, and server
 // actions. Includes the Drizzle adapter (pulls in `pg` → `node:fs`, which is
 // fine in the Node runtime but breaks the edge runtime middleware uses).
 //

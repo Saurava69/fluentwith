@@ -2,7 +2,7 @@
 //   - welcome: sent once after first sign-in
 //   - weeklySummary: sent every Sunday with the user's stats + one CTA
 //
-// We avoid React Email here on purpose — keeps the bundle small and lets the
+// We avoid React Email here on purpose - keeps the bundle small and lets the
 // emails work without a build step in Inngest jobs.
 
 const APP_URL = process.env.APP_URL || "http://localhost:3001";
@@ -44,14 +44,14 @@ ${FOOTER}
 // ─── Welcome ───────────────────────────────────────────────────────────────
 export function welcomeEmail({ name }: BaseArgs): { subject: string; html: string; text: string } {
   const greeting = name ? `Hi ${name},` : "Hi there,";
-  const subject = "Welcome to fluentwith — your first session is one tap away";
+  const subject = "Welcome to fluentwith - your first session is one tap away";
 
   const html = bodyShell(`
     <p>${greeting}</p>
-    <p>Welcome to fluentwith. You're set up — pick a scenario, start talking, get a structured report after.</p>
+    <p>Welcome to fluentwith. You're set up - pick a scenario, start talking, get a structured report after.</p>
     <p>A few things that work better than you'd expect:</p>
     <ul style="padding-left:20px;margin:12px 0;">
-      <li><b>Use voice.</b> Hit the mic, speak full sentences, edit if you want, then send. The textarea is there for fixes — not your whole turn.</li>
+      <li><b>Use voice.</b> Hit the mic, speak full sentences, edit if you want, then send. The textarea is there for fixes - not your whole turn.</li>
       <li><b>Don't worry about mistakes.</b> The report tells you what to fix; the partner stays in character and won't correct you mid-conversation.</li>
       <li><b>Try Interview mode if you've got something coming up.</b> Priya doesn't go easy.</li>
     </ul>
@@ -63,7 +63,7 @@ export function welcomeEmail({ name }: BaseArgs): { subject: string; html: strin
 
   const text = `${greeting}
 
-Welcome to fluentwith. You're set up — pick a scenario, start talking, get a structured report after.
+Welcome to fluentwith. You're set up - pick a scenario, start talking, get a structured report after.
 
 A few things that work better than you'd expect:
 • Use voice. Hit the mic, speak full sentences, edit if you want, then send.
@@ -91,11 +91,11 @@ export function weeklySummaryEmail(a: WeeklySummaryArgs): { subject: string; htm
   const subject =
     a.sessionsThisWeek === 0
       ? "Quick check-in from fluentwith"
-      : `${a.sessionsThisWeek} ${a.sessionsThisWeek === 1 ? "session" : "sessions"} this week — your summary`;
+      : `${a.sessionsThisWeek} ${a.sessionsThisWeek === 1 ? "session" : "sessions"} this week - your summary`;
 
   const stats =
     a.sessionsThisWeek === 0
-      ? `<p>You haven't run a session this week. Even five minutes counts — pick a casual one and get back in.</p>`
+      ? `<p>You haven't run a session this week. Even five minutes counts - pick a casual one and get back in.</p>`
       : `<p>You ran <b>${a.sessionsThisWeek} ${a.sessionsThisWeek === 1 ? "session" : "sessions"}</b> this week, totaling <b>${a.totalSpeakingMinutes} minutes</b> of speaking practice.</p>`;
 
   const focus = a.topMistakeCategory

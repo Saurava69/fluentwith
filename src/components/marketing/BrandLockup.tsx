@@ -1,4 +1,4 @@
-// Brand lockup — the small square logo + wordmark used in headers, footers,
+// Brand lockup - the small square logo + wordmark used in headers, footers,
 // and the login page. Uses the SVG file in /public so the icon stays crisp at
 // any size (favicon-tier 16px through retina hero 64px+).
 //
@@ -9,7 +9,7 @@
 import Image from "next/image";
 
 interface Props {
-  /** Hide the wordmark text — show just the icon. */
+  /** Hide the wordmark text - show just the icon. */
   iconOnly?: boolean;
   /** Pixel size of the icon. Wordmark scales with it. */
   size?: number;

@@ -1,4 +1,4 @@
-// Blog post registry. New posts are added here as imports — no DB, no
+// Blog post registry. New posts are added here as imports - no DB, no
 // CMS, no MDX pipeline. Each post is a TypeScript module exporting a
 // `BlogPost` object. Keep it boring: when the post count gets unwieldy
 // (50+) we can swap to MDX, but for the first 10–20 this is fine and
@@ -10,7 +10,7 @@ import { post2 } from "./posts/improve-english-communication-skills";
 export interface BlogPost {
   /** URL slug under /blog/. Must match the file name and the export. */
   slug: string;
-  /** <title> tag — front-load the target keyword. */
+  /** <title> tag - front-load the target keyword. */
   title: string;
   /** Meta description (155-160 chars optimal). */
   description: string;
@@ -28,7 +28,7 @@ export interface BlogPost {
   primaryKeyword: string;
   /** Comma-separated long-tail variants for the keywords meta tag. */
   keywords: string[];
-  /** Ordered content blocks — rendered in sequence by the post page. */
+  /** Ordered content blocks - rendered in sequence by the post page. */
   body: BlogBlock[];
   /** 2-4 related-post slugs for the "Read next" footer. */
   related?: string[];

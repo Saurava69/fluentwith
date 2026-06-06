@@ -1,4 +1,4 @@
-// /api/chat — runs one conversation turn.
+// /api/chat - runs one conversation turn.
 //
 // PHASE 2 (current):
 //   Body: { sessionId, message, startedAtMs?, endedAtMs? }
@@ -11,7 +11,7 @@
 //     6. Stream Claude reply via streamAIToReadableStream
 //     7. After the stream completes, append the assistant message row
 //
-//   The post-stream insert lives in a callback we hand the stream wrapper —
+//   The post-stream insert lives in a callback we hand the stream wrapper -
 //   it fires once when the SSE "done" event lands. If the stream errors
 //   midway, the user message is already in the DB, so a retry just continues.
 
@@ -88,10 +88,11 @@ export async function POST(req: NextRequest): Promise<Response> {
     getProfileSnapshot(userId),
   ]);
 
-  const messages =
-    window.length === 0
-      ? [{ role: "user" as const, content: "Let's begin." }]
-      : window.map((m) => ({ role: m.role, content: m.content }));
+  // The session's first assistant turn (the opener) is now persisted
+  // by /api/sessions/[id]/opener BEFORE the user's first reply lands
+  // here, so the window is guaranteed non-empty for chat-mode sessions.
+  // The previous synthetic "Let's begin." path is gone.
+  const messages = window.map((m) => ({ role: m.role, content: m.content }));
 
   const totalTurns = window.length === SLIDING_WINDOW ? SLIDING_WINDOW + 1 : window.length;
   const memoryNote = await getOrBuildMemoryNote({

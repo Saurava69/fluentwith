@@ -1,4 +1,4 @@
-// /app/reading/[sessionId]?passage=… — the active reading session.
+// /app/reading/[sessionId]?passage=… - the active reading session.
 //
 // The user lands here right after picking a passage (we created the
 // practice_session row at /app/reading). The teleprompter scrolls; the
@@ -8,7 +8,7 @@
 //
 // Failure path: if Whisper fails, the recorded clip is already in
 // IndexedDB (persisted before the transcribe call). The page surfaces a
-// "Retry transcription" button that re-reads the clip and re-tries —
+// "Retry transcription" button that re-reads the clip and re-tries -
 // the user never has to re-read the passage.
 
 "use client";
@@ -71,7 +71,7 @@ export default function ReadingSessionPage({ params }: PageProps) {
   }, [passageId]);
 
   // Audio meter slaved to the recorder. We start the meter when we start
-  // recording (so VAD-derived telemetry — pauses, RMS std-dev, pitch — is
+  // recording (so VAD-derived telemetry - pauses, RMS std-dev, pitch - is
   // captured during the read) and stop it when we stop recording. The shared
   // mic stream is refcounted so both consumers can release independently.
   useEffect(() => {
@@ -193,10 +193,10 @@ export default function ReadingSessionPage({ params }: PageProps) {
     } catch (e) {
       console.error("Failed to end reading session", e);
       setError(e instanceof Error ? e.message : "Couldn't finish the session.");
-      // The clip is still in IndexedDB and we have the transcript — the
+      // The clip is still in IndexedDB and we have the transcript - the
       // retry path here is "Try again" on the analyze step. We surface that
       // through the same retry button (which will re-transcribe + re-analyze
-      // from scratch — slightly wasteful but simple and correct).
+      // from scratch - slightly wasteful but simple and correct).
       setRetryAvailable(true);
       setPhase("idle");
     }
@@ -277,8 +277,8 @@ export default function ReadingSessionPage({ params }: PageProps) {
   const busy = phase !== "idle";
   const buttonLabel =
     phase === "transcribing" ? "Transcribing…"
-    : phase === "analyzing" ? "Analyzing…"
-    : "Finish";
+      : phase === "analyzing" ? "Analyzing…"
+        : "Finish";
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-4 px-4 py-4 sm:gap-5 sm:px-6 sm:py-6">

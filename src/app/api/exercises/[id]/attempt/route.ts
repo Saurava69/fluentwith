@@ -7,7 +7,7 @@
 //
 // Server scores the attempt, persists the row, marks the exercise completed,
 // and (if isCorrect) marks the targeted ruleKey as fixed in the user's
-// mistakes — closing the loop.
+// mistakes - closing the loop.
 
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
