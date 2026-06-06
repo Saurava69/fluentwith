@@ -1,4 +1,4 @@
-// /blog — index page listing all posts. Newest first. Each card links to
+// /blog - index page listing all posts. Newest first. Each card links to
 // the dynamic [slug] route below.
 //
 // SEO: this is a hub page so its job is internal-link distribution to the
@@ -13,12 +13,12 @@ import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { listPosts } from "@/lib/blog/posts";
 
 export const metadata: Metadata = {
-  title: "Blog — English Speaking Tips, Pronunciation, AI Practice",
+  title: "Blog - English Speaking Tips, Pronunciation, AI Practice",
   description:
     "Practical guides on practicing English speaking with AI, improving communication skills, pronunciation tips, and interview prep. Updated weekly.",
   alternates: { canonical: "https://fluentwith.com/blog" },
   openGraph: {
-    title: "fluentwith Blog — English Speaking Tips & AI Practice",
+    title: "fluentwith Blog - English Speaking Tips & AI Practice",
     description:
       "Practical guides on English speaking, pronunciation, and AI conversation practice.",
     type: "website",
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 };
 
 // ISR: re-render the index hourly so newly-added posts surface fast.
-// Same logic as the post pages — keep static-speed advantage, gain
+// Same logic as the post pages - keep static-speed advantage, gain
 // freshness without manual rebuilds.
 export const revalidate = 3600;
 
@@ -52,7 +52,9 @@ export default function BlogIndexPage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-12 px-4 pb-16 pt-6 sm:gap-16 sm:px-6 sm:pt-10">
+    <main
+      className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-12 px-4 pb-16 pt-6 sm:gap-16 sm:px-6 sm:pt-10"
+    >
       <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       <MarketingNav />
 
@@ -70,7 +72,7 @@ export default function BlogIndexPage() {
           <Link
             key={p.slug}
             href={`/blog/${p.slug}`}
-            className="group flex flex-col gap-2 rounded-2xl border border-[var(--color-line)] bg-white p-6 transition hover:border-[var(--color-ink)]"
+            className="group flex flex-col gap-2 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-6 transition hover:border-[var(--color-ink)]"
           >
             <div className="flex items-center gap-3 text-xs text-[var(--color-mute)]">
               <time dateTime={p.publishedAt}>

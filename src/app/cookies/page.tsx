@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { CookieSettingsToggle } from "./CookieSettingsToggle";
 
 export const metadata: Metadata = {
-  title: "Cookies — fluentwith",
+  title: "Cookies - fluentwith",
   description:
     "How fluentwith uses cookies and similar storage. Manage your analytics opt-in / opt-out.",
   alternates: { canonical: "https://fluentwith.com/cookies" },
@@ -13,21 +13,23 @@ export const metadata: Metadata = {
 
 export default function CookiesPage() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-8 px-4 py-6 sm:px-6 sm:py-10">
+    <main
+      className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-8 px-4 py-6 sm:px-6 sm:py-10"
+    >
       <MarketingNav />
 
       <article className="flex flex-col gap-6 leading-relaxed">
         <header className="flex flex-col gap-2">
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Cookies &amp; storage</h1>
-          <p className="text-sm text-[var(--color-mute)]">Last updated: 2026-06-06</p>
+          <p className="text-sm text-[var(--color-mute)]">Last updated: 2026-06-08</p>
           <p className="text-sm text-[var(--color-ink-2)]">
             What we store on your device, why, and how to control it. The full handling of personal data is
             in the <Link href="/privacy">privacy policy</Link>.
           </p>
         </header>
 
-        {/* Live consent toggle — works right here on this page. */}
-        <section className="rounded-2xl border border-[var(--color-line)] bg-white p-5 sm:p-6">
+        {/* Live consent toggle - works right here on this page. */}
+        <section className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-5 sm:p-6">
           <h2 className="text-base font-semibold tracking-tight">Your analytics choice</h2>
           <p className="mt-1 text-sm text-[var(--color-ink-2)]">
             Pick whether we can load Google Analytics on your device. Takes effect on next page load.
@@ -63,7 +65,7 @@ export default function CookiesPage() {
           />
         </Section>
 
-        <Section title="Analytics (off by default — opt-in)">
+        <Section title="Analytics (off by default - opt-in)">
           <p>
             We&apos;d like to know which features people use so we know what to improve. Loaded only after you
             click &quot;Accept analytics&quot; on our banner (or above on this page).
@@ -135,6 +137,30 @@ export default function CookiesPage() {
           </p>
         </Section>
 
+        <Section title="Third-party cookies from embedded videos (Video practice)">
+          <p>
+            When you use Video practice (curated clips or pasting your own YouTube URL), we embed
+            the YouTube player using the privacy-enhanced{" "}
+            <span className="font-mono">youtube-nocookie.com</span> domain. This embed loads
+            resources from Google&apos;s servers and may set cookies controlled by Google
+            (typically only after you press play). The cookies are set by Google, not by us, and we
+            don&apos;t have access to them.
+          </p>
+          <p className="mt-2">
+            Domains involved when you watch a video:
+          </p>
+          <ul className="mt-2 ml-6 list-disc">
+            <li><span className="font-mono">www.youtube.com</span> - used for the IFrame Player API loader (controls play / pause / seek from our page).</li>
+            <li><span className="font-mono">www.youtube-nocookie.com</span> - the privacy-enhanced embed itself; lower cookie footprint than the standard youtube.com embed.</li>
+            <li><span className="font-mono">s.ytimg.com</span> - Google&apos;s static-asset CDN that serves the player widget code.</li>
+          </ul>
+          <p className="mt-2">
+            If you don&apos;t want any of this to load, simply don&apos;t use Video practice. The
+            other modes (Casual, Interview, Workplace, etc.) don&apos;t embed third-party content
+            and won&apos;t reach Google&apos;s domains for video.
+          </p>
+        </Section>
+
         <Section title="No advertising or cross-site trackers">
           <p>
             We don&apos;t use Meta Pixel, TikTok Pixel, Google Ads, X (Twitter) tags, LinkedIn Insight, or
@@ -145,11 +171,11 @@ export default function CookiesPage() {
 
         <Section title="How to clear everything">
           <p>
-            <b>Sign-out</b> from your <Link href="/account">account page</Link> — clears the auth cookie and
+            <b>Sign-out</b> from your <Link href="/account">account page</Link> - clears the auth cookie and
             wipes the audio IndexedDB.
           </p>
           <p>
-            <b>Browser settings</b> — every browser has a &quot;clear site data&quot; option in its developer
+            <b>Browser settings</b> - every browser has a &quot;clear site data&quot; option in its developer
             tools (Application tab → Storage in Chrome/Edge; Storage tab in Firefox; Develop → Empty Caches
             in Safari). This clears cookies + localStorage + IndexedDB in one shot.
           </p>
@@ -181,7 +207,7 @@ interface Row {
 
 function Table({ rows }: { rows: Row[] }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-[var(--color-line)] bg-white">
+    <div className="overflow-x-auto rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)]">
       <table className="w-full text-left text-sm">
         <thead className="bg-[var(--color-paper-2)] text-[11px] uppercase tracking-wider text-[var(--color-mute)]">
           <tr>

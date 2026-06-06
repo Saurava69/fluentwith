@@ -1,15 +1,36 @@
 // Marketing landing at /. Sees both authenticated and unauthenticated
-// visitors — signed-in users still see this on first visit but can jump to
+// visitors - signed-in users still see this on first visit but can jump to
 // /app via the nav. (We intentionally don't auto-redirect signed-in users so
-// they can revisit the marketing page if they want — also helps SEO indexing
+// they can revisit the marketing page if they want - also helps SEO indexing
 // since auto-redirect pages are penalized.)
+//
+// Design direction (2026 redesign):
+//   "Editorial sportsbook" — Bloomberg terminal calm meets Le Monde
+//   typography. The product is about measurable improvement, so numbers
+//   are the hero: big monospace digits, real units, hairline rules,
+//   one coral accent for high-signal moments only. No purple gradients,
+//   no glass blobs, no rounded-2xl card salad. The magazine layout
+//   uses italic display headlines, drop-letter pull-quotes, and small-
+//   caps tracking everywhere a label appears. The two product-proof
+//   sections (DemoReport, StreakSection) render fully server-side so
+//   crawlers and slow-JS visitors see the actual product output, not
+//   marketing copy. Branding (the BrandLockup wordmark, "fluentwith"
+//   prefix on every section ribbon) is intentionally repeated across
+//   the page so visitors don't have to scroll back to the nav to
+//   remember whose product this is.
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCachedSession } from "@/lib/requireAuth";
+import { getCachedSession, hasSessionTokenCookie } from "@/lib/requireAuth";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
+import { WordOfTheDay } from "@/components/wordOfTheDay/WordOfTheDay";
+import { pickWordsForDate } from "@/lib/wordOfTheDay/words";
+import { landingHrefForMode } from "@/components/marketing/modeLandingLinks";
+import { BrandLockup } from "@/components/marketing/BrandLockup";
+import { DemoReport } from "@/components/marketing/showcase/DemoReport";
+import { StreakSection } from "@/components/marketing/showcase/StreakSection";
 import { MODES } from "@/lib/modes";
 import {
   Coffee,
@@ -21,7 +42,8 @@ import {
   BookOpen,
   ArrowRight,
   Mic,
-  Activity,
+  Youtube,
+  ScrollText,
   type LucideIcon,
 } from "lucide-react";
 
@@ -33,20 +55,17 @@ const ICONS: Record<string, LucideIcon> = {
   Sparkles,
   Swords,
   BookOpen,
+  Youtube,
+  ScrollText,
 };
 
 export const metadata: Metadata = {
-  // Title targets the high-intent / low-competition keyword cluster
-  // ("practice english speaking with ai", KD 0). The brand suffix is
-  // appended automatically by the root layout's title template
-  // ("%s · fluentwith"), so we don't include it here — including it
-  // would double the brand: "... | fluentwith · fluentwith".
-  title: "Practice English Speaking with AI — Free Voice Practice",
+  title: "Practice English Speaking with AI - Free Voice Practice",
   description:
-    "Practice English speaking with AI — free, voice-to-voice. Real conversations, instant feedback on pace, fluency, and pronunciation. No tutor needed. Start in under a minute.",
+    "Practice English speaking with AI - free, voice-to-voice. Real conversations, instant feedback on pace, fluency, and pronunciation. No tutor needed. Start in under a minute.",
   alternates: { canonical: "https://fluentwith.com/" },
   openGraph: {
-    title: "Practice English Speaking with AI — Free | fluentwith",
+    title: "Practice English Speaking with AI - Free | fluentwith",
     description:
       "Voice-to-voice English conversation practice with AI. Real-time feedback. Personalized drills. Free.",
     type: "website",
@@ -55,11 +74,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Practice English Speaking with AI — Free | fluentwith",
+    title: "Practice English Speaking with AI - Free | fluentwith",
     description: "Voice-to-voice English coaching with AI. Free. No credit card.",
   },
-  // Keywords are not used by Google for ranking but Bing/Yandex still read
-  // them. Front-load the highest-intent terms from the SEMrush research.
   keywords: [
     "practice english speaking with ai",
     "english speaking practice with ai",
@@ -78,23 +95,21 @@ export const metadata: Metadata = {
 };
 
 export default async function LandingPage() {
-  const session = await getCachedSession();
-
-  // Signed-in users go straight to the app. Crawlers (Googlebot, Bingbot,
-  // social-media link previewers) don't have a session cookie, so they always
-  // see the marketing page below — SEO + share previews still work.
+  const session = hasSessionTokenCookie() ? await getCachedSession() : null;
   if (session?.user) {
     redirect("/app");
   }
 
   const ctaHref = "/login";
-  const ctaLabel = "Get started — it's free";
+  const ctaLabel = "Start your first session";
 
-  // Two structured-data graphs:
-  //   1. WebApplication — gets us into Google's "free tools / apps" surfaces.
-  //   2. FAQPage — populates the "People also ask" panel for our target
-  //      keywords. Each Q is a real long-tail SEMrush had at KD 0.
-  // Combined into one @graph so Google sees them as a single page contract.
+  // Word of the day picks
+  const wotdWords = pickWordsForDate(new Date(), 3);
+  const wotdDateKey = (() => {
+    const d = new Date();
+    return `${d.getUTCFullYear()}-${(d.getUTCMonth() + 1).toString().padStart(2, "0")}-${d.getUTCDate().toString().padStart(2, "0")}`;
+  })();
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
@@ -131,164 +146,313 @@ export default async function LandingPage() {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-12 px-4 pb-16 pt-6 sm:gap-16 sm:px-6 sm:pt-10">
-      {/* JSON-LD as a text-content script tag. React escapes the children
-          as text, so this is XSS-safe even though jsonLd is a static
-          object today. Beats dangerouslySetInnerHTML on principle. */}
-      <script type="application/ld+json">
-        {JSON.stringify(jsonLd)}
-      </script>
+    <main
+      className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-20 px-4 pb-20 pt-3 sm:gap-28 sm:px-6 sm:pt-4 lg:gap-32"
+    >
+      <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
+
       <MarketingNav />
 
-      {/* Hero — H1 includes the primary target keyword
-         ("practice english speaking with ai") verbatim. SEMrush had this at
-         KD 0 / vol 20 and rising; sister long-tails ("english speaking
-         practice with ai", "english conversation practice with ai") are
-         worked into the body copy below. */}
-      <section className="flex flex-col items-center gap-6 pt-4 text-center sm:gap-8 sm:pt-8">
-        <h1 className="max-w-3xl text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
-          Practice English Speaking with AI — one real conversation at a time.
+      {/* ─── HERO ──────────────────────────────────────────────────────────
+         Single-column editorial layout. The H1 owns the first viewport
+         on its own — the only chrome above it is the MarketingNav (which
+         already carries the brand). Earlier iterations of this page had
+         a "magazine masthead" ribbon (FLUENTWITH · VOL.1 · NOW LIVE) and
+         a separate wordmark row above the H1; both got cut because
+         stacking three brand impressions in 500px before the headline
+         pushed the actual message off-screen and read as decorative
+         self-indulgence rather than design. The brand still appears
+         throughout the page in section ribbons (fluentwith · ① habit),
+         the hero pillar row, and the closing CTA — all in service of
+         structure rather than on top of it.
+      */}
+      <section className="relative flex flex-col gap-6 sm:gap-8">
+        {/* H1 + supporting copy. Generous line-height, italic accent on the
+            verb that matters. The copy under it sits at a deliberate
+            comfortable measure (max-w-xl) so it doesn't fight the H1. */}
+        <h1 className="max-w-5xl text-[40px] font-semibold leading-[0.98] tracking-[-0.02em] sm:text-[88px] sm:leading-[0.96] sm:tracking-[-0.025em] lg:text-[112px]">
+          Speak English{" "}
+          <em className="font-light italic text-[var(--color-coral)]">until</em>{" "}
+          it sounds like you.
         </h1>
-        <p className="max-w-2xl text-base text-[var(--color-ink-2)] sm:text-lg">
-          Voice-to-voice English conversation practice with an AI that actually listens.
-          Live signals on pace and fillers. A structured report after every session.
-          Personalized drills built around your recurring mistakes. Free, no credit card.
-        </p>
-        <div className="flex flex-col items-center gap-3 sm:flex-row">
-          <Link
-            href={ctaHref}
-            className="inline-flex items-center gap-2 rounded-full bg-[var(--color-ink)] px-6 py-3 text-sm font-medium text-[var(--color-paper)] hover:bg-[var(--color-ink-2)]"
-          >
-            {ctaLabel} <ArrowRight className="h-4 w-4" />
-          </Link>
-          <Link
-            href="/help"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-mute)] hover:text-[var(--color-ink)]"
-          >
-            How it works
-          </Link>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[3fr_2fr] lg:gap-12">
+          <p className="max-w-xl text-base leading-relaxed text-[var(--color-ink-2)] sm:text-lg">
+            Voice-to-voice practice with an AI that actually listens — interviews,
+            meetings, casual chats, debates. After each session, a real report:
+            five scored dimensions, an annotated transcript, and drills built around
+            the exact mistakes you keep making.
+          </p>
+          <div className="flex flex-col items-start gap-3 lg:items-end">
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href={ctaHref}
+                className="group inline-flex items-center gap-2 bg-[var(--color-ink)] px-6 py-3.5 text-sm font-medium text-[var(--color-paper)] transition hover:bg-[var(--color-coral)]"
+              >
+                {ctaLabel}
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+              <Link
+                href="#demo-report"
+                className="text-sm font-medium text-[var(--color-ink-2)] underline decoration-[var(--color-mute)] underline-offset-4 transition hover:text-[var(--color-ink)] hover:decoration-[var(--color-ink)]"
+              >
+                See a real report ↓
+              </Link>
+            </div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--color-mute)]">
+              free · no credit card · sign in with google
+            </p>
+          </div>
         </div>
-        <p className="text-xs text-[var(--color-mute)]">No credit card. Sign in with Google.</p>
+
+        {/* Hero pillars row — three short claims, hairline-ruled like a
+            magazine subtitle. Was a four-cell number strip; we replaced
+            it with a qualitative version when the homepage redesign cut
+            the public-stats section to keep the page from feeling like a
+            wall of digits. The brand name lives in the right slot so it
+            anchors the hero without needing a separate logo bar. */}
+        <div className="mt-2 grid grid-cols-1 gap-y-4 border-t border-b border-[var(--color-line)] py-6 sm:mt-6 sm:grid-cols-3 sm:gap-x-12">
+          <HeroPillar
+            title="Voice-to-voice."
+            body="Push the mic, talk for ten minutes, the AI talks back. No keyboard."
+          />
+          <HeroPillar
+            title="Real reports."
+            body="Five scored dimensions. Annotated transcript. The exact words to upgrade."
+          />
+          <HeroPillar
+            title="Free forever."
+            body="Sign in with Google. First session in under a minute. No credit card."
+          />
+        </div>
       </section>
 
-      {/* Problems we solve */}
-      <section className="flex flex-col gap-6">
-        <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">
-          Built for the real problems learners hit.
-        </h2>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-          {PROBLEMS.map((p) => (
-            <article key={p.title} className="flex flex-col gap-2 rounded-2xl border border-[var(--color-line)] bg-white p-5">
-              <h3 className="text-base font-semibold tracking-tight">{p.title}</h3>
-              <p className="text-sm leading-relaxed text-[var(--color-ink-2)]">{p.body}</p>
-            </article>
-          ))}
-        </div>
+      {/* ─── WORD OF THE DAY ──────────────────────────────────────────────
+         Day-rotating vocabulary card that lives high on the page so
+         repeat visitors have a reason to bookmark.
+      */}
+      <WordOfTheDay words={wotdWords} dateKey={wotdDateKey} variant="marketing" />
+
+      {/* ─── ① INTERACTIVE DEMO REPORT ────────────────────────────────────
+         The marquee section. Replaces "Every session ends with a real
+         report" claims with the actual report shape, simulated.
+      */}
+      <section id="demo-report" className="scroll-mt-20">
+        <DemoReport />
       </section>
 
-      {/* Modes */}
-      <section className="flex flex-col gap-6">
-        <div className="flex flex-col gap-2 text-center sm:gap-3">
-          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Practice for the conversations you&apos;ll actually have.</h2>
-          <p className="mx-auto max-w-2xl text-sm text-[var(--color-ink-2)] sm:text-base">
-            Seven scenarios, three difficulty levels each. Switch often — every mode trains a different muscle.
+      {/* ─── ② STREAK SECTION ─────────────────────────────────────────────
+         Habit anchor. The compound-interest argument made visual: a
+         12-week heatmap (qualitative, not number-heavy) and one
+         editorial pull-quote. Renumbered from ③ when the public
+         dashboard was removed.
+      */}
+      <StreakSection />
+
+      {/* ─── MODES ────────────────────────────────────────────────────────
+         The breadth section, reformatted as an editorial table (left
+         label / right description / right-aligned page-link). Magazine-
+         contents-page energy. Each row links to its SEO landing page.
+      */}
+      <section className="flex flex-col gap-10">
+        <div className="flex flex-col gap-3 border-b border-[var(--color-ink)] pb-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col">
+            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-mute)]">
+              fluentwith · ② modes
+            </span>
+            <h3 className="text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
+              Train every muscle.
+            </h3>
+          </div>
+          <p className="max-w-sm text-sm leading-relaxed text-[var(--color-ink-2)] sm:text-right">
+            Casual fluency and interview prep are different skills.
+            Switch modes the way you switch workouts.
           </p>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {MODES.map((m) => {
+
+        <ul className="flex flex-col">
+          {MODES.map((m, idx) => {
             const Icon = ICONS[m.iconKey] || Mic;
+            const href = landingHrefForMode(m.id);
             return (
-              <div
-                key={m.id}
-                className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-white p-4"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--color-paper-2)]">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold">{m.label}</h3>
-                  <p className="text-xs text-[var(--color-mute)]">{m.oneLiner}</p>
-                </div>
-              </div>
+              <li key={m.id} className="border-t border-[var(--color-line)] last:border-b">
+                {href ? (
+                  <Link
+                    href={href}
+                    className="group grid grid-cols-[auto_1fr_auto] items-center gap-4 py-5 transition hover:bg-[var(--color-line)] sm:gap-8 sm:py-6"
+                  >
+                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--color-mute)]">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                    <span className="flex items-baseline gap-3 sm:gap-6">
+                      <Icon className="h-4 w-4 shrink-0 text-[var(--color-ink-2)] sm:h-5 sm:w-5" />
+                      <span className="flex flex-col">
+                        <span className="text-xl font-medium tracking-tight sm:text-3xl">
+                          {m.label}
+                        </span>
+                        <span className="text-xs text-[var(--color-mute)] sm:text-sm">
+                          {m.oneLiner}
+                        </span>
+                      </span>
+                    </span>
+                    <span className="hidden items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--color-mute)] transition group-hover:gap-3 group-hover:text-[var(--color-coral)] sm:flex">
+                      read more <ArrowRight className="h-3 w-3" />
+                    </span>
+                  </Link>
+                ) : (
+                  <div className="grid grid-cols-[auto_1fr] items-center gap-4 py-5 sm:gap-8 sm:py-6">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--color-mute)]">
+                      {String(idx + 1).padStart(2, "0")}
+                    </span>
+                    <span className="flex items-baseline gap-3 sm:gap-6">
+                      <Icon className="h-4 w-4 shrink-0 text-[var(--color-ink-2)]" />
+                      <span className="text-xl font-medium tracking-tight sm:text-3xl">
+                        {m.label}
+                      </span>
+                    </span>
+                  </div>
+                )}
+              </li>
             );
           })}
-        </div>
+        </ul>
       </section>
 
-      {/* How it works */}
-      <section className="flex flex-col gap-6">
-        <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">
-          Three steps. Repeatable forever.
-        </h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {/* ─── PROBLEMS WE SOLVE ────────────────────────────────────────────
+         Reformatted as an editorial Q&A — each "problem" is a question
+         someone might bring to a friend, with our concise answer beside
+         it. No card grid; the rule-based layout reads like a magazine.
+      */}
+      <section className="flex flex-col gap-10">
+        <div className="flex flex-col gap-3 border-b border-[var(--color-ink)] pb-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col">
+            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-mute)]">
+              fluentwith · ③ problems
+            </span>
+            <h3 className="text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
+              The real ones.
+            </h3>
+          </div>
+          <p className="max-w-sm text-sm leading-relaxed text-[var(--color-ink-2)] sm:text-right">
+            Built specifically for the reasons most learners stall.
+          </p>
+        </div>
+        <dl className="flex flex-col">
+          {PROBLEMS.map((p) => (
+            <div
+              key={p.title}
+              className="grid grid-cols-1 gap-2 border-t border-[var(--color-line)] py-6 last:border-b sm:grid-cols-[1fr_2fr] sm:gap-12"
+            >
+              <dt className="text-base font-medium tracking-tight sm:text-xl">
+                {p.title}
+              </dt>
+              <dd className="text-sm leading-relaxed text-[var(--color-ink-2)] sm:text-base">
+                {p.body}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      {/* ─── HOW IT WORKS ────────────────────────────────────────────────
+         Three steps as a numbered horizontal flow with em-dash separators
+         instead of cards. More magazine-in-print.
+      */}
+      <section className="flex flex-col gap-10">
+        <div className="flex flex-col gap-3 border-b border-[var(--color-ink)] pb-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col">
+            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-mute)]">
+              fluentwith · ④ method
+            </span>
+            <h3 className="text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
+              Three steps. Repeat.
+            </h3>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-10">
           {STEPS.map((s, i) => (
-            <article key={s.title} className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-white p-5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-ink)] text-sm font-semibold text-[var(--color-paper)]">
-                {i + 1}
-              </div>
-              <h3 className="text-base font-semibold tracking-tight">{s.title}</h3>
+            <article key={s.title} className="flex flex-col gap-4 border-t border-[var(--color-ink)] pt-4">
+              <span className="font-mono text-2xl font-medium tabular-nums text-[var(--color-ink)] sm:text-3xl">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <h4 className="text-xl font-medium tracking-tight sm:text-2xl">{s.title}</h4>
               <p className="text-sm leading-relaxed text-[var(--color-ink-2)]">{s.body}</p>
             </article>
           ))}
         </div>
       </section>
 
-      {/* What you get back */}
-      <section className="flex flex-col gap-6 rounded-2xl bg-[var(--color-paper-2)] p-6 sm:p-10">
-        <div className="flex flex-col gap-2 text-center">
-          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Every session ends with a real report.</h2>
-          <p className="mx-auto max-w-2xl text-sm text-[var(--color-ink-2)] sm:text-base">
-            Not a generic encouragement screen. Specific scores, specific phrasing improvements, the exact recurring mistakes that need work.
-          </p>
+      {/* ─── FAQ ─────────────────────────────────────────────────────────
+         Visible content matches the FAQPage JSON-LD. Editorial styling:
+         numbered, italic question, plain answer. Default-open first one
+         so the visitor sees what answers look like before they have to
+         click.
+      */}
+      <section className="flex flex-col gap-10">
+        <div className="flex flex-col gap-3 border-b border-[var(--color-ink)] pb-3">
+          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-mute)]">
+            fluentwith · ⑤ frequently asked
+          </span>
+          <h3 className="text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
+            Questions, answered.
+          </h3>
         </div>
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {DELIVERABLES.map((d) => (
-            <li key={d} className="flex items-start gap-2 rounded-xl bg-white px-3 py-2 text-sm">
-              <Activity className="h-4 w-4 mt-0.5 flex-shrink-0 text-[var(--color-coral)]" />
-              <span>{d}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* FAQ — visible content matches the FAQPage JSON-LD above. Each
-         question targets a real SEMrush long-tail (all KD 0). The schema
-         lets Google show these directly in the "People also ask" panel,
-         which is huge for click-through on a new domain. */}
-      <section className="flex flex-col gap-6">
-        <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">
-          Frequently asked questions
-        </h2>
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
-          {FAQS.map((f) => (
+        <div className="flex flex-col">
+          {FAQS.map((f, idx) => (
             <details
               key={f.q}
-              className="group rounded-2xl border border-[var(--color-line)] bg-white p-5 [&>summary]:cursor-pointer"
+              open={idx === 0}
+              className="group border-t border-[var(--color-line)] py-5 last:border-b [&>summary]:cursor-pointer"
             >
-              <summary className="flex items-center justify-between gap-4 text-base font-semibold tracking-tight">
-                {f.q}
-                <span className="text-[var(--color-mute)] transition-transform group-open:rotate-180">▾</span>
+              <summary className="flex items-baseline gap-4 sm:gap-8">
+                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--color-mute)]">
+                  {String(idx + 1).padStart(2, "0")}
+                </span>
+                <span className="flex-1 text-base font-medium tracking-tight sm:text-xl">
+                  {f.q}
+                </span>
+                <span className="font-mono text-[var(--color-mute)] transition-transform group-open:rotate-45">
+                  +
+                </span>
               </summary>
-              <p className="mt-3 text-sm leading-relaxed text-[var(--color-ink-2)]">{f.a}</p>
+              <p className="mt-3 ml-0 max-w-3xl text-sm leading-relaxed text-[var(--color-ink-2)] sm:ml-12 sm:text-base">
+                {f.a}
+              </p>
             </details>
           ))}
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="flex flex-col items-center gap-4 text-center">
-        <h2 className="max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl">
-          You don&apos;t need a partner. You need consistent practice.
-        </h2>
+      {/* ─── CLOSING CTA ─────────────────────────────────────────────────
+         Big, calm, single-action close. The brand wordmark sits above
+         the headline so the page ends with a brand impression, not a
+         disembodied call-to-action.
+      */}
+      <section className="flex flex-col items-center gap-8 border-t border-[var(--color-ink)] pt-12 text-center sm:gap-10 sm:pt-16">
+        <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--color-mute)]">
+          fluentwith · ⑥ start
+        </span>
+        <BrandLockup size={48} className="opacity-90" />
+        <h3 className="max-w-3xl text-3xl font-semibold leading-[1] tracking-[-0.02em] sm:text-6xl lg:text-7xl">
+          You don&apos;t need a partner. You need{" "}
+          <em className="font-light italic text-[var(--color-coral)]">consistent</em> practice.
+        </h3>
         <p className="max-w-xl text-sm text-[var(--color-ink-2)] sm:text-base">
-          Start your first session in under a minute.
+          Open <span className="font-medium text-[var(--color-ink)]">fluentwith</span>.
+          Push the mic. Talk for twelve minutes. Read the report. Tomorrow, do it again.
         </p>
-        <Link
-          href={ctaHref}
-          className="inline-flex items-center gap-2 rounded-full bg-[var(--color-ink)] px-6 py-3 text-sm font-medium text-[var(--color-paper)] hover:bg-[var(--color-ink-2)]"
-        >
-          {ctaLabel} <ArrowRight className="h-4 w-4" />
-        </Link>
+        <div className="flex flex-col items-center gap-3">
+          <Link
+            href={ctaHref}
+            className="group inline-flex items-center gap-2 bg-[var(--color-ink)] px-8 py-4 text-base font-medium text-[var(--color-paper)] transition hover:bg-[var(--color-coral)]"
+          >
+            {ctaLabel}
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          </Link>
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--color-mute)]">
+            free · sign in with google · &lt; 60 seconds to first session
+          </p>
+        </div>
       </section>
 
       <SiteFooter />
@@ -296,97 +460,94 @@ export default async function LandingPage() {
   );
 }
 
+function HeroPillar({
+  title,
+  body,
+}: {
+  title: React.ReactNode;
+  body: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-base font-semibold tracking-tight text-[var(--color-ink)] sm:text-lg">
+        {title}
+      </span>
+      <span className="text-xs leading-relaxed text-[var(--color-ink-2)] sm:text-sm">
+        {body}
+      </span>
+    </div>
+  );
+}
+
 const PROBLEMS = [
   {
     title: "Fear of speaking up",
-    body: "You can read, you can write — but real conversations make you freeze. Practice in a safe space until it becomes natural.",
+    body: "You can read, you can write — but real conversations make you freeze. Practice until it becomes natural, in a place where mistakes don't cost anything.",
   },
   {
     title: "No one to practice with",
-    body: "Friends are too busy. Tutors are expensive. The AI partner is here at 6am or midnight, every single day.",
+    body: "Friends are too busy. Tutors are expensive. The AI partner is here at 6am or midnight, every single day, and it never gets bored of repeating itself.",
   },
   {
     title: "Grammar-correct but unnatural",
-    body: '"Can we shift this meeting?" is grammatical. "Can we postpone?" is natural. Every report shows you the upgrades.',
+    body: '"Can we shift this meeting?" is grammatical. "Can we postpone?" is natural. Every report shows you the upgrades, labeled by register.',
   },
   {
     title: "Interview anxiety",
-    body: "Practice behavioral questions with a tough interviewer who pushes for specifics. Get scored on STAR structure, not just grammar.",
+    body: "Practice behavioral questions with a tough interviewer who pushes for specifics. Get scored on STAR structure — situation, task, action, result — not just grammar.",
   },
   {
     title: "Pronunciation worries",
-    body: "Live audio analysis flags th-sound issues, V/W confusion, and other patterns. Targeted drills follow.",
+    body: "Live audio analysis flags th-sound issues, V/W confusion, and other patterns common to your first language. Targeted drills follow.",
   },
   {
     title: "Translating in your head",
-    body: "We measure response latency and mid-thought pauses. Specific drills shorten the gap between thinking and speaking.",
+    body: "We measure response latency and mid-thought pauses. Specific drills shorten the gap between thinking and speaking, week over week.",
   },
 ];
 
 const STEPS = [
   {
     title: "Pick a scenario.",
-    body: "Casual chat, job interview, workplace standup, networking event, debate, storytelling. Match what you'll face this week.",
+    body: "Casual chat, job interview, workplace standup, networking event, debate, storytelling, travel, reading aloud. Match what you'll actually face this week.",
   },
   {
     title: "Talk for 5–15 minutes.",
-    body: "Push the mic, speak naturally. Edit any STT mistakes before sending. Live signals show your pace and filler count.",
+    body: "Push the mic, speak naturally. Edit any STT mistakes before sending. Live signals on the side show your pace and filler count as you go.",
   },
   {
-    title: "Read your report. Do the drill.",
-    body: "Five score rings. Vocab upgrades. Annotated transcript. Personalized drills automatically queued for tomorrow.",
+    title: "Read the report.",
+    body: "Five score rings. Annotated transcript. Vocabulary upgrades. Personalized drills automatically queued for tomorrow's session.",
   },
 ];
 
-const DELIVERABLES = [
-  "Fluency, confidence, clarity, grammar, naturalness — five separate scores",
-  "Annotated transcript: every issue, the fix, the why",
-  "5–8 vocabulary upgrades with register notes (casual / neutral / formal)",
-  "Filler word count + intra-utterance pause detection",
-  "Pacing chart with too-fast / too-slow segments",
-  "CEFR level estimate + trends across categories over 14 days",
-  "Drills generated for your top 3 recurring mistakes",
-  "Weekly summary email of progress + next focus",
-];
-
-// Each Q&A is sourced from a real SEMrush long-tail with KD 0. Answers
-// include the target keyword phrasing naturally — both the visible content
-// and the FAQPage JSON-LD above use these strings verbatim, which is what
-// Google looks for to populate "People also ask".
 const FAQS: { q: string; a: string }[] = [
   {
     q: "How can I practice English speaking with AI?",
-    a:
-      "Open fluentwith, pick a scenario (casual chat, job interview, workplace meeting, networking, debate, storytelling, travel, or reading aloud), and tap the mic. The AI replies in real voice, you respond, and after the session you get a structured report — fluency, pace, pronunciation, vocabulary upgrades, and personalized drills. No tutor, no scheduling, available 24/7.",
+    a: "Open fluentwith, pick a scenario (casual chat, job interview, workplace meeting, networking, debate, storytelling, travel, or reading aloud), and tap the mic. The AI replies in real voice, you respond, and after the session you get a structured report — fluency, pace, pronunciation, vocabulary upgrades, and personalized drills. No tutor, no scheduling, available 24/7.",
   },
   {
     q: "Is English speaking practice with AI free?",
-    a:
-      "Yes. fluentwith is free to use — sign in with Google and start your first session in under a minute. No credit card required.",
+    a: "Yes. fluentwith is free to use — sign in with Google and start your first session in under a minute. No credit card required.",
   },
   {
     q: "Can I really improve my English speaking just by talking to AI?",
-    a:
-      "Speaking is a motor skill — like playing guitar, you only get better by doing it out loud. The two things that hold most learners back are (a) lack of a patient partner and (b) not knowing what to fix. AI conversation practice solves both: unlimited reps, plus structured feedback after every session pointing at the specific words, sounds, and patterns you keep getting wrong.",
+    a: "Speaking is a motor skill — like playing guitar, you only get better by doing it out loud. The two things that hold most learners back are (a) lack of a patient partner and (b) not knowing what to fix. AI conversation practice solves both: unlimited reps, plus structured feedback after every session pointing at the specific words, sounds, and patterns you keep getting wrong.",
   },
   {
     q: "What's the difference between English conversation practice with AI and using ChatGPT?",
-    a:
-      "ChatGPT is a general chatbot — it doesn't listen to your voice, doesn't score your speech, and doesn't track recurring mistakes. fluentwith is purpose-built for English speaking practice: voice in, voice out, real-time pace and filler detection, pronunciation hints based on what speech-to-text actually heard, and drills auto-generated from your weak spots.",
+    a: "ChatGPT is a general chatbot — it doesn't listen to your voice, doesn't score your speech, and doesn't track recurring mistakes. fluentwith is purpose-built for English speaking practice: voice in, voice out, real-time pace and filler detection, pronunciation hints based on what speech-to-text actually heard, and drills auto-generated from your weak spots.",
   },
   {
     q: "How long should I practice English speaking each day?",
-    a:
-      "15 minutes a day, 5 days a week beats 2 hours once a week. The app shows your streak and a daily plan to keep you consistent. Each session takes 5–15 minutes plus a 1-minute report review.",
+    a: "15 minutes a day, 5 days a week beats 2 hours once a week. The app shows your streak and a daily plan to keep you consistent. Each session takes 5–15 minutes plus a 1-minute report review.",
   },
   {
     q: "Does fluentwith help with job interview English practice?",
-    a:
-      "Yes — Interview mode is one of the eight scenarios. It runs behavioral and technical questions at three difficulty levels, scores your answers on STAR structure, and flags filler words and overlong pauses. Common questions covered: tell me about yourself, why this role, biggest weakness, conflict resolution, salary expectations.",
+    a: "Yes — Interview mode is one of the eight scenarios. It runs behavioral and technical questions at three difficulty levels, scores your answers on STAR structure, and flags filler words and overlong pauses. Common questions covered: tell me about yourself, why this role, biggest weakness, conflict resolution, salary expectations.",
   },
   {
     q: "Which browsers work? Does it work on mobile?",
-    a:
-      "Chrome, Edge, Firefox, and Safari on desktop and mobile. The app uses your microphone for input and the device speaker for the AI's voice. Mobile Safari and Chrome on Android both work; we recommend headphones to avoid the AI's voice bleeding into your recording.",
+    a: "Chrome, Edge, Firefox, and Safari on desktop and mobile. The app uses your microphone for input and the device speaker for the AI's voice. Mobile Safari and Chrome on Android both work; we recommend headphones to avoid the AI's voice bleeding into your recording.",
   },
 ];

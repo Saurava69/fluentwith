@@ -41,7 +41,7 @@ export function CookieSettingsToggle() {
           className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition ${
             consent === "accepted"
               ? "bg-[var(--color-good)] text-white"
-              : "border border-[var(--color-line)] bg-white text-[var(--color-ink-2)] hover:bg-[var(--color-paper-2)]"
+              : "border border-[var(--color-line)] bg-[var(--color-paper-2)] text-[var(--color-ink-2)] hover:bg-[var(--color-line)]"
           }`}
         >
           <CheckCircle2 className="h-4 w-4" /> Accept analytics
@@ -52,7 +52,7 @@ export function CookieSettingsToggle() {
           className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition ${
             consent === "rejected"
               ? "bg-[var(--color-ink)] text-[var(--color-paper)]"
-              : "border border-[var(--color-line)] bg-white text-[var(--color-ink-2)] hover:bg-[var(--color-paper-2)]"
+              : "border border-[var(--color-line)] bg-[var(--color-paper-2)] text-[var(--color-ink-2)] hover:bg-[var(--color-line)]"
           }`}
         >
           <XCircle className="h-4 w-4" /> Essentials only

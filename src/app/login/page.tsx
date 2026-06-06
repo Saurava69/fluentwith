@@ -12,7 +12,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   if (session?.user) redirect(from || "/app");
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-8 px-4 py-8 sm:px-6">
+    <main
+      className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-8 px-4 py-8 sm:px-6"
+    >
       <div className="flex flex-col items-center gap-3">
         <Image
           src="/fluentwithlogo.svg"
@@ -39,7 +41,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       >
         <button
           type="submit"
-          className="flex w-full items-center justify-center gap-2 rounded-full border border-[var(--color-line)] bg-white px-5 py-3 text-sm font-medium hover:bg-[var(--color-paper-2)]"
+          className="flex w-full items-center justify-center gap-2 rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-5 py-3 text-sm font-medium hover:bg-[var(--color-line)]"
         >
           <GoogleIcon /> Continue with Google
         </button>
