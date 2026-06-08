@@ -133,18 +133,37 @@ export function VideoSessionClient({
   // positioning, items-stretch) all fail because the captions column is
   // narrower than the video column or because flex/grid stretch doesn't
   // constrain children that overflow.
-  const videoWrapRef = useRef<HTMLDivElement | null>(null);
+  //
+  // Callback ref + ResizeObserver: the previous version used `useRef` +
+  // `useEffect([])`, which ran once on mount. But the component's first
+  // render returns the "Preparing your video…" pending UI before this
+  // ref-bearing div exists, so the effect saw `ref.current === null`
+  // and never observed anything. When captions later arrived, the
+  // captions aside rendered with `videoHeightPx` still null, leading to
+  // the wrong height until the user refreshed (which mounted the page
+  // straight into the ready state). A callback ref observes the element
+  // exactly when it lands in the DOM, regardless of when that happens.
+  const roRef = useRef<ResizeObserver | null>(null);
   const [videoHeightPx, setVideoHeightPx] = useState<number | null>(null);
-  useEffect(() => {
-    const el = videoWrapRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
+  const setVideoWrapRef = useCallback((node: HTMLDivElement | null) => {
+    // Tear down any previous observation when the ref's element changes
+    // or unmounts (e.g. moving from `pending` UI to ready UI replaces
+    // the rendered subtree).
+    roRef.current?.disconnect();
+    roRef.current = null;
+    if (!node || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver((entries) => {
       const h = entries[0]?.contentRect.height ?? 0;
       if (h > 0) setVideoHeightPx(Math.round(h));
     });
-    ro.observe(el);
-    return () => ro.disconnect();
+    ro.observe(node);
+    roRef.current = ro;
+    // Seed an immediate measurement so the desktop aside isn't briefly
+    // unstyled while we wait for the first ResizeObserver tick.
+    const initial = node.getBoundingClientRect().height;
+    if (initial > 0) setVideoHeightPx(Math.round(initial));
   }, []);
+  useEffect(() => () => roRef.current?.disconnect(), []);
 
   // Note: deep-link auto-seek is handled by passing startAtSec → the
   // YouTubePlayer's `playerVars.start` (loads the video at that
@@ -470,15 +489,12 @@ export function VideoSessionClient({
     // that with margin to spare on phones with home-indicator areas.
     // Desktop has no overlap risk because the captions panel is
     // height-capped beside the player, so the smaller py-5 stays.
-    <main className="mx-auto flex min-h-dvh w-full max-w-7xl flex-col gap-4 px-4 pt-3 pb-24 sm:gap-5 sm:px-6 sm:py-5">
+    <main className="mx-auto flex min-h-dvh w-full max-w-7xl flex-col gap-4 px-4 pt-14 pb-24 sm:gap-5 sm:px-6 sm:py-5 sm:pt-16">
+      {/* Header: focus mode hides the global nav. FocusExitButton
+          provides "Back to videos" fixed top-left; we keep title +
+          Done button here for the session-critical actions. */}
       <header className="flex items-center justify-between gap-3">
-        <Link
-          href="/app/video"
-          className="inline-flex items-center gap-1.5 text-sm text-[var(--color-mute)] hover:text-[var(--color-ink)]"
-        >
-          <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Back</span>
-        </Link>
-        <h1 className="line-clamp-1 text-sm font-semibold tracking-tight sm:text-base">{title}</h1>
+        <h1 className="line-clamp-1 flex-1 text-sm font-semibold tracking-tight sm:text-base">{title}</h1>
         <Button variant="secondary" size="sm" onClick={handleDone}>
           Done
         </Button>
@@ -494,7 +510,7 @@ export function VideoSessionClient({
         <div className="flex flex-col gap-3">
           {/* Wrapped in a div so we can measure the rendered height with
               a ResizeObserver and pin the captions aside to it on desktop. */}
-          <div ref={videoWrapRef}>
+          <div ref={setVideoWrapRef}>
             <YouTubePlayer
               ref={playerRef}
               youtubeId={youtubeId}

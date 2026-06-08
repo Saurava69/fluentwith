@@ -12,10 +12,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Loader2, Bookmark } from "lucide-react";
+import { PageTitle } from "@/components/nav/PageTitle";
 import { PasteUrlCard } from "@/components/video/PasteUrlCard";
 import { VideoClipCard } from "@/components/video/VideoClipCard";
+import { parseYoutubeUrl } from "@/lib/video/parseYoutubeUrl";
 import {
   VIDEO_LEVELS,
   VIDEO_TOPICS,
@@ -26,10 +28,21 @@ import {
 
 export default function VideoPickerPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [level, setLevel] = useState<VideoLevel | null>(null);
   const [topic, setTopic] = useState<VideoTopic | null>(null);
   const [clips, setClips] = useState<VideoClipMeta[] | null>(null);
   const [starting, setStarting] = useState<string | null>(null);
+  // Auto-start state: if `?yt=<id>` arrives in the URL (e.g. from the
+  // browser extension's "Practice on FluentWith" button on a YouTube
+  // watch page), spin up a user_url session immediately and redirect.
+  // We use a separate state so a failed auto-start can still let the
+  // user manually use the picker below.
+  const [autoStart, setAutoStart] = useState<
+    | { kind: "idle" }
+    | { kind: "starting"; ytId: string }
+    | { kind: "error"; message: string }
+  >({ kind: "idle" });
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -40,6 +53,50 @@ export default function VideoPickerPage() {
       .then((d) => setClips((d.clips ?? []) as VideoClipMeta[]))
       .catch(() => setClips([]));
   }, [level, topic]);
+
+  // Auto-start on ?yt=<id>. We pass the raw param through parseYoutubeUrl
+  // so the same validation that PasteUrlCard uses applies (rejects
+  // invalid IDs without round-tripping). Runs once per yt-param; we
+  // strip nothing from the URL afterwards because the navigation away
+  // makes that moot.
+  useEffect(() => {
+    if (autoStart.kind !== "idle") return;
+    const ytParam = searchParams.get("yt");
+    if (!ytParam) return;
+    const parsed = parseYoutubeUrl(ytParam);
+    if (!parsed) {
+      setAutoStart({ kind: "error", message: "That YouTube link doesn't look valid." });
+      return;
+    }
+    setAutoStart({ kind: "starting", ytId: parsed.youtubeId });
+    void (async () => {
+      try {
+        const res = await fetch("/api/sessions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "video",
+            difficulty: "intermediate",
+            video: { source: "user_url", youtubeId: parsed.youtubeId },
+          }),
+        });
+        if (res.status === 401) {
+          // Not signed in - bounce to login, return to this URL after.
+          const next = `/app/video?yt=${encodeURIComponent(parsed.youtubeId)}`;
+          router.replace(`/login?from=${encodeURIComponent(next)}`);
+          return;
+        }
+        if (!res.ok) throw new Error(`Couldn't start session (${res.status})`);
+        const { id } = (await res.json()) as { id: string };
+        router.replace(`/app/video/${id}?yt=${parsed.youtubeId}&src=user`);
+      } catch (e) {
+        setAutoStart({
+          kind: "error",
+          message: e instanceof Error ? e.message : "Couldn't start session.",
+        });
+      }
+    })();
+  }, [autoStart.kind, searchParams, router]);
 
   async function startCurated(clip: VideoClipMeta) {
     if (starting) return;
@@ -69,31 +126,29 @@ export default function VideoPickerPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-5xl flex-col gap-5 px-4 py-4 sm:gap-6 sm:px-6 sm:py-6">
-      <header className="flex items-center justify-between gap-3">
-        <Link
-          href="/app"
-          className="inline-flex items-center gap-1.5 text-sm text-[var(--color-mute)] hover:text-[var(--color-ink)]"
-        >
-          <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Home</span>
-        </Link>
-        <h1 className="text-base font-semibold tracking-tight">Video practice</h1>
-        <Link
-          href="/app/saved"
-          className="inline-flex items-center gap-1.5 text-sm text-[var(--color-mute)] hover:text-[var(--color-ink)]"
-        >
-          <Bookmark className="h-4 w-4" />
-          <span className="hidden sm:inline">Saved</span>
-        </Link>
-      </header>
+      <PageTitle title="Video practice" />
 
       <PasteUrlCard />
+
+      {autoStart.kind === "starting" && (
+        <div className="flex items-center gap-2 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] px-4 py-3 text-sm text-[var(--color-ink-2)]">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          Starting practice session for the YouTube video you opened…
+        </div>
+      )}
+      {autoStart.kind === "error" && (
+        <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] px-4 py-3 text-sm text-[var(--color-ink-2)]">
+          Couldn&apos;t auto-start that video: {autoStart.message} You can paste the YouTube URL above
+          and try again.
+        </div>
+      )}
 
       <section className="flex flex-col gap-2">
         <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-mute)]">
           Level
         </span>
         {/* Horizontally scrollable on mobile so chips never wrap. */}
-        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+        <div className="scrollbar-hide -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           <FilterChip active={level === null} onClick={() => setLevel(null)}>All</FilterChip>
           {VIDEO_LEVELS.map((l) => (
             <FilterChip key={l.id} active={level === l.id} onClick={() => setLevel(l.id)}>
@@ -107,7 +162,7 @@ export default function VideoPickerPage() {
         <span className="text-xs font-semibold uppercase tracking-wider text-[var(--color-mute)]">
           Topic
         </span>
-        <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+        <div className="scrollbar-hide -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
           <FilterChip active={topic === null} onClick={() => setTopic(null)}>All</FilterChip>
           {VIDEO_TOPICS.map((t) => (
             <FilterChip key={t.id} active={topic === t.id} onClick={() => setTopic(t.id)}>

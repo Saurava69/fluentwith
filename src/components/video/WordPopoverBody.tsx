@@ -12,8 +12,9 @@
 // have to refetch on every popover open.
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, BookmarkPlus, BookmarkCheck } from "lucide-react";
+import { Loader2, BookmarkPlus, BookmarkCheck, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { speak, useTtsSupported } from "@/lib/utils/tts";
 
 export interface WordLookupResult {
   kind: "word";
@@ -49,6 +50,8 @@ export function WordPopoverBody({
 }: WordPopoverBodyProps) {
   const [state, setState] = useState<FetchState>({ status: "loading" });
   const [working, setWorking] = useState(false);
+  // Hydration-safe TTS support check (see tts.ts comment).
+  const ttsSupported = useTtsSupported();
   // Cache the abort controller so a fast popover-close doesn't fire the
   // saved row.
   const abortRef = useRef<AbortController | null>(null);
@@ -118,6 +121,21 @@ export function WordPopoverBody({
             <span className="text-xl font-semibold tracking-tight text-[var(--color-ink)]">
               {state.def.headword}
             </span>
+            {/* Pronounce the headword via the browser's speechSynthesis.
+                Speaks state.def.headword (the resolved lemma) since
+                that's what the user is "learning" - the surface form
+                they tapped is shown as a hint and could be an
+                inflection. */}
+            {ttsSupported && (
+              <button
+                type="button"
+                onClick={() => speak(state.def.headword)}
+                aria-label={`Pronounce "${state.def.headword}"`}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--color-mute)] transition hover:bg-[var(--color-paper-2)] hover:text-[var(--color-coral)]"
+              >
+                <Volume2 className="h-4 w-4" />
+              </button>
+            )}
             {/* Tell the user what we resolved if it differs from what they tapped */}
             {state.def.headword.toLowerCase() !== surface.toLowerCase() && (
               <span className="text-xs text-[var(--color-mute)]">tapped: {surface}</span>
@@ -129,6 +147,16 @@ export function WordPopoverBody({
             )}
             {state.def.ipa && (
               <span className="font-mono text-sm text-[var(--color-mute)]">{state.def.ipa}</span>
+            )}
+            {/* "Saved" badge: separate from the Save/Remove button at
+                the bottom because users glance at the header first. A
+                quick visual confirmation here means they don't have to
+                read the bottom button to know the state. */}
+            {existingSavedId && (
+              <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-[var(--color-good,#2d8f5d)]/15 px-2 py-0.5 text-xs font-medium text-[var(--color-good,#2d8f5d)]">
+                <BookmarkCheck className="h-3 w-3" />
+                Saved
+              </span>
             )}
           </div>
           <p className="text-sm leading-relaxed text-[var(--color-ink)]">{state.def.definition}</p>

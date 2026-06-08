@@ -1,0 +1,1 @@
+ALTER TABLE "coach_sessions" ADD COLUMN "memory_facts" jsonb;

@@ -6,11 +6,10 @@
 // stream the full list upfront because users with weeks of practice
 // will accumulate hundreds of saves.
 
-import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
-import { countSavedByKind, listSavedItems } from "@/lib/db/queries/savedItems";
+import { countDueForReview, countSavedByKind, listSavedItems } from "@/lib/db/queries/savedItems";
+import { PageTitle } from "@/components/nav/PageTitle";
 import { SavedListClient } from "./SavedListClient";
 
 export const dynamic = "force-dynamic";
@@ -20,25 +19,17 @@ export default async function SavedPage() {
   if (!session?.user?.id) redirect("/login");
   const userId = session.user.id;
 
-  // Pre-load the first 50 + the per-kind counts. Subsequent filter / search
-  // changes re-fetch via the API.
-  const [items, counts] = await Promise.all([
+  // Pre-load the first 50 + the per-kind counts + the due-now count for
+  // the "Review N due" pill in the list header.
+  const [items, counts, dueCount] = await Promise.all([
     listSavedItems(userId, { limit: 50 }),
     countSavedByKind(userId),
+    countDueForReview(userId),
   ]);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-4 px-4 py-4 sm:gap-5 sm:px-6 sm:py-6">
-      <header className="flex items-center justify-between gap-3">
-        <Link
-          href="/app"
-          className="inline-flex items-center gap-1.5 text-sm text-[var(--color-mute)] hover:text-[var(--color-ink)]"
-        >
-          <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Home</span>
-        </Link>
-        <h1 className="text-base font-semibold tracking-tight">Saved</h1>
-        <span className="w-10" />
-      </header>
+      <PageTitle title="Saved" />
 
       {/* Stats bar. Mobile: single line. Desktop: card with bigger numbers. */}
       <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] px-4 py-3 sm:py-4">
@@ -49,7 +40,7 @@ export default async function SavedPage() {
         </div>
       </div>
 
-      <SavedListClient initialItems={items} />
+      <SavedListClient initialItems={items} initialDueCount={dueCount} />
     </main>
   );
 }

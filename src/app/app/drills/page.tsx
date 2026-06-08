@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Flame, History, Mic, Sparkles, Square, X, Loader2 } from "lucide-react";
+import { PageTitle } from "@/components/nav/PageTitle";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -66,30 +67,29 @@ export default function DrillsPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-5 px-4 py-4 sm:gap-6 sm:px-6 sm:py-6">
-      <header className="flex items-center justify-between gap-3">
-        <Link href="/app" className="inline-flex items-center gap-1.5 text-sm text-[var(--color-mute)] hover:text-[var(--color-ink)]">
-          <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Home</span>
-        </Link>
-        <h1 className="text-base font-semibold tracking-tight">Drills</h1>
-        <div className="flex items-center gap-2">
-          {streak && streak.current > 0 && (
-            <span
-              className="inline-flex items-center gap-1 rounded-full bg-[var(--color-coral-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-coral)]"
-              title={`Longest: ${streak.longest} day${streak.longest === 1 ? "" : "s"}`}
+      <PageTitle
+        title="Drills"
+        right={
+          <div className="flex items-center gap-2">
+            {streak && streak.current > 0 && (
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-[var(--color-coral-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-coral)]"
+                title={`Longest: ${streak.longest} day${streak.longest === 1 ? "" : "s"}`}
+              >
+                <Flame className="h-3.5 w-3.5" /> {streak.current}
+              </span>
+            )}
+            <Link
+              href="/app/drills/history"
+              aria-label="Drill history"
+              title="Drill history"
+              className="inline-flex items-center gap-1 rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-2.5 py-1 text-xs font-medium text-[var(--color-ink-2)] hover:bg-[var(--color-line)]"
             >
-              <Flame className="h-3.5 w-3.5" /> {streak.current}
-            </span>
-          )}
-          <Link
-            href="/app/drills/history"
-            aria-label="Drill history"
-            title="Drill history"
-            className="inline-flex items-center gap-1 rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-2.5 py-1 text-xs font-medium text-[var(--color-ink-2)] hover:bg-[var(--color-line)]"
-          >
-            <History className="h-3.5 w-3.5" /> <span className="hidden sm:inline">History</span>
-          </Link>
-        </div>
-      </header>
+              <History className="h-3.5 w-3.5" /> <span className="hidden sm:inline">History</span>
+            </Link>
+          </div>
+        }
+      />
 
       {list === null ? (
         <p className="text-sm text-[var(--color-mute)]">Loading…</p>

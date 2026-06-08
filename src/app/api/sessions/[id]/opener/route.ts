@@ -29,6 +29,7 @@ import { auth } from "@/lib/auth";
 import { getSession, getUserJourneyState } from "@/lib/db/queries/sessions";
 import { appendMessage, getRecentTurns } from "@/lib/db/queries/messages";
 import { pickOpener } from "@/lib/prompts/openers";
+import { buildWotdOpener } from "@/lib/prompts/wotdOpener";
 import type { ChatModeId } from "@/lib/prompts/modes";
 
 export const runtime = "nodejs";
@@ -92,27 +93,47 @@ export async function POST(
   const journey = await getUserJourneyState(userId);
   const isReturning = journey.endedSessionCount > 0;
 
-  const { text, id } = pickOpener(
-    sessionRow.mode as ChatModeId,
-    {
-      hour: parsed.hour ?? 12,
-      weekday: parsed.weekday ?? 3,
+  // WOTD path: if the session was started with focus words, swap to the
+  // dynamic wotd opener so the very first assistant turn names the
+  // words concretely. The standard variants pool can't do this because
+  // it's static text. Subsequent /api/chat turns also see focusWords
+  // via the session row and get a "weave these in" directive in the
+  // system prompt.
+  let openerText: string;
+  let openerId: string;
+  if (sessionRow.focusWords && sessionRow.focusWords.length > 0) {
+    const wotd = buildWotdOpener({
+      focusWords: sessionRow.focusWords,
       firstName: (parsed.firstName ?? "").trim(),
-      isReturning,
-      recentlySeenIds: parsed.recentlySeenIds ?? [],
-    },
-    sessionId,
-  );
+      sessionId,
+    });
+    openerText = wotd.text;
+    openerId = wotd.id;
+  } else {
+    const picked = pickOpener(
+      sessionRow.mode as ChatModeId,
+      {
+        hour: parsed.hour ?? 12,
+        weekday: parsed.weekday ?? 3,
+        firstName: (parsed.firstName ?? "").trim(),
+        isReturning,
+        recentlySeenIds: parsed.recentlySeenIds ?? [],
+      },
+      sessionId,
+    );
+    openerText = picked.text;
+    openerId = picked.id;
+  }
 
   const now = new Date();
   await appendMessage({
     userId,
     sessionId,
     role: "assistant",
-    content: text,
+    content: openerText,
     startedAt: now,
     endedAt: now,
   });
 
-  return Response.json({ text, id, existed: false });
+  return Response.json({ text: openerText, id: openerId, existed: false });
 }

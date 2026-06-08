@@ -123,26 +123,18 @@ export function WordOfTheDay({ words, dateKey, variant }: Props) {
       return;
     }
     setPracticeStarting(true);
-    // App variant: start a casual-mode chat session, then deep-link to
-    // it. The chat surface seeds the system prompt from the mode; we
-    // pass the day's words as a hint via querystring so the AI knows
-    // to weave them in. The chat page is responsible for picking that
-    // up; if it doesn't, the worst case is a normal casual session,
-    // which is still useful.
-    try {
-      const res = await fetch("/api/sessions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "casual", difficulty: "intermediate" }),
-      });
-      if (!res.ok) throw new Error(String(res.status));
-      const { id } = (await res.json()) as { id: string };
-      const wordsParam = words.map((w) => w.word).join(",");
-      router.push(`/app/practice/casual/${id}?wotd=${encodeURIComponent(wordsParam)}`);
-    } catch (e) {
-      console.error("[WordOfTheDay] couldn't start session:", e);
-      setPracticeStarting(false);
-    }
+    // App variant: navigate to a casual-mode practice page, passing the
+    // day's words as a `wotd` querystring hint. The practice page's
+    // /app/practice/[mode] route is responsible for creating the
+    // session row on mount — we don't pre-create it here. (We used to,
+    // and constructed /app/practice/casual/${id} — but the route is a
+    // single [mode] segment, no session id, so that 404'd. The hint is
+    // still passed through so a future iteration can weave the words
+    // into the system prompt; if no one reads it, the user just gets a
+    // normal casual session, which is still useful.)
+    const wordsParam = words.map((w) => w.word).join(",");
+    router.push(`/app/practice/casual?wotd=${encodeURIComponent(wordsParam)}`);
+    // Don't reset practiceStarting — navigation unmounts the component.
   }, [practiceStarting, variant, router, words]);
 
   const share = useCallback(async () => {

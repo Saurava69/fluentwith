@@ -74,10 +74,22 @@ export default function PracticePage({ params }: PageProps) {
     openedRef.current = true;
     void (async () => {
       try {
+        // Optional ?wotd=word1,word2,word3 from the home Word-of-the-Day
+        // card. We pass these to /api/sessions so the system prompt + the
+        // deterministic opener can weave them in. Cap to 10 client-side
+        // (the server caps too; defense in depth keeps the URL bounded).
+        const wotdParam = search.get("wotd");
+        const focusWords = wotdParam
+          ? wotdParam.split(",").map((w) => w.trim()).filter(Boolean).slice(0, 10)
+          : undefined;
         const res = await fetch("/api/sessions", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ mode: mode.id, difficulty }),
+          body: JSON.stringify({
+            mode: mode.id,
+            difficulty,
+            ...(focusWords && focusWords.length > 0 ? { focusWords } : {}),
+          }),
         });
         if (!res.ok) throw new Error(`Couldn't start session (${res.status})`);
         const { id } = await res.json();
@@ -370,17 +382,13 @@ export default function PracticePage({ params }: PageProps) {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-4 px-4 py-4 sm:gap-5 sm:px-6 sm:py-6">
+    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-4 px-4 py-4 pt-14 sm:gap-5 sm:px-6 sm:py-6 sm:pt-16">
+      {/* Header: focus mode hides the global nav, FocusExitButton provides
+          the back affordance fixed top-left. We keep mode/difficulty
+          badges + End-session button here for the session-critical
+          actions only. */}
       <header className="flex items-center justify-between gap-3">
-        <button
-          onClick={() => router.push("/")}
-          aria-label="Back"
-          className="inline-flex items-center gap-1.5 text-sm text-[var(--color-mute)] hover:text-[var(--color-ink)]"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span className="hidden sm:inline">Back</span>
-        </button>
-        <div className="flex min-w-0 flex-1 items-center justify-center gap-2 sm:flex-initial sm:justify-start sm:gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <Badge tone="coral" className="max-w-[12ch] truncate sm:max-w-none">{mode.label}</Badge>
           <Badge className="hidden sm:inline-flex">{difficulty}</Badge>
         </div>

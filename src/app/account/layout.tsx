@@ -9,7 +9,12 @@
 // its own auth posture:
 //   /account/page.tsx        - client component; its APIs are 401-gated
 //   /account/restore/page.tsx - server; uses requireAuthAllowDeleted
+//
+// AppShell (the global nav wrapper) is wrapped around children so users
+// see consistent navigation when they bounce between /app and /account.
+
+import { AppShell } from "@/components/nav/AppShell";
 
 export default function AccountLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <AppShell>{children}</AppShell>;
 }

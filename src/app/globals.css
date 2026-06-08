@@ -210,3 +210,94 @@ select {
     stroke-dashoffset: 0 !important;
   }
 }
+
+/* ─── Custom scrollbars ──────────────────────────────────────────────────
+ *
+ * The browser's default scrollbar (chunky, gray, often platform-mismatched)
+ * looked out of place against our paper/ink palette. This block restyles
+ * EVERY scroll container in the app to a thin, neutral track using the
+ * existing design tokens. No need to opt in per-component — the rule
+ * applies globally to anything with `overflow-*-auto` or `overflow-*-scroll`.
+ *
+ * Two engines covered:
+ *   - WebKit / Blink (Chrome, Safari, most Electron apps): ::-webkit-* pseudo-elements.
+ *   - Firefox: scrollbar-width + scrollbar-color shorthand.
+ *
+ * Implementation note: WebKit's ::-webkit-scrollbar-* pseudo-elements
+ * resolve `var()` against THE SCROLLBAR'S OWN computed style, not the
+ * parent element's. On some Chromium versions, that means var() inside
+ * the pseudo-element falls back to the browser default. To dodge that,
+ * we use literal hex values matching the tokens, and override them in
+ * the dark theme via [data-theme="dark"] just like the tokens do. The
+ * Firefox `*` selector below CAN safely use var() because Firefox
+ * resolves it against the matched element. */
+
+/* Firefox - inherited by all descendants. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-mute) var(--color-paper-2);
+}
+
+/* WebKit - explicit literal values to dodge the var() resolution
+ * quirk in scrollbar pseudo-elements. */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f3f0ea; /* matches --color-paper-2 light */
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #8b837a; /* matches --color-mute light */
+  border-radius: 8px;
+  /* The transparent border + background-clip trick gives the thumb a
+   * visual gap from the track edge, so it reads as a thin pill rather
+   * than a flush-fill block. Matches Linear / Notion / claude.ai. */
+  border: 2px solid #f3f0ea;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a3530; /* --color-ink-2 light */
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-corner {
+  background: #f3f0ea;
+}
+
+/* Dark theme override - mirrors the [data-theme="dark"] block above. */
+[data-theme="dark"] ::-webkit-scrollbar-track {
+  background: #1a1815; /* --color-paper-2 dark */
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: #7a7269; /* --color-mute dark */
+  border-color: #1a1815;
+}
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: #c9c3b7; /* --color-ink-2 dark */
+}
+[data-theme="dark"] ::-webkit-scrollbar-corner {
+  background: #1a1815;
+}
+
+/* Mobile: hairline scrollbar. The thumb gets just enough presence to
+ * confirm "yes, this scrolls" without competing with content. */
+@media (max-width: 639px) {
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-width: 1px;
+  }
+}
+
+/* Opt-out: a `.scrollbar-hide` utility for the rare case we want to
+ * suppress the bar entirely (horizontal pill rows, snap-x carousels
+ * where the visual scrollbar is noise). Apply at the component level. */
+.scrollbar-hide {
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}

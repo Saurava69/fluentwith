@@ -19,7 +19,7 @@
 // Captions snapshot shape: a self-contained record of what we showed
 // the user, so future YouTube changes can't invalidate old saves.
 
-import { index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { doublePrecision, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { savedItemKindEnum, videoSourceEnum } from "./enums";
 import { practiceSessions } from "./sessions";
 import { users } from "./users";
@@ -130,8 +130,51 @@ export const savedItems = pgTable("saved_items", {
   cueStartMs: integer("cue_start_ms").notNull(),
   cueEndMs: integer("cue_end_ms").notNull(),
   definitionSnapshot: jsonb("definition_snapshot").$type<DefinitionSnapshot>().notNull(),
-  /** Reserved for v1.1 user-authored notes. NULL in v1. */
+  /** Reserved for v1.1 user-authored notes. NULL in v1. The browser
+   *  extension hijacks this column for {sourceUrl, sourcePageTitle}
+   *  JSON until proper provenance columns land - see ext/saved-items
+   *  route. */
   note: text("note"),
+
+  // ─── Spaced-repetition state (SM-2) ───────────────────────────────────
+  // SM-2 fields per Anki's variant. Defaults make a freshly-saved item
+  // immediately due (intervalDays=0 + dueAt=now()) so the user sees
+  // every new save in their next review session unless they've already
+  // explicitly graded it. Ease starts at 2.5 (the SM-2 baseline) and
+  // floats inside [1.3, infinity); ease<1.3 isn't permitted by the
+  // algorithm and the helper clamps to that floor.
+  /** SM-2 ease factor. Multiplier applied to the prior interval on a
+   *  successful grade (≥3). Lower = harder card, shorter intervals. */
+  srsEase: doublePrecision("srs_ease").notNull().default(2.5),
+  /** Days until next review when this item was last graded. Stored on
+   *  the row so we can recompute due_at after a clock-skew correction
+   *  without re-running the algorithm. */
+  srsIntervalDays: integer("srs_interval_days").notNull().default(0),
+  /** Number of consecutive successful graded reviews. Resets to 0 on
+   *  a lapse (grade <3). SM-2 uses this to ramp the first few intervals
+   *  (1d → 6d → ease·6d → ease·prior). */
+  srsRepetitions: integer("srs_repetitions").notNull().default(0),
+  /** When the next review is due. NULL means "never reviewed", which
+   *  the listDueForReview query treats as "due now". Default now()
+   *  ensures freshly-saved items show up in the user's daily review. */
+  srsDueAt: timestamp("srs_due_at").notNull().defaultNow(),
+  /** Most recent review timestamp. Used for streak displays and as the
+   *  reference point for next-due calculation in tests. */
+  srsLastReviewedAt: timestamp("srs_last_reviewed_at"),
+  /** Lifetime correct count (any grade ≥3). Used for the saved-list
+   *  mastery dot (red/yellow/green). */
+  srsCorrectCount: integer("srs_correct_count").notNull().default(0),
+  /** Lifetime incorrect count (grade <3, i.e. "Again"). */
+  srsIncorrectCount: integer("srs_incorrect_count").notNull().default(0),
+
+  // ─── On-demand example sentence ────────────────────────────────────────
+  // Populated by /api/saved-items/[id]/example for word-kind rows that
+  // don't already have a strong example in their definitionSnapshot.
+  // NULL until the user opens the saved-list page; cached forever after.
+  // Sentence-kind rows leave this NULL (their cueText IS the example).
+  /** One short LLM-generated example sentence using the saved word. */
+  generatedExample: text("generated_example"),
+
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (t) => ({
   uniqUserKindWordClip: unique("saved_items_user_kind_headword_clip_unique").on(
@@ -139,6 +182,10 @@ export const savedItems = pgTable("saved_items", {
   ),
   userCreatedIdx: index("saved_items_user_created_idx").on(t.userId, t.createdAt),
   userKindIdx: index("saved_items_user_kind_idx").on(t.userId, t.kind),
+  // Hot path for the daily-review query: WHERE user_id=$1 AND srs_due_at <= now()
+  // ORDER BY srs_due_at. Without the composite, we'd full-scan the user's
+  // saved set every review session.
+  userDueIdx: index("saved_items_user_due_idx").on(t.userId, t.srsDueAt),
 }));
 
 export const vocabLookups = pgTable("vocab_lookups", {

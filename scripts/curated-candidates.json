@@ -1,0 +1,867 @@
+{
+  "picks": [
+    {
+      "clipId": "beginner-story",
+      "level": "beginner",
+      "topic": "story",
+      "youtubeId": "l0Z8A4u3CtI",
+      "title": "The Wind and the Sun - US English accent (TheFableCottage.com)",
+      "description": "The wind and the sun want to find out who is the strongest, and so they throw a whole bunch of weather vocabulary at an unsuspecting man. ",
+      "channelName": "The Fable Cottage",
+      "durationSec": 202,
+      "viewCount": 3684934,
+      "publishedAt": "2022-05-24T02:45:26Z",
+      "pickReasons": [
+        "audio=en",
+        "3.7M views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "_6mlmRJHxNo",
+          "title": "The Oak Tree — US English accent (TheFableCottage.com)",
+          "channelName": "The Fable Cottage",
+          "durationSec": 159
+        },
+        {
+          "youtubeId": "jKi2SvWOCXc",
+          "title": "The Bear and the Bee - US English accent (TheFableCottage.com)",
+          "channelName": "The Fable Cottage",
+          "durationSec": 219
+        },
+        {
+          "youtubeId": "sSAsJ5pHQ0k",
+          "title": "English Stories For Kids | The Cap Seller And The Monkeys | English Story Telling For Babies",
+          "channelName": "Anon Animation Rhymes for Kids",
+          "durationSec": 143
+        }
+      ]
+    },
+    {
+      "clipId": "beginner-news",
+      "level": "beginner",
+      "topic": "news",
+      "youtubeId": "lOKD08QAhyc",
+      "title": "How can I stop translating? Ask BBC Learning English",
+      "description": "",
+      "channelName": "BBC Learning English",
+      "durationSec": 139,
+      "viewCount": 759415,
+      "publishedAt": "2025-02-09T11:00:33Z",
+      "pickReasons": [
+        "manual swap from alternative — better topic fit / dedupe"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "LDkvRFCm8No",
+          "title": "How can I speak English more fluently? Ask BBC Learning English",
+          "channelName": "BBC Learning English",
+          "durationSec": 201
+        },
+        {
+          "youtubeId": "t25LxJkZ1Ng",
+          "title": "Morning routine: Phrasal verbs with Georgie",
+          "channelName": "BBC Learning English",
+          "durationSec": 154
+        },
+        {
+          "youtubeId": "I_tRSrPru94",
+          "title": "How to introduce yourself: Easy English Conversations 💬 Episode 1",
+          "channelName": "BBC Learning English",
+          "durationSec": 158
+        }
+      ]
+    },
+    {
+      "clipId": "beginner-business",
+      "level": "beginner",
+      "topic": "business",
+      "youtubeId": "Aj-EnsvU5Q0",
+      "title": "Do you work in an English-speaking environment? English at Work is the series for you",
+      "description": "English at Work: http://www.bbc.co.uk/learningenglish/english/features/english-at-work",
+      "channelName": "BBC Learning English",
+      "durationSec": 239,
+      "viewCount": 1268768,
+      "publishedAt": "2016-06-29T11:53:09Z",
+      "pickReasons": [
+        "audio=en",
+        "preferred channel: BBC Learning English",
+        "1.3M views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "LrKesGslOYs",
+          "title": "Business Writing Tips",
+          "channelName": "LearnFree",
+          "durationSec": 118
+        },
+        {
+          "youtubeId": "a09bZWm-jD0",
+          "title": "Are You at Work? - Business English Lesson",
+          "channelName": "Twominute English",
+          "durationSec": 181
+        },
+        {
+          "youtubeId": "Qlxdc8WtJR0",
+          "title": "Warehouse Operations, Product Demand, Dan and Lydia, Professional English Conversation for Business",
+          "channelName": "BusinessEnglish ",
+          "durationSec": 78
+        }
+      ]
+    },
+    {
+      "clipId": "beginner-casual",
+      "level": "beginner",
+      "topic": "casual",
+      "youtubeId": "L31ExXwlsVc",
+      "title": "My daily routine. ENGLISH FOR BEGINNERS A1-A2. How I spend my day",
+      "description": "",
+      "channelName": "Habla Manana",
+      "durationSec": 126,
+      "viewCount": 140837,
+      "publishedAt": "2024-06-11T08:30:28Z",
+      "pickReasons": [
+        "manual swap from alternative — better topic fit / dedupe"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "t25LxJkZ1Ng",
+          "title": "Morning routine: Phrasal verbs with Georgie",
+          "channelName": "BBC Learning English",
+          "durationSec": 154
+        },
+        {
+          "youtubeId": "I_tRSrPru94",
+          "title": "How to introduce yourself: Easy English Conversations 💬 Episode 1",
+          "channelName": "BBC Learning English",
+          "durationSec": 158
+        },
+        {
+          "youtubeId": "FWI9GEwJNzc",
+          "title": "Learn English Lesson 1 - How do I learn English?  (NEW LESSON)",
+          "channelName": "English Addict with Mr Duncan",
+          "durationSec": 206
+        }
+      ]
+    },
+    {
+      "clipId": "beginner-motivational",
+      "level": "beginner",
+      "topic": "motivational",
+      "youtubeId": "TgnjPudDyLk",
+      "title": "The Dog and his Bone (UK Accent) - TheFableCottage.com",
+      "description": "A dog finds a bone and feels like the luckiest dog in the world —until he sees another dog... A short story in the present tense. ",
+      "channelName": "The Fable Cottage",
+      "durationSec": 136,
+      "viewCount": 603684,
+      "publishedAt": "2023-05-01T03:56:57Z",
+      "pickReasons": [
+        "audio=en",
+        "603.7K views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "ot4nXeZUMcc",
+          "title": "The Brave Little Fox | Short Story for Kids | Bedtime Stories for Kids | Learn English through Story",
+          "channelName": "Toonshine Studio",
+          "durationSec": 210
+        },
+        {
+          "youtubeId": "kPFHKmQdUeA",
+          "title": "The Power of Patience | A Motivational Short Story in English | Bedtime Story | Moral Story  👦🏻🍎🌳",
+          "channelName": "Storytelling 24x7 in English ",
+          "durationSec": 118
+        },
+        {
+          "youtubeId": "-9_mAXzHtQA",
+          "title": "Honesty is the best policy story in English | A short moral story | The moral of life",
+          "channelName": "The Moral of Life",
+          "durationSec": 128
+        }
+      ]
+    },
+    {
+      "clipId": "beginner-dialogue",
+      "level": "beginner",
+      "topic": "dialogue",
+      "youtubeId": "bk0oury3eeU",
+      "title": "LINC 2.10 - Bad Service in a Restaurant: Lesson 36 - English in Vancouver",
+      "description": "Requests, commenting on food, commenting on service",
+      "channelName": "LINC Videos - English in Vancouver",
+      "durationSec": 199,
+      "viewCount": 398895,
+      "publishedAt": "2012-07-21T18:28:42Z",
+      "pickReasons": [
+        "audio=en",
+        "398.9K views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "LsTuLRVKi58",
+          "title": "[Order] May I take your order - Easy Dialogue - Role Play",
+          "channelName": "English Singsing",
+          "durationSec": 234
+        },
+        {
+          "youtubeId": "9nq9ocivltk",
+          "title": "Ordering at a Coffee Shop English Speaking: How to Order Coffee in English Conversation",
+          "channelName": "English Together",
+          "durationSec": 113
+        },
+        {
+          "youtubeId": "ki2m6Sr3UAU",
+          "title": "Ordering at a Restaurant – Everyday English Dialogues",
+          "channelName": "Ellii (formerly ESL Library)",
+          "durationSec": 83
+        }
+      ]
+    },
+    {
+      "clipId": "beginner-tech",
+      "level": "beginner",
+      "topic": "tech",
+      "youtubeId": "Dxcc6ycZ73M",
+      "title": "What is the Internet?",
+      "description": "What is the internet?  Short answer: a distributed packet-switched network.  This is the introduction video to the series, \"How the Internet Works\".  Vint Cerf, one of the \"fathers of the internet\" ex",
+      "channelName": "Code.org",
+      "durationSec": 225,
+      "viewCount": 3028130,
+      "publishedAt": "2016-06-27T23:56:30Z",
+      "pickReasons": [
+        "audio=en",
+        "preferred channel: Code.org",
+        "3.0M views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "2rsI05vBsD4",
+          "title": "How websites work",
+          "channelName": "Digital Garage",
+          "durationSec": 195
+        },
+        {
+          "youtubeId": "ewrBalT_eBM",
+          "title": "A Packet's Tale. How Does the Internet Work? | World Science Festival",
+          "channelName": "World Science Festival",
+          "durationSec": 210
+        },
+        {
+          "youtubeId": "J8hzJxb0rpc",
+          "title": "What is the world wide web? - Twila Camp",
+          "channelName": "TED-Ed",
+          "durationSec": 235
+        }
+      ]
+    },
+    {
+      "clipId": "beginner-travel",
+      "level": "beginner",
+      "topic": "travel",
+      "youtubeId": "t5LuqJJVhaE",
+      "title": "At the airport - Speaking English at the airport. Common words and phrases",
+      "description": "",
+      "channelName": "Twominute English",
+      "durationSec": 180,
+      "viewCount": 31474,
+      "publishedAt": "2025-08-23T16:30:06Z",
+      "pickReasons": [
+        "fallback after original returned only 1 cue"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "K7aUFUwLUss",
+          "title": "Speak English at the airport!  ✈️ |  Full English Conversation for Travel  🎧 Listening Practice",
+          "channelName": "Talk Easy English",
+          "durationSec": 196
+        },
+        {
+          "youtubeId": "JNsHfRz7YzI",
+          "title": "Airport English - Airport English Conversation. Travel English Lesson!",
+          "channelName": "Twominute English",
+          "durationSec": 172
+        },
+        {
+          "youtubeId": "GEvSUrPpftw",
+          "title": "At The Airport: English Vocabulary",
+          "channelName": "Ingla - Terra",
+          "durationSec": 196
+        }
+      ]
+    },
+    {
+      "clipId": "intermediate-story",
+      "level": "intermediate",
+      "topic": "story",
+      "youtubeId": "9uZ-jeZS8d0",
+      "title": "Can you solve the jail break riddle? - Dan Finkel",
+      "description": "You’re a bank robber trying to escape from jail. Can you solve the riddle to get past the fence to freedom?",
+      "channelName": "TED-Ed",
+      "durationSec": 205,
+      "viewCount": 4734210,
+      "publishedAt": "2019-02-26T15:59:54Z",
+      "pickReasons": [
+        "audio=en",
+        "preferred channel: TED-Ed",
+        "4.7M views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "z-ZEfxAL9SI",
+          "title": "Can you solve the cuddly duddly fuddly wuddly riddle? - Dan Finkel",
+          "channelName": "TED-Ed",
+          "durationSec": 215
+        },
+        {
+          "youtubeId": "4peuImhJj44",
+          "title": "Can you solve the unstoppable blob riddle? - Dan Finkel",
+          "channelName": "TED-Ed",
+          "durationSec": 223
+        },
+        {
+          "youtubeId": "BSF9s0gbJ2M",
+          "title": "Can you solve the giant iron riddle? - Alex Gendler",
+          "channelName": "TED-Ed",
+          "durationSec": 218
+        }
+      ]
+    },
+    {
+      "clipId": "intermediate-news",
+      "level": "intermediate",
+      "topic": "news",
+      "youtubeId": "sOV0ztexBA0",
+      "title": "What does 'lowkey' mean? The English We Speak",
+      "description": "",
+      "channelName": "BBC Learning English",
+      "durationSec": 235,
+      "viewCount": 759415,
+      "publishedAt": "2025-02-09T11:00:33Z",
+      "pickReasons": [
+        "manual swap from alternative — better topic fit / dedupe"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "LDkvRFCm8No",
+          "title": "How can I speak English more fluently? Ask BBC Learning English",
+          "channelName": "BBC Learning English",
+          "durationSec": 201
+        },
+        {
+          "youtubeId": "I_tRSrPru94",
+          "title": "How to introduce yourself: Easy English Conversations 💬 Episode 1",
+          "channelName": "BBC Learning English",
+          "durationSec": 158
+        },
+        {
+          "youtubeId": "lOKD08QAhyc",
+          "title": "How can I stop translating? Ask BBC Learning English",
+          "channelName": "BBC Learning English",
+          "durationSec": 139
+        }
+      ]
+    },
+    {
+      "clipId": "intermediate-business",
+      "level": "intermediate",
+      "topic": "business",
+      "youtubeId": "cbj_bmFflrE",
+      "title": "Your First Business Meeting - Tips",
+      "description": "NEW TO BUSINESS MEETINGS? USE THESE TIPS FOR SUCCESS",
+      "channelName": "Adriana Girdler",
+      "durationSec": 185,
+      "viewCount": 104639,
+      "publishedAt": "2018-10-03T15:40:11Z",
+      "pickReasons": [
+        "audio=en",
+        "104.6K views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "HooNbcbgi9U",
+          "title": "Meeting new people - what to say in English",
+          "channelName": "British Council | English",
+          "durationSec": 207
+        },
+        {
+          "youtubeId": "Qlxdc8WtJR0",
+          "title": "Warehouse Operations, Product Demand, Dan and Lydia, Professional English Conversation for Business",
+          "channelName": "BusinessEnglish ",
+          "durationSec": 78
+        },
+        {
+          "youtubeId": "-9GMJsFDVmE",
+          "title": "10 Business English Phrases and Example Sentences - Part 1 | Business English Vocabulary",
+          "channelName": "Tell Class - English Speaking Practice",
+          "durationSec": 229
+        }
+      ]
+    },
+    {
+      "clipId": "intermediate-casual",
+      "level": "intermediate",
+      "topic": "casual",
+      "youtubeId": "UNP03fDSj1U",
+      "title": "Try something new for 30 days - Matt Cutts",
+      "description": "",
+      "channelName": "TED-Ed",
+      "durationSec": 208,
+      "viewCount": 140837,
+      "publishedAt": "2024-06-11T08:30:28Z",
+      "pickReasons": [
+        "manual swap from alternative — better topic fit / dedupe"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "t25LxJkZ1Ng",
+          "title": "Morning routine: Phrasal verbs with Georgie",
+          "channelName": "BBC Learning English",
+          "durationSec": 154
+        },
+        {
+          "youtubeId": "L31ExXwlsVc",
+          "title": "My daily routine. ENGLISH FOR BEGINNERS A1-A2. How I spend my day",
+          "channelName": "Habla Manana",
+          "durationSec": 126
+        },
+        {
+          "youtubeId": "kePBvNotYy4",
+          "title": "Talking about daily routines in English (present simple)",
+          "channelName": "English Panda",
+          "durationSec": 120
+        }
+      ]
+    },
+    {
+      "clipId": "intermediate-motivational",
+      "level": "intermediate",
+      "topic": "motivational",
+      "youtubeId": "rLXcLBfDwvE",
+      "title": "Self Motivation | Brendan Clark | TEDxYouth@BarnstableHS",
+      "description": "Youth speaker Brendan Clark shares his philosophy of motivation and the winning strategy.",
+      "channelName": "TEDx Talks",
+      "durationSec": 191,
+      "viewCount": 377282,
+      "publishedAt": "2016-02-29T17:11:49Z",
+      "pickReasons": [
+        "audio=en",
+        "preferred channel: TED",
+        "377.3K views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "UNP03fDSj1U",
+          "title": "Try something new for 30 days - Matt Cutts",
+          "channelName": "TED-Ed",
+          "durationSec": 208
+        },
+        {
+          "youtubeId": "JnfBXjWm7hc",
+          "title": "Try something new for 30 days | Matt Cutts",
+          "channelName": "TED",
+          "durationSec": 208
+        },
+        {
+          "youtubeId": "NHopJHSlVo4",
+          "title": "Keep your goals to yourself | Derek Sivers",
+          "channelName": "TED",
+          "durationSec": 226
+        }
+      ]
+    },
+    {
+      "clipId": "intermediate-dialogue",
+      "level": "intermediate",
+      "topic": "dialogue",
+      "youtubeId": "I_tRSrPru94",
+      "title": "How to introduce yourself: Easy English Conversations 💬 Episode 1",
+      "description": "😍 What do English speakers say when they meet for the first time? Find out in this easy English conversation with Tim, Sian, Georgie and Buli! There's a FREE worksheet on our website 👉 https://bbc.i",
+      "channelName": "BBC Learning English",
+      "durationSec": 158,
+      "viewCount": 728950,
+      "publishedAt": "2025-04-08T09:00:17Z",
+      "pickReasons": [
+        "audio=en",
+        "729.0K views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "aiUGN3TDvw4",
+          "title": "How to talk about activities: Easy English Conversations 💬 Episode 6",
+          "channelName": "BBC Learning English",
+          "durationSec": 166
+        },
+        {
+          "youtubeId": "5wSw3IWRJa0",
+          "title": "Americans Don't Understand English | The Jonathan Ross Show",
+          "channelName": "The Jonathan Ross Show",
+          "durationSec": 191
+        },
+        {
+          "youtubeId": "FWI9GEwJNzc",
+          "title": "Learn English Lesson 1 - How do I learn English?  (NEW LESSON)",
+          "channelName": "English Addict with Mr Duncan",
+          "durationSec": 206
+        }
+      ]
+    },
+    {
+      "clipId": "intermediate-tech",
+      "level": "intermediate",
+      "topic": "tech",
+      "youtubeId": "gKhE3CMz7Sk",
+      "title": "The mystery of motion sickness - Rose Eveleth",
+      "description": "View full lesson: http://ed.ted.com/lessons/the-mystery-of-motion-sickness-rose-eveleth",
+      "channelName": "TED-Ed",
+      "durationSec": 190,
+      "viewCount": 1631185,
+      "publishedAt": "2014-01-13T16:05:46Z",
+      "pickReasons": [
+        "audio=en",
+        "preferred channel: TED-Ed",
+        "1.6M views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "yc2-363MIQs",
+          "title": "The science of static electricity - Anuradha Bhagwat",
+          "channelName": "TED-Ed",
+          "durationSec": 219
+        },
+        {
+          "youtubeId": "G6mmIzRz_f8",
+          "title": "How does an atom-smashing particle accelerator work? - Don Lincoln",
+          "channelName": "TED-Ed",
+          "durationSec": 216
+        },
+        {
+          "youtubeId": "m57cimnJ7fc",
+          "title": "Football physics: The \"impossible\" free kick - Erez Garty",
+          "channelName": "TED-Ed",
+          "durationSec": 213
+        }
+      ]
+    },
+    {
+      "clipId": "intermediate-travel",
+      "level": "intermediate",
+      "topic": "travel",
+      "youtubeId": "pUaDJwh9Q-8",
+      "title": "Travel Experiences | ESL Intermediate English",
+      "description": "In this video, learn how to talk about and describe past travel experiences using the past tense. Use visual aids to retell the story in your own words. Practice here: https://bit.ly/3pSNGEn",
+      "channelName": "Learn English by Pocket Passport",
+      "durationSec": 118,
+      "viewCount": 118007,
+      "publishedAt": "2021-08-14T14:00:33Z",
+      "pickReasons": [
+        "audio=en",
+        "118.0K views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "De-UjAJYqC8",
+          "title": "Learning English Conversation about Travel - English Conversation Talking about Travel with Subtitle",
+          "channelName": "Hello Mister",
+          "durationSec": 172
+        },
+        {
+          "youtubeId": "egnemWNorqU",
+          "title": "How do you do subtitles or captions for your vlogs or videos?",
+          "channelName": "CineRobota",
+          "durationSec": 118
+        },
+        {
+          "youtubeId": "Y5saUDxIXb8",
+          "title": "travel vlog 🇸🇬✈️ || aesthetic vlog . TURN ON CC FOR A SUBTITLE !",
+          "channelName": "caramel",
+          "durationSec": 131
+        }
+      ]
+    },
+    {
+      "clipId": "advanced-story",
+      "level": "advanced",
+      "topic": "story",
+      "youtubeId": "_qtpmi4yzSs",
+      "title": "Respecting the differences between people | Mariana Chartier | TEDxYouth@BSCR",
+      "description": "Why is it important that since children are taught to respect each other's differences? Mariana Chartier shares with us her experience in searching for respect and the values she has learnt, even if i",
+      "channelName": "TEDx Talks",
+      "durationSec": 198,
+      "viewCount": 544135,
+      "publishedAt": "2019-06-03T19:59:48Z",
+      "pickReasons": [
+        "audio=en",
+        "preferred channel: TED",
+        "544.1K views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "rLXcLBfDwvE",
+          "title": "Self Motivation | Brendan Clark | TEDxYouth@BarnstableHS",
+          "channelName": "TEDx Talks",
+          "durationSec": 191
+        },
+        {
+          "youtubeId": "UNP03fDSj1U",
+          "title": "Try something new for 30 days - Matt Cutts",
+          "channelName": "TED-Ed",
+          "durationSec": 208
+        },
+        {
+          "youtubeId": "Y6bbMQXQ180",
+          "title": "Secrets of success in 8 words, 3 minutes | Richard St. John",
+          "channelName": "TED",
+          "durationSec": 227
+        }
+      ]
+    },
+    {
+      "clipId": "advanced-news",
+      "level": "advanced",
+      "topic": "news",
+      "youtubeId": "TMmDebW_OBI",
+      "title": "Was Karl Marx right?",
+      "description": "Karl Marx remains surprisingly relevant 200 years after his birth. He rightly predicted some of the pitfalls of capitalism, but his solution was far worse than the disease.",
+      "channelName": "The Economist",
+      "durationSec": 203,
+      "viewCount": 1992097,
+      "publishedAt": "2018-05-04T16:19:23Z",
+      "pickReasons": [
+        "audio=en",
+        "preferred channel: The Economist",
+        "2.0M views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "eTgNgGO_bLs",
+          "title": "What happens when we sleep?",
+          "channelName": "The Economist",
+          "durationSec": 165
+        },
+        {
+          "youtubeId": "NkAR4Cep17c",
+          "title": "Politicians should stop raising the minimum wage",
+          "channelName": "The Economist",
+          "durationSec": 179
+        },
+        {
+          "youtubeId": "8VSw8w4sqpg",
+          "title": "The largest transfer of wealth in China's history | The Economist",
+          "channelName": "The Economist",
+          "durationSec": 152
+        }
+      ]
+    },
+    {
+      "clipId": "advanced-business",
+      "level": "advanced",
+      "topic": "business",
+      "youtubeId": "vOM3m26pNXM",
+      "title": "The Real Meeting Happens Before the Meeting",
+      "description": "For aspiring leaders, meetings aren’t where decisions are made—they’re where decisions get confirmed. The real influence happens earlier. Career adviser and author of \"The Unspoken Rules\", Gorick Ng, ",
+      "channelName": "Harvard Business Review",
+      "durationSec": 167,
+      "viewCount": 189361,
+      "publishedAt": "2025-03-31T19:23:13Z",
+      "pickReasons": [
+        "audio=en",
+        "preferred channel: Harvard Business Review",
+        "189.4K views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "LU84BFFqKvI",
+          "title": "The Explainer: What It Takes to Be a Great Leader",
+          "channelName": "Harvard Business Review",
+          "durationSec": 144
+        },
+        {
+          "youtubeId": "XCWHSeDU-zk",
+          "title": "The Explainer: The 5 Forces That Make Companies Successful",
+          "channelName": "Harvard Business Review",
+          "durationSec": 118
+        },
+        {
+          "youtubeId": "aMsvWmvTmxw",
+          "title": "The Explainer: How to Be a Disruptor",
+          "channelName": "Harvard Business Review",
+          "durationSec": 124
+        }
+      ]
+    },
+    {
+      "clipId": "advanced-casual",
+      "level": "advanced",
+      "topic": "casual",
+      "youtubeId": "5wSw3IWRJa0",
+      "title": "Americans Don't Understand English | The Jonathan Ross Show",
+      "description": "Michael McIntyre explains how Americans feel the need to simplify English words to the extreme.",
+      "channelName": "The Jonathan Ross Show",
+      "durationSec": 191,
+      "viewCount": 5699622,
+      "publishedAt": "2015-11-21T22:10:49Z",
+      "pickReasons": [
+        "audio=en",
+        "5.7M views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "x73PkUvArJY",
+          "title": "James Acaster On The Absurdity Of The British Empire",
+          "channelName": "Still Watching Netflix",
+          "durationSec": 223
+        },
+        {
+          "youtubeId": "9QCgqQdmr0M",
+          "title": "Aussiest. Interview. Ever. What a legend!",
+          "channelName": "TODAY",
+          "durationSec": 133
+        },
+        {
+          "youtubeId": "4C_zbU3abfA",
+          "title": "Akshata Murty & Rishi Sunak : Soulmates, Failure & What Nobody Sees | Nikhil Kamath | People by WTF",
+          "channelName": "Nikhil Kamath",
+          "durationSec": 98
+        }
+      ]
+    },
+    {
+      "clipId": "advanced-motivational",
+      "level": "advanced",
+      "topic": "motivational",
+      "youtubeId": "YtEKpYJAgUI",
+      "title": "How to Become More Emotionally Resilient | How To Be A Stoic (Stoicism)",
+      "description": "Get YouTube Starter Kit to learn how I edit videos, launch your YouTube channel and build an online audience: https://shuomi.gumroad.com/l/youtube-kickstarter/start",
+      "channelName": "Shu Omi",
+      "durationSec": 206,
+      "viewCount": 1505,
+      "publishedAt": "2020-01-22T12:46:34Z",
+      "pickReasons": [
+        "audio=en"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "SebxNL4SE8c",
+          "title": "What is Stoicism ? [philosophy explained]",
+          "channelName": "Hi! MyNameIsJan",
+          "durationSec": 215
+        },
+        {
+          "youtubeId": "cgrTv2a0-hI",
+          "title": "10 short Stoic Principles So That NOTHING Can Affect You (STOICISM)",
+          "channelName": "D wisdom Stoic's",
+          "durationSec": 232
+        }
+      ]
+    },
+    {
+      "clipId": "advanced-dialogue",
+      "level": "advanced",
+      "topic": "dialogue",
+      "youtubeId": "sxOiWveMJIg",
+      "title": "Martin Amis: How to write a great sentence [CC]",
+      "description": "Author Martin Amis describes how to construct a great sentence in the age of Twitter.",
+      "channelName": "Chicago Humanities",
+      "durationSec": 135,
+      "viewCount": 137236,
+      "publishedAt": "2015-04-08T23:30:00Z",
+      "pickReasons": [
+        "audio=en",
+        "137.2K views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "nwOdhIncfi4",
+          "title": "How Donald Trump Has Changed Since The '80s",
+          "channelName": "Business Insider",
+          "durationSec": 190
+        },
+        {
+          "youtubeId": "kwjAuNN4eJA",
+          "title": "This Is Lance Armstrong's Ex Wife Now",
+          "channelName": "The List",
+          "durationSec": 220
+        },
+        {
+          "youtubeId": "fbwRvzXULtg",
+          "title": "Chomsky on Hypocrisy of Bombing Afghanistan",
+          "channelName": "knutoletube",
+          "durationSec": 113
+        }
+      ]
+    },
+    {
+      "clipId": "advanced-tech",
+      "level": "advanced",
+      "topic": "tech",
+      "youtubeId": "Pny70rNPJLk",
+      "title": "A bizarre probability fact",
+      "description": "I learned this from Matt Parker, who then made a full video: https://youtu.be/ga9Qk38FaHM",
+      "channelName": "3Blue1Brown",
+      "durationSec": 169,
+      "viewCount": 2209538,
+      "publishedAt": "2024-11-12T23:09:05Z",
+      "pickReasons": [
+        "audio=en",
+        "preferred channel: 3Blue1Brown",
+        "2.2M views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "JNVZK4ofW-Y",
+          "title": "The Triangle Of Power",
+          "channelName": "3Blue1Brown",
+          "durationSec": 147
+        },
+        {
+          "youtubeId": "Iq1a_KJTWJ8",
+          "title": "Snell's law proof using springs",
+          "channelName": "3Blue1Brown",
+          "durationSec": 237
+        },
+        {
+          "youtubeId": "XX8mjBXBqz8",
+          "title": "Testing your intuition for quantum computing",
+          "channelName": "3Blue1Brown",
+          "durationSec": 101
+        }
+      ]
+    },
+    {
+      "clipId": "advanced-travel",
+      "level": "advanced",
+      "topic": "travel",
+      "youtubeId": "EFO_bsg1sw8",
+      "title": "Stars 101 | National Geographic",
+      "description": "Countless stars dot the night sky. Learn how these celestial objects form, how they are classified by brightness and temperature, and what happens when they die.",
+      "channelName": "National Geographic",
+      "durationSec": 168,
+      "viewCount": 3473611,
+      "publishedAt": "2019-04-26T12:00:02Z",
+      "pickReasons": [
+        "audio=en",
+        "preferred channel: National Geographic",
+        "3.5M views"
+      ],
+      "alternatives": [
+        {
+          "youtubeId": "kOEDG3j1bjs",
+          "title": "Black Holes 101 | National Geographic",
+          "channelName": "National Geographic",
+          "durationSec": 191
+        },
+        {
+          "youtubeId": "k2kiyWu_XNc",
+          "title": "Arctic Fox Love Story | Incredible Animal Journeys | National Geographic",
+          "channelName": "National Geographic",
+          "durationSec": 190
+        },
+        {
+          "youtubeId": "cnMa-Sm9H4k",
+          "title": "Machu Picchu 101 | National Geographic",
+          "channelName": "National Geographic",
+          "durationSec": 214
+        }
+      ]
+    }
+  ],
+  "unfilled": []
+}

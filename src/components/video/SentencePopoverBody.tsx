@@ -4,8 +4,9 @@
 // level explanations. Fetches /api/vocab/lookup with kind:"sentence".
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2, BookmarkPlus, BookmarkCheck } from "lucide-react";
+import { Loader2, BookmarkPlus, BookmarkCheck, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { speak, useTtsSupported } from "@/lib/utils/tts";
 
 export interface SentenceLookupResult {
   kind: "sentence";
@@ -35,6 +36,8 @@ export function SentencePopoverBody({
 }: SentencePopoverBodyProps) {
   const [state, setState] = useState<FetchState>({ status: "loading" });
   const [working, setWorking] = useState(false);
+  // Hydration-safe TTS support check (see tts.ts comment).
+  const ttsSupported = useTtsSupported();
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -81,9 +84,31 @@ export function SentencePopoverBody({
 
   return (
     <div className="flex flex-col gap-3 pt-2 sm:pt-3">
-      <p className="rounded-lg bg-[var(--color-paper-2)] px-3 py-2 text-sm italic text-[var(--color-ink-2)]">
-        &ldquo;{text}&rdquo;
-      </p>
+      {/* The sentence text. Speaker icon hovers in the top-right when
+          TTS is supported - speaks the full sentence. "Saved" badge
+          appears here when the row already exists, mirroring the
+          word-popover pattern. */}
+      <div className="relative rounded-lg bg-[var(--color-paper-2)] px-3 py-2 pr-12">
+        <p className="text-sm italic text-[var(--color-ink-2)]">
+          &ldquo;{text}&rdquo;
+        </p>
+        {ttsSupported && (
+          <button
+            type="button"
+            onClick={() => speak(text)}
+            aria-label="Pronounce this sentence"
+            className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full text-[var(--color-mute)] transition hover:bg-[var(--color-paper)] hover:text-[var(--color-coral)]"
+          >
+            <Volume2 className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+      {existingSavedId && (
+        <span className="self-start inline-flex items-center gap-1 rounded-full bg-[var(--color-good,#2d8f5d)]/15 px-2 py-0.5 text-xs font-medium text-[var(--color-good,#2d8f5d)]">
+          <BookmarkCheck className="h-3 w-3" />
+          Saved
+        </span>
+      )}
 
       {state.status === "loading" && (
         <div className="flex items-center gap-2 py-2 text-sm text-[var(--color-mute)]">

@@ -103,13 +103,26 @@ export async function POST(req: NextRequest): Promise<Response> {
     cachedUntilPosition: sessionRow.memoryNoteUntilPosition,
   });
 
-  // 4. System prompt = persona + difficulty + (optional) memory + brief.
+  // 4. System prompt = persona + difficulty + (optional) memory + brief
+  //    + (optional) focus words.
   let system = buildModeSystemPrompt(sessionRow.mode, sessionRow.difficulty);
   if (profileSnapshot?.brief) {
     system += `\n\nABOUT THIS LEARNER (read silently; never quote back):\n${profileSnapshot.brief}`;
   }
   if (memoryNote) {
     system += `\n\nEARLIER IN THIS CONVERSATION (do not bring up unless relevant):\n${memoryNote}`;
+  }
+  if (sessionRow.focusWords && sessionRow.focusWords.length > 0) {
+    // Set when the user started this session from the Word-of-the-Day
+    // card. We instruct the model to weave these words into its
+    // questions/responses naturally — NOT to define them outright,
+    // since defining short-circuits the practice value. The
+    // deterministic opener already named them in the very first turn,
+    // so the user knows what's coming.
+    const list = sessionRow.focusWords.map((w) => `"${w}"`).join(", ");
+    system += `\n\nLEARNING FOCUS for this session: the user wants to practice using ${list}. ` +
+      `Steer your questions so they have natural openings to use these words. Don't define them; ` +
+      `create the opportunity to use them. It's fine to use the words yourself in passing too.`;
   }
 
   // 5. Pick model + stream. Persist the assistant turn when streaming completes.

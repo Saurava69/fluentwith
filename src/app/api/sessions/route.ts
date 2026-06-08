@@ -36,6 +36,10 @@ const Body = z.object({
   mode: ModeSchema,
   difficulty: DifficultySchema,
   video: VideoMeta.optional(),
+  /** Optional list of words to focus this session on (typically from
+   *  the home Word-of-the-Day card). Capped at 10 to keep the system
+   *  prompt sane; each word capped at 40 chars. */
+  focusWords: z.array(z.string().trim().min(1).max(40)).max(10).optional(),
 }).refine(
   (b) => b.mode !== "video" || !!b.video,
   { message: "video metadata required when mode is 'video'", path: ["video"] },
@@ -66,7 +70,12 @@ export async function POST(req: NextRequest): Promise<Response> {
     return Response.json({ error: "Invalid request", issues: parsed.error.flatten() }, { status: 400 });
   }
 
-  const { id } = await createSession(session.user.id, parsed.data.mode, parsed.data.difficulty);
+  const { id } = await createSession(
+    session.user.id,
+    parsed.data.mode,
+    parsed.data.difficulty,
+    parsed.data.focusWords,
+  );
 
   // Video stub - insert in the same request so History never shows a
   // video session without an attached attempt row.

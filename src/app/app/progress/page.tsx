@@ -18,6 +18,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Flame, CheckCircle2, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { PageTitle } from "@/components/nav/PageTitle";
 import { Badge } from "@/components/ui/Badge";
 import { RULE_KEY_INDEX } from "@/lib/personalization/ruleKeys";
 
@@ -99,16 +100,7 @@ export default function ProgressPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-5 px-4 py-4 sm:gap-6 sm:px-6 sm:py-6">
-      <header className="flex items-center justify-between gap-3">
-        <Link
-          href="/app"
-          className="inline-flex items-center gap-1.5 text-sm text-[var(--color-mute)] hover:text-[var(--color-ink)]"
-        >
-          <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Home</span>
-        </Link>
-        <h1 className="text-base font-semibold tracking-tight">Your progress</h1>
-        <span className="w-12" />
-      </header>
+      <PageTitle title="Your progress" />
 
       {/* ── 1. Hero strip ──────────────────────────────────────────────── */}
       <HeroStrip profile={profile} data={data} />

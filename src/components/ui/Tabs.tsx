@@ -30,7 +30,7 @@ export function TabsList({ children, className }: { children: ReactNode; classNa
   return (
     <div
       className={cn(
-        "inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] p-1 sm:flex-wrap sm:overflow-visible",
+        "scrollbar-hide inline-flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] p-1 sm:flex-wrap sm:overflow-visible",
         className,
       )}
     >

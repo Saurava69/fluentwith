@@ -307,6 +307,18 @@ async function streamAnthropic(
 }
 
 // ─── OpenAI-compat streaming ────────────────────────────────────────────────
+//
+// SAP AI Core's OpenAI-shaped deployments (gpt-*, gemini-*, etc.) all
+// require an `api-version` query param on /chat/completions - without it
+// the gateway returns a bare 404 ("Resource not found"). Empirically
+// "2024-02-01" works against the current Azure-OpenAI-style routing in
+// the eu-central-1 control plane; SAP's docs treat this as the stable
+// pin. Keep it as a single constant so a future bump is one line.
+//
+// The Anthropic path (`/invoke-with-response-stream`) does NOT take
+// this param - it's the SAP-bedrock wrapper, not OpenAI passthrough.
+const OPENAI_API_VERSION = "2024-02-01";
+
 async function streamOpenAI(
   deployUrl: string,
   token: string,
@@ -314,19 +326,24 @@ async function streamOpenAI(
   messages: AIMessage[],
   systemPrompt: string,
   onEvent: OnEvent,
+  maxTokens: number,
 ): Promise<void> {
   const resourceGroup = rawEnv("SAP_RESOURCE_GROUP") || "default";
 
   const body = {
     model,
     stream: true,
+    // Cap output. Without this, gpt-4o-mini etc. happily generate
+    // multi-paragraph responses, undoing tight cost ceilings on
+    // tasks like /api/ext/lookup that request a one-line paraphrase.
+    max_tokens: maxTokens,
     messages: [
       { role: "system", content: systemPrompt },
       ...messages.map((m) => ({ role: m.role, content: m.content })),
     ],
   };
 
-  const response = await fetch(`${deployUrl}/chat/completions`, {
+  const response = await fetch(`${deployUrl}/chat/completions?api-version=${OPENAI_API_VERSION}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -400,7 +417,7 @@ export async function streamAI(
   if (isAnthropic) {
     await streamAnthropic(deployUrl, token, messages, systemPrompt, onEvent, maxTokens);
   } else {
-    await streamOpenAI(deployUrl, token, model, messages, systemPrompt, onEvent);
+    await streamOpenAI(deployUrl, token, model, messages, systemPrompt, onEvent, maxTokens);
   }
 }
 

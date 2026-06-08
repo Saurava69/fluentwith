@@ -6,7 +6,7 @@
 // word from the same clip returns the existing row rather than creating
 // a duplicate.
 
-import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, lte, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { savedItems } from "@/lib/db/schema";
 import type { DefinitionSnapshot, SavedItemRow } from "@/lib/db/schema/video";
@@ -24,6 +24,11 @@ export interface AddSavedItemInput {
   cueStartMs: number;
   cueEndMs: number;
   definitionSnapshot: DefinitionSnapshot;
+  /** Optional. The column was reserved for v1.1 user-authored notes; the
+   *  extension hijacks it for source-page metadata (JSON-encoded) until
+   *  v1.1 introduces dedicated columns. The video-mode call sites omit
+   *  this and the column stays NULL, preserving existing behavior. */
+  note?: string | null;
 }
 
 /**
@@ -142,4 +147,105 @@ export async function countSavedByKind(userId: string): Promise<{ word: number; 
     else if (r.kind === "sentence") sentence = r.n;
   }
   return { word, sentence, total: word + sentence };
+}
+
+/**
+ * Items currently due for SRS review, oldest-due first.
+ *
+ * "Due" means srs_due_at <= now(). Newly-saved rows are due immediately
+ * (the column defaults to now() at insert time), so they show up
+ * naturally in the user's first review session.
+ *
+ * Tiebreak by srs_repetitions asc - cards the user has reviewed less
+ * float to the top of the daily session, so weak items get attention
+ * before mature ones. Limit defaults to 5 (one daily session); pass a
+ * larger value if you're rendering a "all due" page.
+ */
+export async function listDueForReview(
+  userId: string,
+  limit: number = 5,
+): Promise<SavedItemRow[]> {
+  return await db
+    .select()
+    .from(savedItems)
+    .where(
+      and(
+        eq(savedItems.userId, userId),
+        lte(savedItems.srsDueAt, new Date()),
+      ),
+    )
+    .orderBy(asc(savedItems.srsDueAt), asc(savedItems.srsRepetitions))
+    .limit(limit);
+}
+
+/** Count of items currently due. Used by the "Review N due" pill on
+ *  /app/saved without paying for a full row fetch. */
+export async function countDueForReview(userId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(savedItems)
+    .where(
+      and(
+        eq(savedItems.userId, userId),
+        lte(savedItems.srsDueAt, new Date()),
+      ),
+    );
+  return row?.n ?? 0;
+}
+
+/** Persist a new SRS state + bump correct/incorrect counters. Used by
+ *  /api/saved-items/[id]/review. The function is intentionally narrow -
+ *  the caller computed the new state via applyReview() and we just
+ *  write it back. */
+export async function applySavedItemReview(
+  userId: string,
+  id: string,
+  patch: {
+    ease: number;
+    intervalDays: number;
+    repetitions: number;
+    dueAt: Date;
+    lastReviewedAt: Date;
+    correct: boolean;
+  },
+): Promise<SavedItemRow | null> {
+  const [row] = await db
+    .update(savedItems)
+    .set({
+      srsEase: patch.ease,
+      srsIntervalDays: patch.intervalDays,
+      srsRepetitions: patch.repetitions,
+      srsDueAt: patch.dueAt,
+      srsLastReviewedAt: patch.lastReviewedAt,
+      srsCorrectCount: patch.correct
+        ? sql`${savedItems.srsCorrectCount} + 1`
+        : savedItems.srsCorrectCount,
+      srsIncorrectCount: patch.correct
+        ? savedItems.srsIncorrectCount
+        : sql`${savedItems.srsIncorrectCount} + 1`,
+    })
+    .where(and(eq(savedItems.userId, userId), eq(savedItems.id, id)))
+    .returning();
+  return row ?? null;
+}
+
+/** Persist the on-demand generated example for a row. No-op if the row
+ *  already has one (idempotent). */
+export async function setGeneratedExample(
+  userId: string,
+  id: string,
+  example: string,
+): Promise<void> {
+  await db
+    .update(savedItems)
+    .set({ generatedExample: example })
+    .where(
+      and(
+        eq(savedItems.userId, userId),
+        eq(savedItems.id, id),
+        // Only set if currently NULL - prevents a second concurrent
+        // request from overwriting the first one's value.
+        sql`${savedItems.generatedExample} IS NULL`,
+      ),
+    );
 }

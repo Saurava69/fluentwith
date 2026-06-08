@@ -1,0 +1,1 @@
+ALTER TABLE "practice_sessions" DROP COLUMN IF EXISTS "focus_saved_item_id";

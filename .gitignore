@@ -13,4 +13,3 @@ build/
 .vscode/
 next-env.d.ts
 DEPLOY.md
-scripts/

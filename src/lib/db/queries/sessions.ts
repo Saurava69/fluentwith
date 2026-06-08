@@ -23,16 +23,30 @@ export interface SessionRow {
   analysisStatus: "pending" | "running" | "ready" | "failed" | "skipped";
   memoryNote: string | null;
   memoryNoteUntilPosition: number | null;
+  /** Optional list of words this session is focused on. NULL = no focus.
+   *  Set when the session is created with WOTD context. /api/chat reads
+   *  this to extend the system prompt; the opener route reads it to
+   *  swap to the wotd-aware variant pool. */
+  focusWords: string[] | null;
 }
 
 export async function createSession(
   userId: string,
   mode: ModeId,
   difficulty: Difficulty,
+  /** Optional. Words this session is focused on practicing (e.g. from
+   *  the Word-of-the-Day card). The chat system prompt + opener will
+   *  weave them in. */
+  focusWords?: string[],
 ): Promise<{ id: string }> {
   const [row] = await db
     .insert(practiceSessions)
-    .values({ userId, mode, difficulty })
+    .values({
+      userId,
+      mode,
+      difficulty,
+      focusWords: focusWords && focusWords.length > 0 ? focusWords : null,
+    })
     .returning({ id: practiceSessions.id });
   return row;
 }

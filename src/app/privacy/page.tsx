@@ -75,6 +75,73 @@ export default function PrivacyPage() {
           </ul>
         </Section>
 
+        <Section title="Browser extension (FluentWith — Save Words)">
+          <p>
+            The FluentWith browser extension is a separate Chrome extension you can install to look up,
+            translate, and save words from any webpage. It is optional. The data it touches is small and
+            specific:
+          </p>
+          <ul>
+            <li>
+              <b>Selected text</b> - when you highlight a word or sentence on any page, the extension reads
+              that selection client-side. Nothing is sent anywhere until you click <b>Look up</b>,{" "}
+              <b>Translate</b>, or <b>Save</b>.
+            </li>
+            <li>
+              <b>Look up</b> - sends the selected word to{" "}
+              <a href="https://dictionaryapi.dev/" target="_blank" rel="noopener noreferrer">
+                Free Dictionary API
+              </a>
+              {" "}(a public, no-account dictionary service) and shows the result inline. We never see this
+              request - it goes directly from your browser to the dictionary service.
+            </li>
+            <li>
+              <b>Translate</b> - sends the selected text to{" "}
+              <a href="https://mymemory.translated.net/" target="_blank" rel="noopener noreferrer">
+                MyMemory
+              </a>
+              {" "}(a free translation service) and shows the result inline. Again, direct from your
+              browser; we never see this request.
+            </li>
+            <li>
+              <b>Explain</b> (Chrome 138+) - uses Chrome&apos;s built-in on-device AI (the Prompt API) to
+              generate a plain-language explanation. Runs entirely on your computer; no network call leaves
+              your device for this.
+            </li>
+            <li>
+              <b>Save</b> - sends the selection plus the surrounding sentence, the page URL, and the page
+              title to <b>fluentwith.com</b>, scoped to your account, so the saved word appears in your
+              practice library. This is the only call that involves our servers, and it only fires when you
+              click Save.
+            </li>
+          </ul>
+          <p>
+            <b>Authentication</b>: the extension authenticates to fluentwith.com via a personal access token
+            (a string starting with <code>flw_</code>) that you generate on{" "}
+            <Link href="/account/extension">/account/extension</Link>. The token is stored in{" "}
+            <code>chrome.storage.local</code> on your machine; it is not synced via Chrome Sync. The
+            extension never sees or reads your sign-in cookies. Tokens are revocable from the same page;
+            revoking immediately invalidates the extension&apos;s ability to save.
+          </p>
+          <p>
+            <b>Permissions the extension requests</b>: <code>storage</code> (for the token) and{" "}
+            <em>host permissions</em> for the three domains it talks to:{" "}
+            <code>api.dictionaryapi.dev</code>, <code>api.mymemory.translated.net</code>, and{" "}
+            <code>fluentwith.com</code>. The content script runs on all URLs so the chip can appear on any
+            page when you select text, but it never reads page content other than your active selection.
+          </p>
+          <p>
+            <b>What the extension does NOT do</b>: it does not read page content unless you select text; it
+            does not send anything to our servers automatically; it does not track which pages you visit; it
+            does not contain any analytics or telemetry; it does not load remote code. The bundle that ships
+            on the Chrome Web Store is the same bundle you can build locally from{" "}
+            <a href="https://github.com/" target="_blank" rel="noopener noreferrer">
+              the public repository
+            </a>
+            .
+          </p>
+        </Section>
+
         <Section title="Where the audio goes">
           <p>This is the part that matters most for a voice app. Two paths, depending on the mode:</p>
           <ul>

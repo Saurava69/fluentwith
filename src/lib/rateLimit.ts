@@ -56,9 +56,17 @@ const PRESETS = {
   // miss) and users tap a lot.
   vocab_user: { perWindow: 60, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
   vocab_ip: { perWindow: 200, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
+
+  // 30/min/user, 100/min/ip - the coach is intentionally pace-limited
+  // half of /api/chat. A coach turn carries ~600 tokens of system
+  // prompt every time; blowing through this preset would be the user
+  // hammering send mid-stream. Dedicated bucket so a noisy coach
+  // doesn't eat the user's /api/chat budget.
+  coach_user: { perWindow: 30, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
+  coach_ip: { perWindow: 100, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
 } as const;
 
-export type LimitKind = "chat" | "sessions" | "transcribe" | "export" | "vocab";
+export type LimitKind = "chat" | "sessions" | "transcribe" | "export" | "vocab" | "coach";
 
 export interface LimitResult {
   allowed: boolean;

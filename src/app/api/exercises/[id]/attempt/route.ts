@@ -17,6 +17,7 @@ import {
   recordAttempt,
 } from "@/lib/db/queries/exercises";
 import { markRuleFixed } from "@/lib/db/queries/mistakes";
+import { touchLastDataRefreshAt } from "@/lib/db/queries/coach";
 import { scoreAttempt } from "@/lib/personalization/scoreAttempt";
 import { inngest } from "@/lib/inngest/client";
 
@@ -70,6 +71,10 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     // Refresh profile snapshot so the chat agent picks up the new state.
     await inngest.send({ name: "profile/refresh", data: { userId } });
   }
+
+  // Tell the coach its signals may be stale (best-effort, no-op if
+  // the user hasn't opened the coach yet).
+  await touchLastDataRefreshAt(userId);
 
   return Response.json({
     isCorrect: score.isCorrect,

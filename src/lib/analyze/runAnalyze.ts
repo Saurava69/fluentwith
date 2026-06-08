@@ -30,73 +30,10 @@ const MIN_TURNS = 2;
 const MIN_SPEAKING_MS = 30_000;
 
 // ─── JSON extraction (brace-balancer) ──────────────────────────────────────
-function extractFirstJsonObject(s: string): string | null {
-  const start = s.indexOf("{");
-  if (start < 0) return null;
-  let depth = 0;
-  let inString = false;
-  let escape = false;
-  for (let i = start; i < s.length; i++) {
-    const c = s[i];
-    if (escape) {
-      escape = false;
-      continue;
-    }
-    if (c === "\\") {
-      escape = true;
-      continue;
-    }
-    if (c === '"') {
-      inString = !inString;
-      continue;
-    }
-    if (inString) continue;
-    if (c === "{") depth++;
-    else if (c === "}") {
-      depth--;
-      if (depth === 0) return s.slice(start, i + 1);
-    }
-  }
-  return null;
-}
-
-function safeParse(s: string): unknown | null {
-  try {
-    return JSON.parse(s);
-  } catch {
-    return null;
-  }
-}
-
-interface ParseAttempt {
-  object: unknown | null;
-  reason: "ok" | "no-object" | "truncated" | "parse-error";
-  preview: string;
-}
-
-function tryExtractJson(raw: string): ParseAttempt {
-  const preview = raw.slice(0, 800);
-  if (!raw.trim()) return { object: null, reason: "no-object", preview };
-
-  const direct = safeParse(raw.trim());
-  if (direct !== null) return { object: direct, reason: "ok", preview };
-
-  const fence = /^```(?:json)?\s*([\s\S]*?)\s*```$/m.exec(raw.trim());
-  if (fence) {
-    const fenced = safeParse(fence[1].trim());
-    if (fenced !== null) return { object: fenced, reason: "ok", preview };
-  }
-
-  const obj = extractFirstJsonObject(raw);
-  if (!obj) {
-    if (raw.includes("{")) return { object: null, reason: "truncated", preview };
-    return { object: null, reason: "no-object", preview };
-  }
-  const parsed = safeParse(obj);
-  if (parsed !== null) return { object: parsed, reason: "ok", preview };
-
-  return { object: null, reason: "parse-error", preview };
-}
+// Lifted to src/lib/utils/jsonExtract.ts so the coach action protocol
+// (src/lib/coach/actions.ts) can share the same logic. The shape and
+// behavior here are unchanged.
+import { tryExtractJson, type ParseAttempt } from "@/lib/utils/jsonExtract";
 
 // ─── Repair prompt ─────────────────────────────────────────────────────────
 function buildRepairPrompt(prevRaw: string, zodIssue?: string): string {

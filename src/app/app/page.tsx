@@ -4,18 +4,21 @@
 // Branches the first-time experience by session count:
 //   0 ended sessions  → <WelcomeFirstSession /> - focused, single CTA into
 //                       Casual mode at their onboarded difficulty + a small
-//                       "what to expect" panel. The user can dismiss to
-//                       see the regular dashboard.
-//   1–4 ended         → regular dashboard + a SuggestNextBanner above the
-//                       mode grid recommending a mode they haven't tried.
-//   5+ ended          → regular dashboard, untouched.
+//                       "what to expect" panel.
+//   1+ ended          → <HomeContent /> - new dashboard with Today card,
+//                       extension promo, recently-saved strip, mode grid,
+//                       and Word of the Day.
+//
+// The legacy <HomeHeader> is gone — the global AppShell sidebar +
+// bottom tabs now own brand, nav, account chip, and theme toggle.
 
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { getUserJourneyState } from "@/lib/db/queries/sessions";
-import { HomeHeader } from "@/components/home/HomeHeader";
+import { countDueForReview, listSavedItems } from "@/lib/db/queries/savedItems";
+import { listExtensionTokens } from "@/lib/db/queries/extensionTokens";
+import { userHasCoachActivity } from "@/lib/db/queries/coach";
 import { HomeContent } from "@/components/home/HomeContent";
-import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { WelcomeFirstSession } from "@/components/home/WelcomeFirstSession";
 import { pickWordsForDate } from "@/lib/wordOfTheDay/words";
 import { db } from "@/lib/db/client";
@@ -34,19 +37,25 @@ function todayUtcDateKey(): string {
 export default async function AppHomePage() {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
+  const userId = session.user.id;
 
-  // Pull both pieces of state we need for the welcome decision in parallel.
-  // - journey: did the user ever finish a session? which modes?
-  // - profile: their onboarded difficulty (so the welcome CTA deep-links
-  //   to /app/practice/casual?difficulty=<their level>)
-  const [journey, profile] = await Promise.all([
-    getUserJourneyState(session.user.id),
+  // Pull all the server data we need for the dashboard in parallel.
+  // Saved items + due count + extension tokens are new for the
+  // redesign; journey + profile were already loaded. hasCoachActivity
+  // drives whether the TodayCard's coach intro nudge fires (only if
+  // the user has never opened the coach).
+  const [journey, profile, recentSaves, dueCount, extTokens, hasCoachActivity] = await Promise.all([
+    getUserJourneyState(userId),
     db
       .select({ defaultDifficulty: users.defaultDifficulty, primaryGoal: users.primaryGoal })
       .from(users)
-      .where(eq(users.id, session.user.id))
+      .where(eq(users.id, userId))
       .limit(1)
       .then((rows) => rows[0] ?? null),
+    listSavedItems(userId, { limit: 6 }),
+    countDueForReview(userId),
+    listExtensionTokens(userId),
+    userHasCoachActivity(userId),
   ]);
 
   // Word of the day - deterministic by UTC date, picked server-side so
@@ -55,14 +64,15 @@ export default async function AppHomePage() {
   const wotdWords = pickWordsForDate(new Date(), 3);
 
   const isFirstTime = journey.endedSessionCount === 0;
+  const firstName = session.user.name?.split(" ")[0] ?? null;
+  const extensionConnected = extTokens.length > 0;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-8 px-4 pb-12 pt-6 sm:gap-12 sm:px-6 sm:pb-16 sm:pt-10">
-      <HomeHeader />
+    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-6 px-4 pb-12 pt-6 sm:gap-8 sm:px-6 sm:pb-16 sm:pt-8">
       {isFirstTime ? (
         <WelcomeFirstSession
           difficulty={profile?.defaultDifficulty ?? "intermediate"}
-          firstName={session.user.name?.split(" ")[0] ?? null}
+          firstName={firstName}
           primaryGoal={profile?.primaryGoal ?? null}
         />
       ) : (
@@ -71,9 +81,13 @@ export default async function AppHomePage() {
           totalSessions={journey.endedSessionCount}
           wotdWords={wotdWords}
           wotdDateKey={wotdDateKey}
+          firstName={firstName}
+          recentSaves={recentSaves}
+          dueCount={dueCount}
+          extensionConnected={extensionConnected}
+          hasCoachActivity={hasCoachActivity}
         />
       )}
-      <SiteFooter />
     </main>
   );
 }

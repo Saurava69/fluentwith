@@ -21,6 +21,7 @@
 import { inngest } from "../client";
 import { setAnalysisStatus } from "@/lib/db/queries/sessions";
 import { runAnalyzeFor } from "@/lib/analyze/runAnalyze";
+import { touchLastDataRefreshAt } from "@/lib/db/queries/coach";
 
 export const analyzeSession = inngest.createFunction(
   {
@@ -60,6 +61,15 @@ export const analyzeSession = inngest.createFunction(
       await step.sendEvent("fan-out-analyzed", {
         name: "session/analyzed",
         data: { sessionId, userId, mode },
+      });
+
+      // Tell the coach its signals may be stale. Best-effort; a
+      // failed touch just means the coach uses slightly-old data
+      // until the user does something else that touches it. No-op
+      // if the user has never opened the coach (the row doesn't
+      // exist yet).
+      await step.run("touch-coach", async () => {
+        await touchLastDataRefreshAt(userId);
       });
     }
 

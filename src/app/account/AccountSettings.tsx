@@ -8,7 +8,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Download, Trash2 } from "lucide-react";
+import { ArrowLeft, Download, Puzzle, Trash2 } from "lucide-react";
+import { PageTitle } from "@/components/nav/PageTitle";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
 
@@ -47,16 +48,27 @@ export function AccountSettings() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-5 px-4 py-4 sm:gap-6 sm:px-6 sm:py-6">
-      <header className="flex items-center justify-between">
-        <Link
-          href="/app"
-          className="inline-flex items-center gap-1.5 text-sm text-[var(--color-mute)] hover:text-[var(--color-ink)]"
-        >
-          <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Back</span>
-        </Link>
-        <h1 className="text-base font-semibold tracking-tight">Account</h1>
-        <span className="w-12" />
-      </header>
+      <PageTitle title="Account" />
+
+      <Card>
+        <CardBody className="flex flex-col gap-3 pt-5">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--color-mute)]">
+            Browser extension
+          </h2>
+          <p className="text-sm text-[var(--color-ink-2)]">
+            Select any word or sentence on a webpage and save it straight into your FluentWith
+            account. Generate a token here to connect the extension.
+          </p>
+          <div>
+            <Link
+              href="/account/extension"
+              className="inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-4 py-2 text-sm font-medium hover:bg-[var(--color-line)]"
+            >
+              <Puzzle className="h-4 w-4" /> Manage extension tokens
+            </Link>
+          </div>
+        </CardBody>
+      </Card>
 
       <Card>
         <CardBody className="flex flex-col gap-3 pt-5">
