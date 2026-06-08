@@ -65,7 +65,17 @@ export default async function AppHomePage() {
 
   const isFirstTime = journey.endedSessionCount === 0;
   const firstName = session.user.name?.split(" ")[0] ?? null;
-  const extensionConnected = extTokens.length > 0;
+  // Most-recent activity across all of the user's active extension tokens.
+  // last_used_at is bumped on every authenticated /api/ext/* request, so
+  // this is a real liveness signal — but we hand it to the UI raw rather
+  // than collapsing to a boolean. The card prefers showing "Last used 2h
+  // ago" or "Never used yet" over a pretty-but-misleading "Connected"
+  // pill. null = no token has ever been used (or no tokens exist).
+  const extensionLastUsedAt = extTokens.reduce<Date | null>((latest, t) => {
+    if (!t.lastUsedAt) return latest;
+    if (!latest || t.lastUsedAt > latest) return t.lastUsedAt;
+    return latest;
+  }, null);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-6 px-4 pb-12 pt-6 sm:gap-8 sm:px-6 sm:pb-16 sm:pt-8">
@@ -84,7 +94,7 @@ export default async function AppHomePage() {
           firstName={firstName}
           recentSaves={recentSaves}
           dueCount={dueCount}
-          extensionConnected={extensionConnected}
+          extensionLastUsedAt={extensionLastUsedAt}
           hasCoachActivity={hasCoachActivity}
         />
       )}

@@ -34,8 +34,10 @@ interface Props {
   recentSaves: SavedItemRow[];
   /** Items currently due for SRS review. */
   dueCount: number;
-  /** True if the user has at least one active extension token. */
-  extensionConnected: boolean;
+  /** Most-recent last_used_at across the user's active extension tokens,
+   *  or null if no token has ever been used. The card surfaces the raw
+   *  "last used X ago" rather than a binary connected/not-connected. */
+  extensionLastUsedAt: Date | null;
   /** True if the user has ever exchanged a message with the coach.
    *  When false, TodayCard surfaces a "meet your coach" nudge. */
   hasCoachActivity: boolean;
@@ -49,7 +51,7 @@ export function HomeContent({
   firstName,
   recentSaves,
   dueCount,
-  extensionConnected,
+  extensionLastUsedAt,
   hasCoachActivity,
 }: Props) {
   const suggestedMode = pickSuggestedMode(modesCompleted, totalSessions);
@@ -95,11 +97,14 @@ export function HomeContent({
         </span>
       </Link>
 
-      {/* 4. Extension promo / status. Hidden on mobile because mobile
+      {/* 4. Extension promo / status. Always shows the install pitch
+             (no "you're set" auto-hide) plus the actual last-used
+             timestamp, so the user sees real liveness instead of a
+             guessed "connected" pill. Hidden on mobile because mobile
              users can't install a Chrome extension; the card would be
              dead weight. Desktop users still see it. */}
       <div className="hidden lg:block">
-        <ExtensionCard connected={extensionConnected} />
+        <ExtensionCard lastUsedAt={extensionLastUsedAt} />
       </div>
 
       {/* 5. Word of the day — secondary content. */}

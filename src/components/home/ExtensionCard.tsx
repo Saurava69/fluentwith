@@ -1,27 +1,37 @@
 "use client";
 
 // Dismissible card on the home dashboard surfacing the browser
-// extension. Two states:
-//   - Not connected: "Save words from any webpage" CTA → /account/extension
-//   - Connected:     small "Extension connected" pill (auto-hides after
-//                    the user has seen it once via dismissal)
+// extension. Always renders the install pitch (the user can install on
+// a new device, on a second browser, or replace a lost token without
+// hunting for the link). Below the pitch we surface the actual signal
+// from extension_tokens.last_used_at:
 //
-// Dismissal state lives in localStorage so we don't pay a DB write for
-// a UI affordance.
+//   - "Last used 2h ago"   if any token has pinged /api/ext/* recently
+//   - "Last used 4d ago"   for older but real activity
+//   - "Never used yet"     if a token row exists but no request has
+//                          touched last_used_at, or no token row exists
+//
+// We deliberately do NOT show "Connected" — that was a lie when a
+// token was generated but never installed, or used on a different
+// browser. The raw timestamp is honest and lets the user decide.
+//
+// Dismissal still hides the card via localStorage; users can bring it
+// back by clearing storage, but the more common path is "install on a
+// new device" which goes through /account/extension directly.
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Puzzle, X, Check } from "lucide-react";
+import { Puzzle, X } from "lucide-react";
 
 const DISMISS_KEY = "english-practice:extension-card-dismissed";
 
 interface Props {
-  /** True if the user has at least one active extension token. Server
-   *  passes this down so we don't make an extra request. */
-  connected: boolean;
+  /** Most recent last_used_at across the user's active tokens, or null
+   *  if no token has ever been used (or no tokens exist). */
+  lastUsedAt: Date | null;
 }
 
-export function ExtensionCard({ connected }: Props) {
+export function ExtensionCard({ lastUsedAt }: Props) {
   const [dismissed, setDismissed] = useState(false);
   // Hydration-safe: localStorage isn't available during SSR. The first
   // render returns dismissed=false; the effect upgrades to the real
@@ -30,39 +40,19 @@ export function ExtensionCard({ connected }: Props) {
     setDismissed(window.localStorage.getItem(DISMISS_KEY) === "1");
   }, []);
 
+  // Relative time computed client-side and re-bound on mount so SSR
+  // doesn't bake a stale "5 minutes ago" into the HTML. Before mount
+  // we render an empty status line — same height, no layout shift.
+  const [statusLine, setStatusLine] = useState<string>("");
+  useEffect(() => {
+    setStatusLine(formatStatus(lastUsedAt));
+  }, [lastUsedAt]);
+
   function dismiss() {
     window.localStorage.setItem(DISMISS_KEY, "1");
     setDismissed(true);
   }
 
-  // Connected + already dismissed → no card. Connected + not dismissed
-  // → small "you're set" confirmation that the user can dismiss.
-  if (connected && dismissed) return null;
-
-  if (connected) {
-    return (
-      <section className="flex items-center gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] px-4 py-3">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--color-good,#2d8f5d)]/15 text-[var(--color-good,#2d8f5d)]">
-          <Check className="h-4 w-4" />
-        </div>
-        <p className="flex-1 text-sm text-[var(--color-ink-2)]">
-          Browser extension connected. Save words from any webpage.
-        </p>
-        <button
-          type="button"
-          onClick={dismiss}
-          aria-label="Dismiss"
-          className="rounded-full p-1.5 text-[var(--color-mute)] hover:bg-[var(--color-line)] hover:text-[var(--color-ink)]"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
-      </section>
-    );
-  }
-
-  // Not connected: full pitch. Don't auto-dismiss this state — losing
-  // the install nudge before the user notices it would defeat the
-  // purpose. Only manual dismissal applies.
   if (dismissed) return null;
 
   return (
@@ -74,6 +64,11 @@ export function ExtensionCard({ connected }: Props) {
         <p className="text-sm font-semibold tracking-tight">Save words from any webpage</p>
         <p className="text-sm text-[var(--color-ink-2)]">
           Install the FluentWith browser extension. Select any word, save it, review it later.
+        </p>
+        {/* Reserve a line so the card height doesn't jitter when the
+            client effect upgrades the placeholder to real text. */}
+        <p className="mt-1 text-xs text-[var(--color-mute)]" aria-live="polite">
+          {statusLine || " "}
         </p>
       </div>
       <div className="flex items-center gap-2">
@@ -94,4 +89,28 @@ export function ExtensionCard({ connected }: Props) {
       </div>
     </section>
   );
+}
+
+/** "Last used 2h ago" / "Never used yet" / "Last used Apr 14" for stale
+ *  activity. Returned in past tense; the card already labels it as a
+ *  status line. */
+function formatStatus(lastUsedAt: Date | null): string {
+  if (!lastUsedAt) return "Never used yet — install on this device to start saving.";
+  const diffMs = Date.now() - lastUsedAt.getTime();
+  if (diffMs < 0) return "Last used just now"; // clock skew safety
+  const sec = Math.floor(diffMs / 1000);
+  if (sec < 60) return "Last used just now";
+  const min = Math.floor(sec / 60);
+  if (min < 60) return `Last used ${min}m ago`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `Last used ${hr}h ago`;
+  const day = Math.floor(hr / 24);
+  if (day < 30) return `Last used ${day}d ago`;
+  // > 30 days: prefer an absolute date over "2mo ago" — at that age the
+  // user is probably wondering when, not how long.
+  return `Last used ${lastUsedAt.toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: lastUsedAt.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+  })}`;
 }
