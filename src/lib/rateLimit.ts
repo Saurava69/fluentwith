@@ -57,6 +57,16 @@ const PRESETS = {
   vocab_user: { perWindow: 60, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
   vocab_ip: { perWindow: 200, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
 
+  // 20/min/user, 60/min/ip - extension routes (/api/ext/*). Tighter than
+  // in-app vocab because a leaked extension token is a write-mostly
+  // attack vector with no UI brake. Real users tap ~one word at a time
+  // when reading; even a fast learner saving every word in a paragraph
+  // stays well under 20/min. Attackers grinding the lookup endpoint to
+  // burn LLM budget, or the saved-items endpoint to pollute the user's
+  // library, get capped 3x harder.
+  vocab_ext_user: { perWindow: 20, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
+  vocab_ext_ip: { perWindow: 60, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
+
   // 30/min/user, 100/min/ip - the coach is intentionally pace-limited
   // half of /api/chat. A coach turn carries ~600 tokens of system
   // prompt every time; blowing through this preset would be the user
@@ -66,7 +76,7 @@ const PRESETS = {
   coach_ip: { perWindow: 100, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
 } as const;
 
-export type LimitKind = "chat" | "sessions" | "transcribe" | "export" | "vocab" | "coach";
+export type LimitKind = "chat" | "sessions" | "transcribe" | "export" | "vocab" | "vocab_ext" | "coach";
 
 export interface LimitResult {
   allowed: boolean;

@@ -6,7 +6,7 @@
 // word from the same clip returns the existing row rather than creating
 // a duplicate.
 
-import { and, asc, desc, eq, ilike, lte, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, lte, or, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { savedItems } from "@/lib/db/schema";
 import type { DefinitionSnapshot, SavedItemRow } from "@/lib/db/schema/video";
@@ -147,6 +147,27 @@ export async function countSavedByKind(userId: string): Promise<{ word: number; 
     else if (r.kind === "sentence") sentence = r.n;
   }
   return { word, sentence, total: word + sentence };
+}
+
+/**
+ * Count saves a user has made since a given epoch ms. Used to enforce a
+ * rolling-window write cap on the extension save endpoint - rate limiting
+ * alone bounds requests-per-minute, but a leaked extension token grinding
+ * at the per-minute ceiling could still create ~70k rows per week. This
+ * gives the route handler a cheap "have they exceeded their weekly
+ * allowance?" check before calling addSavedItem.
+ */
+export async function countRecentSaves(userId: string, sinceMs: number): Promise<number> {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(savedItems)
+    .where(
+      and(
+        eq(savedItems.userId, userId),
+        gte(savedItems.createdAt, new Date(sinceMs)),
+      ),
+    );
+  return row?.n ?? 0;
 }
 
 /**

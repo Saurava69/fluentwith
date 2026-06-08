@@ -22,9 +22,12 @@
 // trivially queryable: `WHERE video_external_id = 'ext'`.
 
 import { createHash } from "node:crypto";
+import { and, eq } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { addSavedItem } from "@/lib/db/queries/savedItems";
+import { db } from "@/lib/db/client";
+import { savedItems } from "@/lib/db/schema";
+import { addSavedItem, countRecentSaves } from "@/lib/db/queries/savedItems";
 import { rateLimit, getRequestIp } from "@/lib/rateLimit";
 import { requireExtensionAuth } from "@/lib/requireExtensionAuth";
 import { preflight, withCors } from "@/lib/cors";
@@ -57,8 +60,25 @@ const PostBody = z.object({
   headword: z.string().trim().min(1).max(80),
   surface: z.string().trim().min(1).max(120),
   /** Best-effort page URL where the selection happened. We hash it for
-   *  the clipId and store the raw value in `note` for display. */
-  sourceUrl: z.string().trim().min(1).max(2000),
+   *  the clipId and store the raw value in `note` for display. Must be
+   *  http(s) so a future renderer can drop it into <a href={...}> without
+   *  worrying about javascript:/data: URL injection from a leaked token. */
+  sourceUrl: z
+    .string()
+    .trim()
+    .min(1)
+    .max(2000)
+    .refine(
+      (s) => {
+        try {
+          const u = new URL(s);
+          return u.protocol === "http:" || u.protocol === "https:";
+        } catch {
+          return false;
+        }
+      },
+      { message: "sourceUrl must be an absolute http(s) URL" },
+    ),
   sourcePageTitle: z.string().trim().max(300).default(""),
   /** For words: the surrounding sentence (extracted by the content script).
    *  For sentences: the same as surface. */
@@ -71,6 +91,15 @@ const PostBody = z.object({
 
 const EXT_VIDEO_SENTINEL = "ext";
 
+// Rolling-window cap on NEW saves per user. Rate-limit alone (20/min)
+// still allows ~200k rows/week from a leaked token; this caps the
+// damage at 500 rows over any rolling 7-day window. A real learner
+// saving 50 words a day for two weeks doesn't come close. Re-saving an
+// already-saved item is allowed past the cap (it's idempotent and
+// touches an existing row, not a new one).
+const SAVES_PER_WEEK_CAP = 500;
+const SAVES_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
 function clipIdFromUrl(url: string): string {
   const h = createHash("sha1").update(url).digest("hex").slice(0, 16);
   return `ext:${h}`;
@@ -80,7 +109,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   const auth = await requireExtensionAuth(req);
   if (!auth.ok) return withCors(auth.response, req);
 
-  const limit = await rateLimit("vocab", { userId: auth.userId, ip: getRequestIp(req) });
+  const limit = await rateLimit("vocab_ext", { userId: auth.userId, ip: getRequestIp(req) });
   if (!limit.allowed) {
     return withCors(
       Response.json(
@@ -106,12 +135,47 @@ export async function POST(req: NextRequest): Promise<Response> {
   }
   const input = parsed.data;
 
+  // Rolling weekly cap. We allow re-saves (already-existing tuple) past
+  // the cap so a legitimate user re-tapping a word they saved 6 months
+  // ago doesn't get a confusing 429. Only NEW (kind, headword, clipId)
+  // tuples count against the cap.
+  const clipId = clipIdFromUrl(input.sourceUrl);
+  const recentCount = await countRecentSaves(auth.userId, Date.now() - SAVES_WINDOW_MS);
+  if (recentCount >= SAVES_PER_WEEK_CAP) {
+    const [existing] = await db
+      .select({ id: savedItems.id })
+      .from(savedItems)
+      .where(
+        and(
+          eq(savedItems.userId, auth.userId),
+          eq(savedItems.kind, input.kind),
+          eq(savedItems.headword, input.headword),
+          eq(savedItems.clipId, clipId),
+        ),
+      )
+      .limit(1);
+    if (!existing) {
+      return withCors(
+        Response.json(
+          {
+            error: "weekly-save-limit",
+            message: `You've saved ${recentCount} items in the last 7 days. The limit is ${SAVES_PER_WEEK_CAP}.`,
+            retryAfterMs: SAVES_WINDOW_MS,
+          },
+          { status: 429 },
+        ),
+        req,
+      );
+    }
+    // Falls through: re-save of an existing tuple, idempotent.
+  }
+
   try {
     const row = await addSavedItem(auth.userId, {
       kind: input.kind,
       headword: input.headword,
       surface: input.surface,
-      clipId: clipIdFromUrl(input.sourceUrl),
+      clipId,
       videoExternalId: EXT_VIDEO_SENTINEL,
       cueIndex: 0,
       cueText: input.contextSentence.slice(0, 1000),

@@ -46,7 +46,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   const auth = await requireExtensionAuth(req);
   if (!auth.ok) return withCors(auth.response, req);
 
-  const limit = await rateLimit("vocab", { userId: auth.userId, ip: getRequestIp(req) });
+  const limit = await rateLimit("vocab_ext", { userId: auth.userId, ip: getRequestIp(req) });
   if (!limit.allowed) {
     return withCors(
       Response.json(
