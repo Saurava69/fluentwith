@@ -23,12 +23,13 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import { db } from "@/lib/db/client";
 import { readingAttempts } from "@/lib/db/schema";
 import { endSession, getSession, setAnalysisStatus } from "@/lib/db/queries/sessions";
 import { TelemetrySchema } from "@/lib/schemas/analysis";
 import { getPassage } from "@/lib/reading/passages";
+import { rateLimit, getRequestIp } from "@/lib/rateLimit";
 import { inngest } from "@/lib/inngest/client";
 
 export const runtime = "nodejs";
@@ -45,12 +46,20 @@ const Body = z.object({
 const MIN_SPOKEN_WORDS = 10;
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  const userId = session.user.id;
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
   const { id: sessionId } = await ctx.params;
+
+  // `sessions` bucket — analyzeReading dispatches an Inngest job that
+  // calls Haiku + downstream extraction. Same backstop as /end.
+  const rl = await rateLimit("sessions", { userId, ip: getRequestIp(req) });
+  if (!rl.allowed) {
+    return Response.json(
+      { error: "rate-limited", retryAfterMs: rl.retryAfterMs },
+      { status: 429, headers: { "Retry-After": String(Math.ceil((rl.retryAfterMs ?? 60_000) / 1000)) } },
+    );
+  }
 
   let body: unknown;
   try {

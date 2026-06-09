@@ -105,6 +105,17 @@ describe("storage.ts", () => {
       expect(cached).toEqual({ email: "u@example.com", name: "Una", checkedAt: 12345 });
     });
 
+    it("round-trips mymemoryDe when present", async () => {
+      await setWhoamiCache({
+        email: "u****@example.com",
+        name: "Una",
+        mymemoryDe: "abc123def456@fluentwith.com",
+        checkedAt: 12345,
+      });
+      const cached = await getWhoamiCache();
+      expect(cached?.mymemoryDe).toBe("abc123def456@fluentwith.com");
+    });
+
     it("returns null when never set", async () => {
       expect(await getWhoamiCache()).toBe(null);
     });

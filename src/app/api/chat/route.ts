@@ -20,7 +20,7 @@ import { ChatRequestSchema } from "@/lib/schemas/chat";
 import { buildModeSystemPrompt } from "@/lib/prompts/modes";
 import { streamAIToReadableStream } from "@/lib/aicore/stream";
 import { pickChatModel } from "@/lib/aicore/modelSelect";
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import { getSession } from "@/lib/db/queries/sessions";
 import { appendMessage, getRecentTurns } from "@/lib/db/queries/messages";
 import { getOrBuildMemoryNote, SLIDING_WINDOW } from "@/lib/personalization/memoryNote";
@@ -31,11 +31,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  const userId = session.user.id;
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
 
   // Rate limit before doing any work.
   const rl = await rateLimit("chat", { userId, ip: getRequestIp(req) });

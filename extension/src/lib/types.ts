@@ -64,8 +64,14 @@ export const DEFAULT_SETTINGS: ExtSettings = {
 };
 
 export interface WhoamiCache {
+  /** Redacted form (e.g. "s****@sap.com"). Safe to display in UI. */
   email: string;
   name: string | null;
+  /** Stable, opaque identifier for MyMemory's `de=` param (lifts the
+   *  free-tier word cap from 5K → 50K/day). NOT the user's real email
+   *  — sha256(userId)-derived, served from /api/ext/whoami. Optional
+   *  so older caches (pre-this-field) keep deserializing. */
+  mymemoryDe?: string;
   /** Unix ms when /api/ext/whoami last returned ok. Used to grey the
    *  status indicator if it's been a while since we verified. */
   checkedAt: number;

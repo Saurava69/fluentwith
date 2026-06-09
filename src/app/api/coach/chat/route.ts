@@ -28,7 +28,7 @@
 
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
@@ -76,11 +76,9 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export async function POST(req: NextRequest): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  const userId = session.user.id;
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
 
   // Dedicated rate-limit bucket — coach has its own preset (30/min/user).
   const rl = await rateLimit("coach", { userId, ip: getRequestIp(req) });

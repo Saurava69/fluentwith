@@ -14,7 +14,7 @@
 
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import { createSession } from "@/lib/db/queries/sessions";
 import { addVideoAttemptStub, findCachedCaptions } from "@/lib/db/queries/videoAttempts";
 import { DifficultySchema, ModeSchema } from "@/lib/schemas/analysis";
@@ -46,12 +46,11 @@ const Body = z.object({
 );
 
 export async function POST(req: NextRequest): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
 
-  const rl = await rateLimit("sessions", { userId: session.user.id, ip: getRequestIp(req) });
+  const rl = await rateLimit("sessions", { userId, ip: getRequestIp(req) });
   if (!rl.allowed) {
     return Response.json(
       { error: "rate-limited", retryAfterMs: rl.retryAfterMs },
@@ -71,7 +70,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   }
 
   const { id } = await createSession(
-    session.user.id,
+    userId,
     parsed.data.mode,
     parsed.data.difficulty,
     parsed.data.focusWords,

@@ -9,7 +9,7 @@
 // free-form correlation token used for log lines.
 
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import { getRequestIp, rateLimit } from "@/lib/rateLimit";
 import { GroqTranscribeError, transcribeAudioBlob } from "@/lib/stt/groq";
 
@@ -21,11 +21,9 @@ export const dynamic = "force-dynamic";
 const MAX_BYTES = 24 * 1024 * 1024;
 
 export async function POST(req: NextRequest): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  const userId = session.user.id;
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
 
   const rl = await rateLimit("transcribe", { userId, ip: getRequestIp(req) });
   if (!rl.allowed) {

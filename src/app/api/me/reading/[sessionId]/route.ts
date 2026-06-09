@@ -3,7 +3,7 @@
 
 import { NextRequest } from "next/server";
 import { and, eq } from "drizzle-orm";
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import { db } from "@/lib/db/client";
 import { practiceSessions, readingAttempts } from "@/lib/db/schema";
 
@@ -11,8 +11,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(_req: NextRequest, ctx: { params: Promise<{ sessionId: string }> }): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) return Response.json({ error: "unauthorized" }, { status: 401 });
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
   const { sessionId } = await ctx.params;
 
   const [row] = await db
@@ -22,7 +23,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ sessionId:
     })
     .from(readingAttempts)
     .innerJoin(practiceSessions, eq(practiceSessions.id, readingAttempts.sessionId))
-    .where(and(eq(readingAttempts.sessionId, sessionId), eq(practiceSessions.userId, session.user.id)))
+    .where(and(eq(readingAttempts.sessionId, sessionId), eq(practiceSessions.userId, userId)))
     .limit(1);
 
   if (!row) {

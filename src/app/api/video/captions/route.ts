@@ -19,7 +19,7 @@
 
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import {
   fetchCaptions,
   CaptionsUnavailableError,
@@ -34,11 +34,9 @@ export const dynamic = "force-dynamic";
 const YoutubeIdSchema = z.string().regex(/^[A-Za-z0-9_-]{11}$/);
 
 export async function GET(req: NextRequest): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  const userId = session.user.id;
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
 
   // Use the `vocab` rate-limit bucket - the share with /api/vocab/lookup
   // is intentional. A user practicing on one video calls captions once

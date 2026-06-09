@@ -15,20 +15,30 @@
 // when analysisStatus flips to "ready" / "failed".
 
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import { getSession, setAnalysisStatus } from "@/lib/db/queries/sessions";
+import { rateLimit, getRequestIp } from "@/lib/rateLimit";
 import { inngest } from "@/lib/inngest/client";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function POST(_req: NextRequest, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  const userId = session.user.id;
+export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
   const { id: sessionId } = await ctx.params;
+
+  // `export` bucket (5/hour/user) — analyze is the manual-retry button,
+  // each press dispatches a long Sonnet job. If it's failing 5x/hour the
+  // system has a real problem; more retries won't help. Strict by design.
+  const rl = await rateLimit("export", { userId, ip: getRequestIp(req) });
+  if (!rl.allowed) {
+    return Response.json(
+      { error: "rate-limited", retryAfterMs: rl.retryAfterMs },
+      { status: 429, headers: { "Retry-After": String(Math.ceil((rl.retryAfterMs ?? 60_000) / 1000)) } },
+    );
+  }
 
   const sessionRow = await getSession(userId, sessionId);
   if (!sessionRow) {

@@ -74,7 +74,12 @@ async function handle(msg: ExtMessage): Promise<ExtResponse> {
       }
       try {
         const r = await whoami(settings.token);
-        await setWhoamiCache({ email: r.email, name: r.name, checkedAt: Date.now() });
+        await setWhoamiCache({
+          email: r.email,
+          name: r.name,
+          mymemoryDe: r.mymemoryDe,
+          checkedAt: Date.now(),
+        });
         return { ok: true, email: r.email, name: r.name };
       } catch (err) {
         if (err instanceof FluentwithApiError && (err.status === 401 || err.status === 410)) {

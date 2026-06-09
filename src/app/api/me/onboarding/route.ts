@@ -5,7 +5,7 @@
 
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import { setOnboarding } from "@/lib/db/queries/onboarding";
 
 export const runtime = "nodejs";
@@ -18,8 +18,9 @@ const Body = z.object({
 });
 
 export async function POST(req: NextRequest): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) return Response.json({ error: "unauthorized" }, { status: 401 });
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
   let body: unknown;
   try {
     body = await req.json();
@@ -30,6 +31,6 @@ export async function POST(req: NextRequest): Promise<Response> {
   if (!parsed.success) {
     return Response.json({ error: "Invalid request", issues: parsed.error.flatten() }, { status: 400 });
   }
-  await setOnboarding(session.user.id, parsed.data);
+  await setOnboarding(userId, parsed.data);
   return Response.json({ ok: true });
 }

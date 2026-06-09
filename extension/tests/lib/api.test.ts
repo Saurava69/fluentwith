@@ -156,7 +156,12 @@ describe("api.ts", () => {
   describe("whoami", () => {
     it("GETs /api/ext/whoami with the Bearer token", async () => {
       const fetchMock = vi.fn(async () =>
-        jsonResponse({ ok: true, email: "u@example.com", name: "Una" }),
+        jsonResponse({
+          ok: true,
+          email: "u****@example.com",
+          name: "Una",
+          mymemoryDe: "abc123def456@fluentwith.com",
+        }),
       );
       vi.stubGlobal("fetch", fetchMock);
 
@@ -169,7 +174,22 @@ describe("api.ts", () => {
       // Should NOT send Content-Type on a GET (we only set it on POSTs).
       expect(headers["Content-Type"]).toBeUndefined();
 
-      expect(r).toEqual({ email: "u@example.com", name: "Una" });
+      expect(r).toEqual({
+        email: "u****@example.com",
+        name: "Una",
+        mymemoryDe: "abc123def456@fluentwith.com",
+      });
+    });
+
+    it("returns undefined mymemoryDe for older servers that don't include it", async () => {
+      // Older fluentwith.com deployments won't return mymemoryDe. The
+      // client must accept the response and surface undefined; the
+      // translateApi layer falls back to the no-de IP-tier cap.
+      vi.stubGlobal("fetch", vi.fn(async () =>
+        jsonResponse({ ok: true, email: "u@example.com", name: "Una" }),
+      ));
+      const r = await whoami("flw_TOKEN");
+      expect(r.mymemoryDe).toBeUndefined();
     });
 
     it("preserves null name from the server", async () => {

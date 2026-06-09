@@ -13,7 +13,7 @@
 
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import { rateLimit, getRequestIp } from "@/lib/rateLimit";
 import {
   getCoachMessageForUser,
@@ -31,11 +31,9 @@ const Body = z.object({
 });
 
 export async function POST(req: NextRequest): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  const userId = session.user.id;
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
 
   // Same rate limit as chat — confirming an action is the same
   // surface as sending a message from the user's perspective.

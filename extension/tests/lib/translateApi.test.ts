@@ -11,7 +11,7 @@
 //
 // Plus the rate-limit handling layer:
 //   - Repeat translates of the same (lang, text) hit the in-memory cache.
-//   - When a whoami email is cached, we pass `de=<email>` to lift
+//   - When a whoami mymemoryDe is cached, we pass `de=<id>` to lift
 //     the daily quota from 5K to 50K words.
 //   - Burst-rate failures (HTTP 5xx, responseStatus 429) trigger one
 //     silent retry; daily-cap failures (responseStatus 403) do not.
@@ -164,15 +164,40 @@ describe("translateApi.translate", () => {
       expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
-    it("appends `de=<email>` when whoami is cached (lifts cap to 50K/day)", async () => {
-      await setWhoamiCache({ email: "u@example.com", name: null, checkedAt: 1 });
+    it("appends `de=<mymemoryDe>` when whoami is cached (lifts cap to 50K/day)", async () => {
+      await setWhoamiCache({
+        email: "u****@example.com",
+        name: null,
+        mymemoryDe: "abc123def456@fluentwith.com",
+        checkedAt: 1,
+      });
       const fetchMock = vi.fn(async () =>
         ok({ responseData: { translatedText: "hola" }, responseStatus: 200 }),
       );
       vi.stubGlobal("fetch", fetchMock);
       await translate("hello", "es");
       const url = nthFetchUrl(fetchMock, 0);
-      expect(new URL(url).searchParams.get("de")).toBe("u@example.com");
+      expect(new URL(url).searchParams.get("de")).toBe("abc123def456@fluentwith.com");
+    });
+
+    it("does NOT fall back to the redacted email when mymemoryDe is missing (legacy cache shape)", async () => {
+      // A pre-redaction cache only has `email`, no `mymemoryDe`. We must
+      // NOT pass the email as `de=` because (a) post-redaction the email
+      // is the redacted form, and (b) even pre-redaction it would
+      // collapse many users into one MyMemory bucket. Skip the de=
+      // boost until the user re-verifies and gets a fresh cache.
+      await setWhoamiCache({
+        email: "u@example.com",
+        name: null,
+        checkedAt: 1,
+      });
+      const fetchMock = vi.fn(async () =>
+        ok({ responseData: { translatedText: "hola" }, responseStatus: 200 }),
+      );
+      vi.stubGlobal("fetch", fetchMock);
+      await translate("hello", "es");
+      const url = nthFetchUrl(fetchMock, 0);
+      expect(new URL(url).searchParams.get("de")).toBe(null);
     });
 
     it("does NOT append `de=` when there's no cached whoami", async () => {

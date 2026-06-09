@@ -48,7 +48,12 @@ export function Options() {
     setVerifyState({ kind: "verifying" });
     try {
       const r = await whoami(s.token);
-      await setWhoamiCache({ email: r.email, name: r.name, checkedAt: Date.now() });
+      await setWhoamiCache({
+        email: r.email,
+        name: r.name,
+        mymemoryDe: r.mymemoryDe,
+        checkedAt: Date.now(),
+      });
       setVerifyState({ kind: "ok", email: r.email });
     } catch (err) {
       const msg = err instanceof FluentwithApiError

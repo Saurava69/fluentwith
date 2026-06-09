@@ -10,7 +10,7 @@
 // mistakes - closing the loop.
 
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import {
   getExercise,
   markCompleted,
@@ -19,18 +19,28 @@ import {
 import { markRuleFixed } from "@/lib/db/queries/mistakes";
 import { touchLastDataRefreshAt } from "@/lib/db/queries/coach";
 import { scoreAttempt } from "@/lib/personalization/scoreAttempt";
+import { rateLimit, getRequestIp } from "@/lib/rateLimit";
 import { inngest } from "@/lib/inngest/client";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  const userId = session.user.id;
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
   const { id: exerciseId } = await ctx.params;
+
+  // `sessions` bucket — each attempt scores via Haiku/Sonnet and may
+  // dispatch profile-refresh Inngest jobs. Roughly the same scale as a
+  // practice session (real users do 1-5/day).
+  const rl = await rateLimit("sessions", { userId, ip: getRequestIp(req) });
+  if (!rl.allowed) {
+    return Response.json(
+      { error: "rate-limited", retryAfterMs: rl.retryAfterMs },
+      { status: 429, headers: { "Retry-After": String(Math.ceil((rl.retryAfterMs ?? 60_000) / 1000)) } },
+    );
+  }
 
   let body: unknown;
   try {

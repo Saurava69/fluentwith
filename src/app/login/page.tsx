@@ -6,10 +6,27 @@ interface LoginPageProps {
   searchParams: Promise<{ from?: string }>;
 }
 
+/**
+ * Constrain the post-login redirect target to same-origin paths only.
+ * Without this, `?from=https://evil.com` would let an attacker craft a
+ * link that starts on fluentwith.com/login and ends on a phishing page
+ * after Google OAuth completes (or instantly, if the user is already
+ * signed in and the early `redirect(from)` fires). Same-origin paths
+ * must start with "/" and not "//" (which would be a protocol-relative
+ * URL like "//evil.com/x" that browsers treat as cross-origin).
+ */
+function safeRedirect(raw: string | undefined): string {
+  if (!raw) return "/app";
+  if (!raw.startsWith("/")) return "/app";
+  if (raw.startsWith("//")) return "/app";
+  return raw;
+}
+
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const { from } = await searchParams;
+  const target = safeRedirect(from);
   const session = await auth();
-  if (session?.user) redirect(from || "/app");
+  if (session?.user) redirect(target);
 
   return (
     <main
@@ -36,7 +53,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         className="w-full"
         action={async () => {
           "use server";
-          await signIn("google", { redirectTo: from || "/app" });
+          await signIn("google", { redirectTo: target });
         }}
       >
         <button

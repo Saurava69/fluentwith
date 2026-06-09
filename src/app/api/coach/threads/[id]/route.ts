@@ -4,7 +4,7 @@
 
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import {
   getCoachThread,
   renameCoachThread,
@@ -22,14 +22,13 @@ export async function PATCH(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> },
 ): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
   const { id } = await ctx.params;
   // Ownership check — return 404 (not 403) so we don't leak whether
   // the id exists at all.
-  const existing = await getCoachThread(session.user.id, id);
+  const existing = await getCoachThread(userId, id);
   if (!existing) {
     return Response.json({ error: "thread-not-found" }, { status: 404 });
   }
@@ -41,7 +40,7 @@ export async function PATCH(
   if (!parsed.success) {
     return Response.json({ error: "Invalid request", issues: parsed.error.flatten() }, { status: 400 });
   }
-  await renameCoachThread(session.user.id, id, parsed.data.title);
+  await renameCoachThread(userId, id, parsed.data.title);
   return Response.json({ ok: true });
 }
 
@@ -49,15 +48,14 @@ export async function DELETE(
   _req: NextRequest,
   ctx: { params: Promise<{ id: string }> },
 ): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
   const { id } = await ctx.params;
-  const existing = await getCoachThread(session.user.id, id);
+  const existing = await getCoachThread(userId, id);
   if (!existing) {
     return Response.json({ error: "thread-not-found" }, { status: 404 });
   }
-  await softDeleteCoachThread(session.user.id, id);
+  await softDeleteCoachThread(userId, id);
   return Response.json({ ok: true });
 }

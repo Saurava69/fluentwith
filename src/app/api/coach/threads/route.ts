@@ -7,7 +7,7 @@
 // chatting 30 times, so they share the budget intentionally.
 
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import { rateLimit, getRequestIp } from "@/lib/rateLimit";
 import {
   createCoachThread,
@@ -18,20 +18,19 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
   // Light rate limit shared with chat — listing threads is cheap but
   // a runaway client could still spam it.
-  const rl = await rateLimit("coach", { userId: session.user.id, ip: getRequestIp(req) });
+  const rl = await rateLimit("coach", { userId: userId, ip: getRequestIp(req) });
   if (!rl.allowed) {
     return Response.json(
       { error: "rate-limited", retryAfterMs: rl.retryAfterMs },
       { status: 429 },
     );
   }
-  const threads = await listCoachThreads(session.user.id);
+  const threads = await listCoachThreads(userId);
   // Serialize Date → ISO so the response survives JSON.
   return Response.json({
     threads: threads.map((t) => ({
@@ -45,18 +44,17 @@ export async function GET(req: NextRequest): Promise<Response> {
 }
 
 export async function POST(req: NextRequest): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  const rl = await rateLimit("coach", { userId: session.user.id, ip: getRequestIp(req) });
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
+  const rl = await rateLimit("coach", { userId: userId, ip: getRequestIp(req) });
   if (!rl.allowed) {
     return Response.json(
       { error: "rate-limited", retryAfterMs: rl.retryAfterMs },
       { status: 429 },
     );
   }
-  const row = await createCoachThread(session.user.id);
+  const row = await createCoachThread(userId);
   return Response.json({
     thread: {
       id: row.id,

@@ -7,7 +7,7 @@
 // return ok: true. The client UI is optimistic anyway.
 
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import { removeSavedItem } from "@/lib/db/queries/savedItems";
 import { rateLimit, getRequestIp } from "@/lib/rateLimit";
 
@@ -18,11 +18,9 @@ export async function DELETE(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> },
 ): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  const userId = session.user.id;
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
 
   const limit = await rateLimit("vocab", { userId, ip: getRequestIp(req) });
   if (!limit.allowed) {

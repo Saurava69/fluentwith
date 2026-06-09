@@ -20,9 +20,10 @@
 
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import { endSession, getSession, setAnalysisStatus } from "@/lib/db/queries/sessions";
 import { setVideoCaptionsSnapshot } from "@/lib/db/queries/videoAttempts";
+import { rateLimit, getRequestIp } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,12 +59,21 @@ const Body = z.object({
 });
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  const userId = session.user.id;
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
   const { id: sessionId } = await ctx.params;
+
+  // `sessions` bucket — the body can carry a 2000-cue snapshot (sizable
+  // JSON payload + DB write). No Inngest dispatch in this route, but the
+  // session-end count still belongs to the user's daily budget.
+  const rl = await rateLimit("sessions", { userId, ip: getRequestIp(req) });
+  if (!rl.allowed) {
+    return Response.json(
+      { error: "rate-limited", retryAfterMs: rl.retryAfterMs },
+      { status: 429, headers: { "Retry-After": String(Math.ceil((rl.retryAfterMs ?? 60_000) / 1000)) } },
+    );
+  }
 
   let raw: unknown;
   try {

@@ -16,7 +16,7 @@
 
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import {
   addSavedItem,
   listSavedItems,
@@ -71,11 +71,9 @@ const PostBody = z.object({
 );
 
 export async function POST(req: NextRequest): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  const userId = session.user.id;
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
 
   const limit = await rateLimit("vocab", { userId, ip: getRequestIp(req) });
   if (!limit.allowed) {
@@ -115,11 +113,9 @@ export async function POST(req: NextRequest): Promise<Response> {
 const KIND_VALUES = new Set<SavedItemKind>(["word", "sentence"]);
 
 export async function GET(req: NextRequest): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  const userId = session.user.id;
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
 
   const sp = req.nextUrl.searchParams;
   const kindParam = sp.get("kind");

@@ -13,7 +13,7 @@
 // All queries scoped by authenticated userId. Cache-Control inherits
 // the /api/me/* private/no-store rule from next.config.
 
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import { db } from "@/lib/db/client";
 import { analysisReports, exerciseAttempts, mistakes, practiceSessions, readingAttempts } from "@/lib/db/schema";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
@@ -24,9 +24,9 @@ export const dynamic = "force-dynamic";
 const DAY_MS = 24 * 3600_000;
 
 export async function GET(): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) return Response.json({ error: "unauthorized" }, { status: 401 });
-  const userId = session.user.id;
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
 
   const now = new Date();
   const since60 = new Date(now.getTime() - 60 * DAY_MS);

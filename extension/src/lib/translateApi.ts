@@ -4,9 +4,17 @@
 // Anonymous free tier — these are the limits we actually have to live
 // with:
 //   • 5,000 words/day per IP (counted in WORDS, not requests).
-//   • Adding `de=<email>` raises the cap to 50,000 words/day. Same
-//     anonymous tier — no API key, no plan change. We pass it when
-//     we have it (cached whoami after the user pastes their token).
+//   • Adding `de=<identifier>` raises the cap to 50,000 words/day per
+//     identifier. We pass a stable, opaque per-user identifier from
+//     /api/ext/whoami's `mymemoryDe` field — NOT the user's actual
+//     email. Why: the whoami response now redacts the real email
+//     ("s****@sap.com") to limit phishing damage from a leaked token.
+//     Passing the redacted form would collapse every "s****@sap.com"
+//     user into one shared MyMemory bucket — way worse than not setting
+//     `de=` at all. Passing a random identifier per request would
+//     defeat the boost entirely (each call looks like a fresh quota).
+//     The userId-keyed hash served by the server is stable per user,
+//     opaque to attackers, and email-shaped so MyMemory accepts it.
 //   • A burst rate limit (~10 RPS undocumented but observable) that
 //     returns HTTP 5xx or `responseStatus: 429` for a few seconds
 //     until it clears.
@@ -20,9 +28,8 @@
 //      win — a user re-translating the same sentence stops burning
 //      quota the second time. Cuts repeat-translate cost by ~60-80%.
 //
-//   2. **`de=` email param** when the popup has a cached whoami. Lifts
-//      the per-day cap from 5K to 50K words. We never include the
-//      email in error messages; it's request-only.
+//   2. **`de=` opaque identifier** when the popup has a cached whoami.
+//      Lifts the per-day cap from 5K to 50K words. Stable per user.
 //
 //   3. **One silent retry** on burst-rate failures (HTTP 5xx OR
 //      responseStatus 429/5xx). 500ms backoff. Most transient burst
@@ -83,13 +90,22 @@ function cacheSet(key: string, value: TranslateResult): void {
   cache.set(key, value);
 }
 
-/** Resolve the user's email if we have a cached whoami, for the
- *  `de=` param that lifts the free-tier cap from 5K → 50K words/day.
- *  Falls back to undefined silently — the API still works without it. */
-async function resolveDeEmail(): Promise<string | undefined> {
+/** Resolve the user's opaque MyMemory `de=` identifier from the cached
+ *  whoami. Uses the `mymemoryDe` field (sha256(userId)-derived,
+ *  email-shaped, stable per user) NOT the redacted display email —
+ *  passing the redacted email would collapse many users into one
+ *  MyMemory rate-limit bucket. Falls back to undefined silently — the
+ *  API still works without it, just at the 5K/day IP cap.
+ *
+ *  Backward compatibility: older whoami caches (pre-mymemoryDe) won't
+ *  have the field. We deliberately do NOT fall back to `cache.email`
+ *  there — the email is now the redacted form and using it as `de=`
+ *  would be the bug we're fixing. A user on an old cache just gets the
+ *  IP-tier cap until they next click Verify in the Options page. */
+async function resolveDeIdentifier(): Promise<string | undefined> {
   try {
     const w = await getWhoamiCache();
-    if (w?.email && w.email.includes("@")) return w.email;
+    if (w?.mymemoryDe && w.mymemoryDe.includes("@")) return w.mymemoryDe;
   } catch {
     // chrome.storage flake; not worth surfacing.
   }
@@ -159,8 +175,8 @@ export async function translate(
     q,
     langpair: `${sourceLang}|${targetLang}`,
   });
-  const email = await resolveDeEmail();
-  if (email) params.set("de", email);
+  const de = await resolveDeIdentifier();
+  if (de) params.set("de", de);
   const url = `${BASE}?${params.toString()}`;
 
   // Try once; on burst-rate failure, wait 500ms and try one more time.

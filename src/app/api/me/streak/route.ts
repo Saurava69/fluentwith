@@ -2,7 +2,7 @@
 // "Activity" = at least one practice_session started OR one exercise_attempts.
 // Resets when there's a gap day. Returns { current, longest }.
 
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import { db } from "@/lib/db/client";
 import { exerciseAttempts, practiceSessions } from "@/lib/db/schema";
 import { and, eq, gte, sql } from "drizzle-orm";
@@ -11,9 +11,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) return Response.json({ error: "unauthorized" }, { status: 401 });
-  const userId = session.user.id;
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
 
   // Pull the last 60 days of activity dates (truncated to date).
   const since = new Date(Date.now() - 60 * 24 * 3600_000);

@@ -28,7 +28,10 @@
 
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { and, eq } from "drizzle-orm";
+import { requireApiAuth } from "@/lib/requireApiAuth";
+import { db } from "@/lib/db/client";
+import { savedItems } from "@/lib/db/schema";
 import { createSession } from "@/lib/db/queries/sessions";
 import { addVideoAttemptStub, findCachedCaptions } from "@/lib/db/queries/videoAttempts";
 import { rateLimit, getRequestIp } from "@/lib/rateLimit";
@@ -44,11 +47,9 @@ const Body = z.object({
 });
 
 export async function POST(req: NextRequest): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  const userId = session.user.id;
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
 
   // Reuse the sessions limit - replay creates a fresh practice_session
   // row, same as a normal start. No need for a separate bucket.
@@ -71,6 +72,27 @@ export async function POST(req: NextRequest): Promise<Response> {
     return Response.json({ error: "Invalid request", issues: parsed.error.flatten() }, { status: 400 });
   }
   const { clipId, videoExternalId, cueStartMs } = parsed.data;
+
+  // Ownership check — the user must have at least one saved_item with
+  // this (clipId, videoExternalId) tuple. Without this guard, any
+  // authenticated user could spam this endpoint with arbitrary YouTube
+  // IDs to dispatch caption-fetching Inngest jobs and pollute their
+  // own session history with random clips. 404 (not 403) so we don't
+  // confirm whether the tuple exists for someone else.
+  const [owned] = await db
+    .select({ id: savedItems.id })
+    .from(savedItems)
+    .where(
+      and(
+        eq(savedItems.userId, userId),
+        eq(savedItems.clipId, clipId),
+        eq(savedItems.videoExternalId, videoExternalId),
+      ),
+    )
+    .limit(1);
+  if (!owned) {
+    return Response.json({ error: "not found" }, { status: 404 });
+  }
 
   // Source detection from clipId. Curated ids are kebab-case slugs;
   // user-URL ids are prefixed "yt:". Anything else is a malformed

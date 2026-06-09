@@ -6,19 +6,18 @@
 //
 // Powers /app/drills/history.
 
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import { listCompletedExercisesWithAttempts } from "@/lib/db/queries/exercises";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
 
-  const rows = await listCompletedExercisesWithAttempts(session.user.id, 50);
+  const rows = await listCompletedExercisesWithAttempts(userId, 50);
 
   // Flatten + ISO-stringify timestamps for the client. Don't ship the
   // server-side Date objects; JSON.stringify works but is brittle when

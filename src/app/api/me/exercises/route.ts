@@ -4,17 +4,16 @@
 // the personalized queue is exhausted (or for new users with no recurring
 // patterns yet), one curated starter drill is auto-inserted at the user's
 // onboarded difficulty.
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import { listQueuedExercisesWithFallback } from "@/lib/db/queries/exercises";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  const exercises = await listQueuedExercisesWithFallback(session.user.id, 20);
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
+  const exercises = await listQueuedExercisesWithFallback(userId, 20);
   return Response.json({ exercises });
 }

@@ -25,7 +25,7 @@
 
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { auth } from "@/lib/auth";
+import { requireApiAuth } from "@/lib/requireApiAuth";
 import { getSession, getUserJourneyState } from "@/lib/db/queries/sessions";
 import { appendMessage, getRecentTurns } from "@/lib/db/queries/messages";
 import { pickOpener } from "@/lib/prompts/openers";
@@ -52,11 +52,9 @@ export async function POST(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> },
 ): Promise<Response> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
-  const userId = session.user.id;
+  const authCtx = await requireApiAuth();
+  if (!authCtx.ok) return authCtx.response;
+  const userId = authCtx.userId;
   const { id: sessionId } = await ctx.params;
 
   let parsed: z.infer<typeof Body> = {};

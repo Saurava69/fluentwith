@@ -91,15 +91,21 @@ export async function saveItem(
 
 export async function whoami(
   token: string,
-): Promise<{ email: string; name: string | null }> {
+): Promise<{ email: string; name: string | null; mymemoryDe: string | undefined }> {
   const base = await apiBase();
   const res = await fetch(`${base}/api/ext/whoami`, {
     method: "GET",
     headers: { "Authorization": `Bearer ${token}` },
   });
   if (!res.ok) throw new FluentwithApiError(res.status, await readError(res));
-  const data = (await res.json()) as { ok: true; email: string; name: string | null };
-  return { email: data.email, name: data.name };
+  const data = (await res.json()) as {
+    ok: true;
+    email: string;
+    name: string | null;
+    /** New post-redaction field; older servers won't include it. */
+    mymemoryDe?: string;
+  };
+  return { email: data.email, name: data.name, mymemoryDe: data.mymemoryDe };
 }
 
 /** Optional: server-side lookup. We don't currently use it (the extension
