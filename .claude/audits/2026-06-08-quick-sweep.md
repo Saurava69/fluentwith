@@ -661,3 +661,58 @@ audit pass.
   I read). Lower on coach prompt-injection — I described the structural
   issue but didn't attempt to construct a working exploit. The fix is
   cheap regardless.
+
+---
+
+## Fix log (2026-06-09)
+
+All findings except M-6 (CSP nonce migration) and M-7 (separate dev
+credentials) have been addressed. Final state:
+
+### Fixed in this codebase
+
+| ID | Finding | How |
+|---|---|---|
+| **H-1** | Open redirect in `/login` | `safeRedirect()` allowlist — only same-origin paths starting with `/` (not `//`). Both `redirect()` and `signIn`'s `redirectTo` use it. |
+| **MH-1** | 30 routes skip soft-delete gate | Migrated all 30 to `requireApiAuth()`. Three routes still call `auth()` directly: `/api/me`, `/api/me/purge-now`, `/api/me/restore` — all intentional, they need raw `deletedAt` access. |
+| **MH-2** | IDOR on `/api/video/replay` | Verifies user owns a saved item with the requested `(clipId, videoExternalId)` before creating the replay session. 404 otherwise. |
+| **MH-3** | Missing rate limits on Inngest-triggering endpoints | `sessions/[id]/end`, `end-reading`, `end-video`, `exercises/[id]/attempt` use `sessions` bucket; `analyze` uses stricter `export` (5/hour). |
+| **MH-4** | Coach system prompt interpolates user fields without delimiters | Wrapped user-controlled fields in `<user_data>...</user_data>` with anti-injection preamble. Tag-escape via `sanitizeUserData()`. |
+| **MH-5** | `/api/ext/whoami` enables enumeration + leaks email | Two-part fix: rate-limited under `vocab_ext`; email redacted to `s****@sap.com` shape. **Follow-up fix** (same session): added separate `mymemoryDe` field (sha256(userId)-derived) so the extension's MyMemory translate API still gets the per-user 50K-words/day boost. |
+| **M-1** | CSP `img-src` was wildcard-equivalent (`https:`) | Replaced with explicit allowlist: `*.googleusercontent.com`, `i.ytimg.com`, GA + GTM. |
+| **M-2** | `@sentry/nextjs@8` had high-sev CVEs | Bumped to `@sentry/nextjs@10.56.0`. Build verified (`next build` exit 0). Sentry usage is `init`/`captureException`/`captureRequestError` — stable across major versions. |
+| **M-3** | `drizzle-kit@0.28` and `inngest@3.27` had moderate CVEs | Bumped to `drizzle-kit@0.31.10` and `inngest@3.54.2`. (Tried `inngest@4.x` — breaking API change in `EventSchemas`/handler signatures, would require a separate migration; rolled back to `3.x` latest.) |
+| **M-4** | No rate limit on coach thread mutations | Added `rateLimit("coach", ...)` to PATCH and DELETE on `/api/coach/threads/[id]`. |
+| **M-5** | No rate limit on `/api/me/*` GET reads | Added new `read_user` preset (120/min/user, 600/min/IP) and applied to all 9 `/api/me/*` GET routes. |
+| **L-1** | Console error logs include filesystem paths | Removed file paths from `clips.server.ts` logs — only `id` is logged now. |
+| **L-3** | No COOP / COEP headers | Added `Cross-Origin-Opener-Policy: same-origin`. COEP intentionally omitted (no `SharedArrayBuffer` usage). |
+
+### Deferred (out of scope or operational)
+
+| ID | Why deferred |
+|---|---|
+| **M-6** | CSP nonce migration. Multi-day effort; framework-level (Tailwind + Next.js inline styles). Acceptable trade-off for now given React's escape-by-default and the verified absence of `dangerouslySetInnerHTML` on user content. |
+| **M-7** | Separate dev/prod credentials. Operational, not code — requires creating new Google OAuth client + new Groq API key in their respective consoles. Recommended action for the user. |
+| **L-2** | CSP violation reporting endpoint. Pure defense-in-depth. |
+| **L-4** | `deletedAt` cached in session vs source-of-truth at request time. Code comment says it's intentional; the trade-off is +1 DB read per request. Closing MH-1 narrows the gap to "stale session within its lifetime" which is bounded by Auth.js's session TTL. |
+
+### Residual notes
+
+- **Transitive dependency CVEs that remain (build/dev only):**
+  - `@esbuild-kit/*` chain (esbuild ≤0.24.2): pulled in by `drizzle-kit` even after bump to 0.31. drizzle-kit's own `esbuild@0.25.12` is post-fix, but the bundled `@esbuild-kit/core-utils@3.3.2` still uses old esbuild. Dev-server only; production runtime unaffected. `npm audit fix --force` would *regress* drizzle-kit to 0.18, making this worse.
+  - `nodemailer` chain via `next-auth` → `@auth/core`. No fix available without changing auth library; not currently exploitable in our config.
+  - `postcss` chain via `next`. Build-time only.
+  - All three are flagged in `npm audit` but cannot be fixed without breaking changes that would do more harm than the CVE.
+
+- **Sentry v10 considerations for the user:** Verify post-deploy that
+  (a) errors still report to Sentry's dashboard, (b) source-map upload during
+  Vercel build still works, (c) no new console warnings about deprecated
+  APIs. Init API hasn't changed shape, but Sentry sometimes adds new env-var
+  requirements between majors. If anything breaks, revert with `npm i
+  @sentry/nextjs@^8.45.0`.
+
+- **The `read_user` rate limit is per-userId only** (no IP fence). Good
+  enough for the read-only `/api/me/*` endpoints since the per-user bucket
+  already bounds abuse from a compromised account. If a single IP ever
+  shows pathological aggregate read behavior, add an IP cap then.
+

@@ -14,6 +14,7 @@
 // the /api/me/* private/no-store rule from next.config.
 
 import { requireApiAuth } from "@/lib/requireApiAuth";
+import { rateLimit } from "@/lib/rateLimit";
 import { db } from "@/lib/db/client";
 import { analysisReports, exerciseAttempts, mistakes, practiceSessions, readingAttempts } from "@/lib/db/schema";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
@@ -27,6 +28,13 @@ export async function GET(): Promise<Response> {
   const authCtx = await requireApiAuth();
   if (!authCtx.ok) return authCtx.response;
   const userId = authCtx.userId;
+  const rl = await rateLimit("read_user", { userId });
+  if (!rl.allowed) {
+    return Response.json(
+      { error: "rate-limited", retryAfterMs: rl.retryAfterMs },
+      { status: 429, headers: { "Retry-After": String(Math.ceil((rl.retryAfterMs ?? 60_000) / 1000)) } },
+    );
+  }
 
   const now = new Date();
   const since60 = new Date(now.getTime() - 60 * DAY_MS);

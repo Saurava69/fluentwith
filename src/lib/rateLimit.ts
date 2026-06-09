@@ -74,9 +74,17 @@ const PRESETS = {
   // doesn't eat the user's /api/chat budget.
   coach_user: { perWindow: 30, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
   coach_ip: { perWindow: 100, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
+
+  // 120/min/user, 600/min/ip - read-only /api/me/* endpoints. These
+  // are cheap (single-row reads or small aggregates) but get hit
+  // repeatedly by client-side polling and progress views. The cap
+  // exists to bound DB cost from a buggy client or abusive script;
+  // a real user navigating the app stays well under it.
+  read_user_user: { perWindow: 120, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
+  read_user_ip: { perWindow: 600, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
 } as const;
 
-export type LimitKind = "chat" | "sessions" | "transcribe" | "export" | "vocab" | "vocab_ext" | "coach";
+export type LimitKind = "chat" | "sessions" | "transcribe" | "export" | "vocab" | "vocab_ext" | "coach" | "read_user";
 
 export interface LimitResult {
   allowed: boolean;

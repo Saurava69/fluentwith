@@ -62,8 +62,10 @@ export async function getClip(id: string): Promise<VideoClip | undefined> {
   } catch {
     // File missing → treat as unfilled cell. We DON'T crash so a
     // partially-seeded library still runs - the picker just hides
-    // the cell because CLIP_META filtered it out anyway.
-    console.warn(`[getClip] missing captions JSON for "${id}" at ${filePath}`);
+    // the cell because CLIP_META filtered it out anyway. Log only the
+    // id, not the absolute path — log aggregators (Datadog, Logflare)
+    // capturing these don't need our filesystem layout.
+    console.warn(`[getClip] missing captions JSON for "${id}"`);
     FULL_CLIP_CACHE.set(id, null);
     return undefined;
   }
@@ -72,7 +74,7 @@ export async function getClip(id: string): Promise<VideoClip | undefined> {
   try {
     parsed = JSON.parse(raw) as CaptionsFile;
   } catch (e) {
-    console.error(`[getClip] failed to parse ${filePath}:`, e);
+    console.error(`[getClip] failed to parse captions for "${id}":`, e);
     FULL_CLIP_CACHE.set(id, null);
     return undefined;
   }
@@ -82,7 +84,7 @@ export async function getClip(id: string): Promise<VideoClip | undefined> {
   // builder; we'd rather log loudly than serve stale captions.
   if (parsed.clipId !== id) {
     console.error(
-      `[getClip] clipId mismatch in ${filePath}: file says "${parsed.clipId}" but registry says "${id}"`,
+      `[getClip] clipId mismatch for "${id}": file says "${parsed.clipId}" but registry says "${id}"`,
     );
     FULL_CLIP_CACHE.set(id, null);
     return undefined;

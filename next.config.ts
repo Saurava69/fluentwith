@@ -31,6 +31,14 @@ const SECURITY_HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  // Cross-Origin-Opener-Policy: isolates this top-level browsing context
+  // from popups it opens / opens it (defends against window.opener
+  // manipulation and same-site Spectre). 'same-origin' is the strict
+  // setting; safe here because we don't open popups that need to
+  // postMessage back to us. (Auth.js OAuth flow uses a top-level
+  // navigation, not a popup, so it isn't affected.) COEP is
+  // intentionally NOT set — only needed if we use SharedArrayBuffer.
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   {
     key: "Permissions-Policy",
     value: "microphone=(self), camera=(), geolocation=(), payment=(), usb=()",
@@ -52,7 +60,17 @@ const SECURITY_HEADERS = [
       `script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.youtube.com https://s.ytimg.com${isDev ? " 'unsafe-eval' http://www.youtube.com" : ""}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com data:",
-      "img-src 'self' data: https: https://www.google-analytics.com https://www.googletagmanager.com",
+      // img-src — explicit allowlist instead of bare `https:`. Allowing
+      // any HTTPS image origin means a future bug that lets attacker text
+      // into <img src=...> turns into a data-exfiltration channel
+      // (https://attacker.com/log?...). Concrete domains we actually
+      // load images from:
+      //   - 'self', data:                     local + Next/Image blur placeholders
+      //   - *.googleusercontent.com           NextAuth Google profile photos
+      //   - i.ytimg.com                       YouTube thumbnails (hqdefault, maxresdefault)
+      //   - www.google-analytics.com          GA4 tracking pixel
+      //   - www.googletagmanager.com          gtag.js loader
+      "img-src 'self' data: https://*.googleusercontent.com https://i.ytimg.com https://www.google-analytics.com https://www.googletagmanager.com",
       "media-src 'self' blob:",
       // GA4 beacons go to *.google-analytics.com and *.analytics.google.com.
       // ws:/wss: are dev-only for Next HMR.

@@ -5,6 +5,7 @@
 // patterns yet), one curated starter drill is auto-inserted at the user's
 // onboarded difficulty.
 import { requireApiAuth } from "@/lib/requireApiAuth";
+import { rateLimit } from "@/lib/rateLimit";
 import { listQueuedExercisesWithFallback } from "@/lib/db/queries/exercises";
 
 export const runtime = "nodejs";
@@ -14,6 +15,13 @@ export async function GET(): Promise<Response> {
   const authCtx = await requireApiAuth();
   if (!authCtx.ok) return authCtx.response;
   const userId = authCtx.userId;
+  const rl = await rateLimit("read_user", { userId });
+  if (!rl.allowed) {
+    return Response.json(
+      { error: "rate-limited", retryAfterMs: rl.retryAfterMs },
+      { status: 429, headers: { "Retry-After": String(Math.ceil((rl.retryAfterMs ?? 60_000) / 1000)) } },
+    );
+  }
   const exercises = await listQueuedExercisesWithFallback(userId, 20);
   return Response.json({ exercises });
 }

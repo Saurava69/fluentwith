@@ -3,6 +3,7 @@
 // Resets when there's a gap day. Returns { current, longest }.
 
 import { requireApiAuth } from "@/lib/requireApiAuth";
+import { rateLimit } from "@/lib/rateLimit";
 import { db } from "@/lib/db/client";
 import { exerciseAttempts, practiceSessions } from "@/lib/db/schema";
 import { and, eq, gte, sql } from "drizzle-orm";
@@ -14,6 +15,13 @@ export async function GET(): Promise<Response> {
   const authCtx = await requireApiAuth();
   if (!authCtx.ok) return authCtx.response;
   const userId = authCtx.userId;
+  const rl = await rateLimit("read_user", { userId });
+  if (!rl.allowed) {
+    return Response.json(
+      { error: "rate-limited", retryAfterMs: rl.retryAfterMs },
+      { status: 429, headers: { "Retry-After": String(Math.ceil((rl.retryAfterMs ?? 60_000) / 1000)) } },
+    );
+  }
 
   // Pull the last 60 days of activity dates (truncated to date).
   const since = new Date(Date.now() - 60 * 24 * 3600_000);

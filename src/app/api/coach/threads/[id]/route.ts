@@ -10,6 +10,7 @@ import {
   renameCoachThread,
   softDeleteCoachThread,
 } from "@/lib/db/queries/coach";
+import { rateLimit, getRequestIp } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,6 +26,13 @@ export async function PATCH(
   const authCtx = await requireApiAuth();
   if (!authCtx.ok) return authCtx.response;
   const userId = authCtx.userId;
+  const rl = await rateLimit("coach", { userId, ip: getRequestIp(req) });
+  if (!rl.allowed) {
+    return Response.json(
+      { error: "rate-limited", retryAfterMs: rl.retryAfterMs },
+      { status: 429, headers: { "Retry-After": String(Math.ceil((rl.retryAfterMs ?? 60_000) / 1000)) } },
+    );
+  }
   const { id } = await ctx.params;
   // Ownership check — return 404 (not 403) so we don't leak whether
   // the id exists at all.
@@ -45,12 +53,19 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   ctx: { params: Promise<{ id: string }> },
 ): Promise<Response> {
   const authCtx = await requireApiAuth();
   if (!authCtx.ok) return authCtx.response;
   const userId = authCtx.userId;
+  const rl = await rateLimit("coach", { userId, ip: getRequestIp(req) });
+  if (!rl.allowed) {
+    return Response.json(
+      { error: "rate-limited", retryAfterMs: rl.retryAfterMs },
+      { status: 429, headers: { "Retry-After": String(Math.ceil((rl.retryAfterMs ?? 60_000) / 1000)) } },
+    );
+  }
   const { id } = await ctx.params;
   const existing = await getCoachThread(userId, id);
   if (!existing) {
