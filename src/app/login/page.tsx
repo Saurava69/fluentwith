@@ -34,12 +34,17 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     >
       <div className="flex flex-col items-center gap-3">
         <Image
-          src="/fluentwithlogo.svg"
+          // Same circular glyph the favicon and BrandLockup now use
+          // (built from public/fluentwithlogo.jpg by
+          // scripts/build-site-icons.mjs). The PNG already has
+          // transparent corners outside the circle, so we don't
+          // wrap it in a rounded clip — that would crop the round
+          // edge into a rounded square.
+          src="/icon-512.png"
           alt="fluentwith"
           width={56}
           height={56}
           priority
-          className="rounded-2xl"
         />
         <h1 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">
           Sign in to fluentwith

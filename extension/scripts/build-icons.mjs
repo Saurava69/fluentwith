@@ -10,13 +10,15 @@
 //
 // Pipeline:
 //   1. Load the JPG.
-//   2. Crop to the top ~55% of the canvas — empirically the glyph
-//      occupies about y=278..624 of a 1024-tall image, while the
-//      wordmark sits below y=640. A top crop of 0..560 keeps the
-//      glyph + a bit of breathing room and excludes the wordmark
-//      entirely. We trim the gray padding next, so the exact crop
-//      ratio doesn't have to be perfect — it just has to drop the
-//      wordmark.
+//   2. Crop to the top ~62% of the canvas to exclude the wordmark.
+//      Empirically (probing with sharp.trim at a range of crop
+//      heights against this exact source):
+//        top..560 → trimmed 288×286   (cuts off bottom of the f)
+//        top..600 → trimmed 288×326   (full glyph captured)
+//        top..640 → trimmed 288×325   (full glyph + safety margin)
+//        top..660 → trimmed 530×386   (wordmark joins; bad)
+//      So the glyph bottom is at y≈620 and the wordmark starts
+//      around y≈660. We crop 0..640 — full glyph, no wordmark.
 //   3. Trim the gray background (sharp.trim() crops the outer
 //      rectangle of pixels matching the corner color).
 //   4. Pad to a square + add an inner margin so the glyph doesn't
@@ -64,7 +66,7 @@ mkdirSync(OUT_DIR, { recursive: true });
 
 // 1. Crop to the upper portion to exclude the wordmark.
 const upper = await sharp(SRC)
-  .extract({ left: 0, top: 0, width: 1024, height: 560 })
+  .extract({ left: 0, top: 0, width: 1024, height: 640 })
   .toBuffer();
 
 // 2. Trim gray padding via sharp.trim() (compares against the top-
