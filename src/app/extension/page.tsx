@@ -1,10 +1,21 @@
 // /extension — public landing page for the FluentWith browser extension.
 //
-// SEO targets:
-//   primary:    "english vocabulary chrome extension"
-//   long-tail:  "save english words browser extension",
-//               "chrome extension to save and practice vocabulary",
-//               "spaced repetition chrome extension english",
+// Positioning (broadened in 2026-06):
+//   The extension helps users *understand any English they read or watch
+//   on the web* — translate, look up, explain on-device, and (optionally)
+//   save selections to a vocabulary library that flows into spaced-
+//   repetition flashcards and AI speaking drills. The save-and-practice
+//   loop is one card among several, not the headline. Translate and the
+//   YouTube-caption interactions lead because that's what users actually
+//   search for ("translate any sentence", "youtube caption translator",
+//   "english dictionary chrome extension").
+//
+// SEO targets (front-loaded into title + headline + first paragraph):
+//   primary:    "translate english chrome extension"
+//   long-tail:  "youtube caption translator extension",
+//               "english dictionary chrome extension",
+//               "on-device ai translator chrome",
+//               "spaced repetition vocabulary chrome extension",
 //               "ielts vocabulary chrome extension"
 //
 // Why a standalone layout (not ModeLandingPage):
@@ -15,12 +26,12 @@
 // The Web Store listing URL is published only after Google approves the
 // submission. We read it from NEXT_PUBLIC_CHROME_STORE_URL so we can ship
 // the page now and flip the env var when the listing goes live. While
-// it's unset, the CTA falls back to the public source repo / a "coming
-// soon" state that still looks intentional rather than broken.
+// it's unset, the CTA falls back to /login so the page still has a
+// working action while the listing is in review.
 
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, CheckCircle2, Chrome, Lock, MousePointerClick, Sparkles } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Brain, Chrome, Languages, Lock, Youtube } from "lucide-react";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
 
@@ -28,25 +39,26 @@ const APP_URL = process.env.APP_URL || "https://fluentwith.com";
 const STORE_URL = process.env.NEXT_PUBLIC_CHROME_STORE_URL ?? null;
 
 export const metadata: Metadata = {
-  title: "English Vocabulary Chrome Extension — Save Words from Any Webpage",
+  title: "Translate Any Sentence on the Web — FluentWith Chrome Extension",
   description:
-    "Free Chrome extension that lets you save English words from any webpage, look up definitions, translate, and practice them later with spaced-repetition flashcards and AI speaking drills on FluentWith.",
+    "Free Chrome extension. Translate any word or sentence, look up definitions, click any word in a YouTube caption, and explain text on-device with Chrome AI. Optional: save what's worth practicing.",
   alternates: { canonical: `${APP_URL}/extension` },
   keywords: [
-    "english vocabulary chrome extension",
-    "save english words extension",
-    "vocabulary builder chrome extension",
+    "translate english chrome extension",
+    "youtube caption translator",
     "english dictionary chrome extension",
+    "translate any sentence",
+    "on-device ai translator chrome",
+    "english learning browser extension",
+    "vocabulary builder chrome extension",
     "spaced repetition chrome extension english",
     "ielts vocabulary chrome extension",
-    "toefl vocabulary extension",
-    "translate and save words extension",
-    "english learning browser extension",
+    "explain english text chrome extension",
   ],
   openGraph: {
-    title: "FluentWith Chrome Extension — Save English Words from Any Webpage",
+    title: "FluentWith Chrome Extension — Translate, Explain, and Learn English",
     description:
-      "Highlight any word, save it to your FluentWith library, and practice it later with spaced-repetition drills and AI speaking sessions.",
+      "Translate any word or sentence on the web. Click any word in a YouTube caption to look it up. Explain on-device with Chrome AI. Save what you actually want to practice.",
     type: "website",
     url: `${APP_URL}/extension`,
     images: [
@@ -55,7 +67,7 @@ export const metadata: Metadata = {
         // is shot. Once the screenshots from screenshot-brief.md exist,
         // swap to /og/extension.png (1200×630) for higher CTR on shares.
         url: "/fluentwithlogo.jpg",
-        alt: "FluentWith — Save English Words browser extension",
+        alt: "FluentWith — translate, explain and learn English browser extension",
       },
     ],
   },
@@ -63,50 +75,62 @@ export const metadata: Metadata = {
 
 const VALUE_PROPS: { icon: React.ComponentType<{ className?: string }>; title: string; body: string }[] = [
   {
-    icon: MousePointerClick,
-    title: "Highlight, save, done",
-    body: "Select any word or sentence on any English webpage. A small chip appears with definition, translation, and a one-click Save. Adds to your FluentWith library in under a second.",
+    icon: Languages,
+    title: "Translate any word or sentence",
+    body: "Highlight a single word or a full sentence on any English webpage. The chip translates into your native language (Hindi, Spanish, French, German, Portuguese, Japanese, Chinese, Arabic, Russian) — direct from your browser to the translation service. We never see the request.",
   },
   {
-    icon: Sparkles,
-    title: "Saved words become speaking practice",
-    body: "Saved vocabulary feeds straight into your spaced-repetition queue and into AI conversation drills. The words you actually encountered show up in tomorrow's practice — not a generic list.",
+    icon: Youtube,
+    title: "Click any word in a YouTube caption",
+    body: "On YouTube, click any word inside a caption to look it up — the video pauses, the popover opens. A small AI icon at the top-right of the caption translates or explains the whole line. Saved captions link back to the exact frame so you can replay the moment you learned the word.",
   },
   {
-    icon: Lock,
-    title: "Private by design",
-    body: "Lookups go directly from your browser to the dictionary service. The 'Explain' tab runs entirely on-device via Chrome's built-in AI. Only the Save action sends data to FluentWith — and only when you click it.",
+    icon: Brain,
+    title: "Practice what's worth practicing",
+    body: "Optional: save a word to your FluentWith library and it automatically becomes a spaced-repetition flashcard and shows up in AI speaking drills. The vocabulary you actually encountered ends up in your speech — not stuck in a forgotten list.",
   },
 ];
 
 const FAQS: { q: string; a: string }[] = [
   {
     q: "What does the FluentWith Chrome extension do?",
-    a: "It lets you save English words and sentences from any webpage with one click. The chip that appears when you select text shows the definition (Free Dictionary API), a translation into your native language (MyMemory), and a plain-language explanation generated on-device. Saving a word adds it to your FluentWith library where you can practice with flashcards, spaced-repetition drills, and AI speaking sessions.",
+    a: "It helps you understand any English text you meet on the web. Highlight a word or sentence on any page (or click a word inside a YouTube caption) and the chip shows: a translation into your native language, a dictionary definition with IPA pronunciation, and a plain-language explanation generated on-device by Chrome's built-in AI. Saving is optional — when you do save, the word feeds straight into spaced-repetition flashcards and AI speaking drills on FluentWith.",
+  },
+  {
+    q: "Does Translate need an account?",
+    a: "No. Translate, Look up, and Explain all work without a FluentWith account. Only the optional Save action — sending the word to your vocabulary library — requires you to be signed in.",
+  },
+  {
+    q: "What languages does Translate support?",
+    a: "The Options page exposes nine native languages: Hindi, Spanish, French, German, Portuguese, Japanese, Chinese, Arabic, and Russian. Translation runs through MyMemory, which supports many more language pairs in the back end — we ship the dropdown with the most-requested ones for English learners and add to the list as users ask.",
+  },
+  {
+    q: "Does it really work on YouTube?",
+    a: "Yes — fully. Click any word in a YouTube caption to look it up (the video pauses; closing the popover resumes from the same frame). A small AI icon at the top-right of the caption box translates or explains the whole line in one click. When you save a caption, the link includes the timestamp so you can replay the exact moment.",
   },
   {
     q: "Is the extension free?",
-    a: "Yes. The extension is free, and FluentWith itself is free to sign up and use. No credit card. Look-up and translate work without an account; only Save needs you to be signed in to FluentWith.",
+    a: "Yes. The extension is free, and FluentWith itself is free to sign up and use. No credit card. Translate, Look up, and Explain work without an account; only Save needs you to be signed in to FluentWith.",
   },
   {
     q: "Which browsers does it support?",
-    a: "Chrome 120+ (and Chromium-based browsers like Edge, Brave, Arc). The 'Explain simply' feature requires Chrome 138+ with on-device AI enabled — if your browser doesn't support it, the rest of the extension still works.",
+    a: "Chrome 120+ and Chromium-based browsers (Edge, Brave, Arc). The on-device Explain feature requires Chrome 138+ with the built-in AI enabled. If your browser version doesn't support on-device AI, the rest of the extension still works — Translate, Look up, and Save are unaffected.",
   },
   {
-    q: "How is this different from other vocabulary or dictionary extensions?",
-    a: "Most save-words extensions stop at the save. FluentWith closes the loop: every word you save is automatically scheduled for spaced-repetition review and surfaces in AI speaking drills. You don't end up with a 400-word graveyard list — you actually use the words in conversation practice within a day or two.",
+    q: "How is this different from other translator or dictionary extensions?",
+    a: "Three things. First, sentence-level translation — most dictionary extensions only handle single words; we translate full sentences in the same chip. Second, the Explain feature runs entirely on-device via Chrome's Prompt API, so paraphrases never leave your computer. Third, the optional practice loop — when you do save, the word automatically becomes a spaced-repetition flashcard and surfaces in AI speaking drills, so vocabulary actually ends up in your speech rather than in a forgotten list.",
   },
   {
     q: "What data does the extension send?",
-    a: "When you click Save: the selected word, the surrounding sentence, the page URL, and the page title — sent only to your FluentWith account. Look-ups and translations go directly to the dictionary / translation service. Explain runs entirely on your device. No analytics, no tracking, no remote code. Source is publicly readable.",
+    a: "Translation requests carry only the selected text plus a target-language code; they go directly from your browser to MyMemory. Look-ups go directly to the Free Dictionary API. Explain runs entirely on your device. Only the optional Save action sends anything to FluentWith, and only what you'd expect: the selected text, the surrounding sentence, the page URL, and the page title (plus the timestamped video URL when saved from a YouTube caption). No analytics, no tracking, no remote code. Source is publicly readable.",
   },
   {
-    q: "Does it work on Google Docs or Gmail?",
-    a: "Google Docs renders text inside a <canvas>, so the browser's selection API can't read it — the chip won't appear there. Embedded iframes (Gmail compose, some readers) aren't covered in v1. Regular webpages, articles, news sites, blogs, Reddit, Twitter, Wikipedia, and YouTube descriptions all work.",
+    q: "Does it work on Google Docs, Gmail, or Netflix?",
+    a: "Google Docs renders text inside a <canvas>, so the browser's selection API can't read it — the chip won't appear there. Embedded iframes (Gmail compose, some readers) aren't covered in v1. Streaming services that render captions inside a <video> shadow root (Disney+ Hotstar, Coursera, Udemy, and similar) are also silent for now. Regular webpages — articles, Reddit, Twitter, Wikipedia, news, blogs — and YouTube watch pages all work.",
   },
   {
     q: "Is it good for IELTS / TOEFL preparation?",
-    a: "Yes — saving vocabulary as you read English news, opinion pieces, and academic articles is one of the highest-leverage habits for IELTS and TOEFL. The spaced-repetition queue keeps the words from fading, and the AI speaking drills force you to use them out loud, which is exactly what the speaking sections test.",
+    a: "Yes. Reading English news, opinion pieces, and academic articles is one of the highest-leverage habits for the IELTS / TOEFL reading and writing sections. Translate gets you past confusing sentences without breaking flow; Look up and Explain ground new vocabulary; saving puts the words into spaced-repetition review and AI speaking drills, which is exactly what the speaking sections test.",
   },
 ];
 
@@ -122,7 +146,7 @@ export default function ExtensionLandingPage() {
       {
         "@type": "SoftwareApplication",
         "@id": `${url}#software`,
-        name: "FluentWith — Save Words for English Practice",
+        name: "FluentWith — Translate, Explain & Learn English",
         applicationCategory: "BrowserApplication",
         operatingSystem: "Chrome 120+, Edge, Brave, Arc",
         url,
@@ -134,7 +158,7 @@ export default function ExtensionLandingPage() {
           url: APP_URL,
         },
         description:
-          "Save English words from any webpage. Look up definitions, translate, and practice them later with spaced-repetition flashcards and AI speaking drills.",
+          "Translate any word or sentence on the web, look up definitions, explain text on-device with Chrome's built-in AI, and click any word in a YouTube caption to look it up. Optional: save selections to your FluentWith vocabulary library for spaced-repetition flashcards and AI speaking drills.",
       },
       {
         "@type": "FAQPage",
@@ -160,21 +184,24 @@ export default function ExtensionLandingPage() {
       <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
       <MarketingNav />
 
-      {/* Hero — H1 carries the target keyword. The chrome icon sits to
-          the left of the H1 on desktop so the page reads visually as
-          "this is a browser extension" before the user even reads. */}
+      {/* Hero — H1 carries the primary keyword cluster (translate +
+          english + chrome extension). The chrome icon sits to the left
+          of the H1 on desktop so the page reads visually as "this is a
+          browser extension" before the user even reads. */}
       <section className="flex flex-col items-center gap-6 pt-4 text-center sm:gap-8 sm:pt-8">
         <div className="inline-flex items-center gap-2 rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-3 py-1 text-xs uppercase tracking-[0.18em] text-[var(--color-mute)]">
           <Chrome className="h-3.5 w-3.5" />
           Chrome extension · free
         </div>
         <h1 className="max-w-3xl text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
-          Save English words from any webpage. Practice them tomorrow.
+          Translate, explain, and learn English on any webpage.
         </h1>
         <p className="max-w-2xl text-base text-[var(--color-ink-2)] sm:text-lg">
-          The FluentWith browser extension lets you highlight any word or sentence on the web,
-          look it up, translate it, and save it to your vocabulary library — where it
-          automatically becomes spaced-repetition flashcards and AI speaking drills.
+          The FluentWith browser extension translates any word or sentence into your native
+          language, looks up definitions, and explains tricky lines on-device with Chrome AI.
+          On YouTube, click any word in a caption to look it up — the video pauses around the
+          popover. Save what&apos;s worth practicing and it flows straight into spaced-repetition
+          flashcards and AI speaking drills.
         </p>
         <div className="flex flex-col items-center gap-3 sm:flex-row">
           {primaryCta.external ? (
@@ -201,11 +228,13 @@ export default function ExtensionLandingPage() {
           )}
         </div>
         <p className="text-xs text-[var(--color-mute)]">
-          Works with Chrome, Edge, Brave, Arc · Chrome 120+
+          Works with Chrome, Edge, Brave, Arc · Chrome 120+ · Explain needs Chrome 138+
         </p>
       </section>
 
-      {/* Value props — three keyword-rich H3s. */}
+      {/* Value props — three keyword-rich H3s. Translate leads (highest
+          search volume), then YouTube captions (long-tail with intent),
+          then the optional practice loop. */}
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         {VALUE_PROPS.map((p) => (
           <article
@@ -219,9 +248,24 @@ export default function ExtensionLandingPage() {
         ))}
       </section>
 
+      {/* Privacy strip — short visual reassurance after the value props.
+          Reviewers (and privacy-conscious searchers) want this on the
+          page, not buried at the bottom. */}
+      <section className="mx-auto flex max-w-3xl flex-col items-center gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-5 text-center">
+        <Lock className="h-5 w-5 text-[var(--color-coral)]" />
+        <h3 className="text-base font-semibold tracking-tight">Private by design</h3>
+        <p className="text-sm leading-relaxed text-[var(--color-ink-2)]">
+          Translation goes direct from your browser to MyMemory. Look-ups go direct to the Free
+          Dictionary API. Explain runs entirely on-device via Chrome&apos;s built-in AI — nothing
+          leaves your computer. Only the optional Save action talks to FluentWith, and only when
+          you click it. No analytics, no tracking, no remote code. Source is publicly readable
+          (MIT licence).
+        </p>
+      </section>
+
       {/* "How it works" — numbered prose so Google can extract the
           step list as a structured snippet. Each step intentionally
-          starts with a verb. */}
+          starts with a verb. The YouTube step gets its own beat. */}
       <section className="mx-auto flex max-w-3xl flex-col gap-6">
         <h2 className="text-center text-2xl font-semibold tracking-tight sm:text-3xl">
           How the extension works
@@ -231,9 +275,10 @@ export default function ExtensionLandingPage() {
             "Install the FluentWith extension from the Chrome Web Store.",
             "Open any English webpage — an article, Reddit thread, blog post, Twitter, Wikipedia, news site.",
             "Select a word or sentence. A small floating chip appears next to your selection.",
-            "Click for definition (with IPA and examples), translation into your native language, or a plain-language explanation generated on-device.",
-            "Click Save. The word goes to your FluentWith library with the surrounding sentence, page URL, and title for context.",
-            "Open fluentwith.com to practice — spaced-repetition flashcards review the words on schedule, and AI speaking drills work them into conversation.",
+            "Click for translation into your native language, dictionary definition with IPA, or a plain-language explanation generated on-device.",
+            "On YouTube, click any word inside a caption — the video pauses, the popover opens with the word looked up. Or click the AI icon at the top-right of the caption to translate or explain the whole line.",
+            "Optional: click Save. The word goes to your FluentWith library with the surrounding sentence, page URL, and (on YouTube) the timestamped video URL.",
+            "Open fluentwith.com to practice — saved vocabulary flows into spaced-repetition flashcards and naturally surfaces in AI speaking drills.",
           ].map((step, i) => (
             <li key={i} className="flex gap-3">
               <span className="font-mono text-xs text-[var(--color-mute)] sm:pt-1">
@@ -245,45 +290,62 @@ export default function ExtensionLandingPage() {
         </ol>
       </section>
 
-      {/* Long-form body — the keyword-rich prose Google reads. ~450 words
-          across these paragraphs; covers vocabulary builder, IELTS,
-          spaced repetition, and the "why other extensions don't stick"
-          angle so we sit on the right cluster. */}
+      {/* Long-form body — the keyword-rich prose Google reads. ~500 words
+          across these paragraphs; covers translate, YouTube captions,
+          on-device AI, IELTS/TOEFL, the practice loop, and privacy. */}
       <section className="mx-auto flex max-w-3xl flex-col gap-4">
         <h2 className="text-2xl font-semibold tracking-tight">
-          Why a vocabulary extension that&apos;s tied to speaking practice
+          A translator, a dictionary, and a way to actually remember what you read
         </h2>
         <p className="text-base leading-relaxed text-[var(--color-ink-2)]">
-          Most English learners read more English than they speak. Articles, Reddit, work emails,
-          documentation, captions, news. Every day, dozens of new words and phrases pass through —
-          and almost all of them slip away. You see <em>contingent</em>, you sort of get it from
-          context, you keep reading, and a week later you couldn&apos;t use it in a sentence.
+          Most English learners read more English than they speak — articles, Reddit, work emails,
+          documentation, captions, news. Every day, dozens of unfamiliar words and phrases pass
+          through, and almost all of them slip away. You see <em>contingent</em>, you sort of get
+          it from context, you keep reading, and a week later you couldn&apos;t use it in a
+          sentence. The FluentWith extension is built around two ideas: make it trivial to
+          understand any English you meet, and make it trivial to keep the words that matter.
         </p>
         <p className="text-base leading-relaxed text-[var(--color-ink-2)]">
-          Save-words browser extensions exist, but most of them just dump the word into a
-          forgotten list. The FluentWith Chrome extension is built on a different bet: a saved
-          word is only useful if you actually <em>review it on schedule</em> and <em>say it out
-          loud</em> in a real sentence. That&apos;s why every word you save flows directly into
-          spaced-repetition flashcards (so it comes back at the moment you&apos;re about to forget
-          it) and into AI speaking drills (so the next time you have a casual or interview
-          conversation with the FluentWith AI, the word naturally surfaces).
+          Translate handles whole sentences, not just words. Most dictionary extensions stop at
+          the headword, which is fine if you just want a definition but useless when an entire
+          line is confusing. Highlight a sentence on any page and the chip translates it into
+          your native language — Hindi, Spanish, French, German, Portuguese, Japanese, Chinese,
+          Arabic, or Russian today, with more on the way. The Explain tab takes the same input
+          and rewrites it in plain English, generated entirely on-device by Chrome&apos;s built-in
+          Prompt API (Chrome 138+). Nothing leaves your computer for an explanation, which means
+          no rate limits and no privacy trade-off.
         </p>
         <p className="text-base leading-relaxed text-[var(--color-ink-2)]">
-          The extension is especially useful for IELTS and TOEFL candidates, who need to grow
-          academic vocabulary fast. Save while you read The Economist, The Guardian, Aeon,
-          Wikipedia, or any technical blog. By exam day, the words you saved aren&apos;t a list — they&apos;re
-          things you&apos;ve already said out loud in twenty different contexts. That&apos;s the difference
-          between recognising a word and owning it.
+          The YouTube layer matters because video is where most learners actually hear the
+          language used naturally. Click any word inside a caption and the video pauses, the
+          popover opens on Look up, and the word is decoded — meaning, IPA, examples. Closing
+          the popover resumes the video from the exact frame, unless you had paused it yourself.
+          The small AI icon at the top-right of the caption translates or explains the whole
+          line in one tap. Saved captions link back to the timestamp, so the SRS card can replay
+          the moment you learned the word — because hearing the word in its original context is
+          the fastest way to recover it.
         </p>
         <p className="text-base leading-relaxed text-[var(--color-ink-2)]">
-          Privacy was a hard constraint. The extension only does anything when you actively
-          select text. Look-ups go directly from your browser to the public Free Dictionary API
-          and MyMemory translation service — FluentWith&apos;s servers never see them. The &ldquo;Explain
-          simply&rdquo; feature uses Chrome&apos;s built-in on-device AI (Chrome 138+), so the explanation
-          generation happens entirely on your computer. Only the Save action sends anything to
-          FluentWith, and it sends only what you&apos;d expect: the word, the sentence, the page URL,
-          the title. No background reading. No analytics. No remote code. The source is publicly
-          readable and the bundle on the Chrome Web Store is built from it.
+          The optional practice loop closes the gap between reading and speaking. When you save
+          a word, FluentWith adds it to your spaced-repetition queue (so it comes back at the
+          moment you&apos;re about to forget it) and also makes it eligible to surface in AI
+          speaking drills (so the next time you have a casual or interview conversation with the
+          FluentWith AI, the word naturally comes up). For IELTS and TOEFL candidates, this is
+          how academic vocabulary moves from &ldquo;I recognise it&rdquo; to &ldquo;I just used
+          it&rdquo;. Read The Economist, The Guardian, Aeon, Wikipedia, or any technical blog;
+          save the words you find; by exam day they&apos;re things you&apos;ve already said out
+          loud in twenty different contexts.
+        </p>
+        <p className="text-base leading-relaxed text-[var(--color-ink-2)]">
+          Privacy was a hard constraint from day one. The extension only does anything when you
+          actively select text or click a caption word. Translation requests go straight from
+          your browser to MyMemory; we never see them. Look-ups go straight to the Free
+          Dictionary API; we never see those either. Explain runs on-device. Only the optional
+          Save action touches FluentWith&apos;s servers, and it sends only what you&apos;d
+          expect: the word, the surrounding sentence, the page URL, the page title, and (on
+          YouTube) the timestamped video URL. No background reading. No analytics. No tracking.
+          No remote code. The bundle on the Chrome Web Store is built reproducibly from a
+          publicly readable source repository under an MIT licence.
         </p>
         <p className="text-base leading-relaxed text-[var(--color-ink-2)]">
           Free. The extension is free, FluentWith is free to sign up, and the speaking practice
@@ -327,6 +389,8 @@ export default function ExtensionLandingPage() {
           {" · "}
           <Link href="/practice/english-pronunciation" className="underline hover:text-[var(--color-ink)]">Pronunciation</Link>
           {" · "}
+          <Link href="/practice/video-english" className="underline hover:text-[var(--color-ink)]">Video</Link>
+          {" · "}
           <Link href="/" className="underline hover:text-[var(--color-ink)]">all modes</Link>
         </p>
       </section>
@@ -334,10 +398,11 @@ export default function ExtensionLandingPage() {
       {/* Bottom CTA — repeat of the hero action. */}
       <section className="flex flex-col items-center gap-4 text-center">
         <h2 className="max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl">
-          Stop losing the English words you read.
+          Read English with translation, explanation, and a vocabulary loop one click away.
         </h2>
         <p className="max-w-xl text-sm text-[var(--color-ink-2)]">
-          Install the extension, save what you encounter, and practice it tomorrow.
+          Install the extension. Translate what you don&apos;t know. Save what&apos;s worth
+          practicing.
         </p>
         {primaryCta.external ? (
           <a

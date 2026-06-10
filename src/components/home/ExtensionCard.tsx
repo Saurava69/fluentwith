@@ -61,9 +61,9 @@ export function ExtensionCard({ lastUsedAt }: Props) {
         <Puzzle className="h-5 w-5" />
       </div>
       <div className="flex-1">
-        <p className="text-sm font-semibold tracking-tight">Save words from any webpage</p>
+        <p className="text-sm font-semibold tracking-tight">Translate, explain, and save from any webpage</p>
         <p className="text-sm text-[var(--color-ink-2)]">
-          Install the FluentWith browser extension. Select any word, save it, review it later.
+          Install the FluentWith browser extension. Translate any sentence, look up words, click any word in a YouTube caption — save what&apos;s worth practicing.
         </p>
         {/* Reserve a line so the card height doesn't jitter when the
             client effect upgrades the placeholder to real text. */}

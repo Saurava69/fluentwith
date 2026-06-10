@@ -53,9 +53,12 @@ export default function HelpPage() {
           <Faq q="Is there a browser extension?">
             Yes — optional. The{" "}
             <Link href="/extension" className="underline">FluentWith Chrome extension</Link>{" "}
-            lets you save English words from any webpage and feeds them into your spaced-repetition
-            queue and AI speaking drills. It&apos;s free, works on Chrome / Edge / Brave / Arc, and
-            you don&apos;t need it to use FluentWith — the main app works on its own.
+            translates any word or sentence on the web into your native language, looks up
+            definitions, and explains tricky lines on-device with Chrome&apos;s built-in AI. On
+            YouTube, you can click any word inside a caption to look it up — the video pauses
+            around the popover. Saving is optional; saved words flow into your spaced-repetition
+            queue and AI speaking drills. It&apos;s free, works on Chrome / Edge / Brave / Arc,
+            and you don&apos;t need it to use FluentWith — the main app works on its own.
           </Faq>
         </section>
 

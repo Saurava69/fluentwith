@@ -318,6 +318,64 @@ export default async function LandingPage() {
         </ul>
       </section>
 
+      {/* ─── EXTENSION ───────────────────────────────────────────────────
+         Cross-promotion for the FluentWith Chrome extension. Sits
+         between Modes (breadth of speaking practice) and Problems
+         (empathy) so the visitor sees the extension as the natural
+         answer to "what about when I'm reading English elsewhere?"
+         before the problems list lands. Same Pattern A header layout
+         as Method, with three feature beats numbered 01/02/03 and a
+         right-side link out to /extension.
+      */}
+      <section className="flex flex-col gap-10">
+        <div className="flex flex-col gap-3 border-b border-[var(--color-ink)] pb-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col">
+            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-mute)]">
+              fluentwith · ③ extension
+            </span>
+            <h3 className="text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
+              Read English. <span className="font-light italic text-[var(--color-coral)]">Translate</span> what you don&apos;t know.
+            </h3>
+          </div>
+          <Link
+            href="/extension"
+            className="self-start text-sm font-medium text-[var(--color-ink)] underline-offset-4 hover:text-[var(--color-coral)] hover:underline sm:self-end"
+          >
+            View the extension →
+          </Link>
+        </div>
+        <p className="max-w-3xl text-base leading-relaxed text-[var(--color-ink-2)]">
+          Every learner reads more English than they speak — articles, Reddit, work emails,
+          documentation, YouTube. The FluentWith browser extension makes the unfamiliar parts
+          legible: translate any sentence, look up any word, explain tricky lines on-device with
+          Chrome AI, and click any word inside a YouTube caption to look it up. Save the words
+          worth keeping; they show up in tomorrow&apos;s speaking drills.
+        </p>
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-10">
+          {EXTENSION_FEATURES.map((f, i) => (
+            <article key={f.title} className="flex flex-col gap-4 border-t border-[var(--color-ink)] pt-4">
+              <span className="font-mono text-2xl font-medium tabular-nums text-[var(--color-ink)] sm:text-3xl">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <h4 className="text-xl font-medium tracking-tight sm:text-2xl">{f.title}</h4>
+              <p className="text-sm leading-relaxed text-[var(--color-ink-2)]">{f.body}</p>
+            </article>
+          ))}
+        </div>
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+          <Link
+            href="/extension"
+            className="inline-flex items-center gap-2 bg-[var(--color-ink)] px-6 py-3.5 text-sm font-medium text-[var(--color-paper)] hover:bg-[var(--color-coral)]"
+          >
+            Get the extension
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          <span className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--color-mute)]">
+            Free · Chrome 120+ · No account needed for translate
+          </span>
+        </div>
+      </section>
+
       {/* ─── PROBLEMS WE SOLVE ────────────────────────────────────────────
          Reformatted as an editorial Q&A — each "problem" is a question
          someone might bring to a friend, with our concise answer beside
@@ -327,7 +385,7 @@ export default async function LandingPage() {
         <div className="flex flex-col gap-3 border-b border-[var(--color-ink)] pb-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col">
             <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-mute)]">
-              fluentwith · ③ problems
+              fluentwith · ④ problems
             </span>
             <h3 className="text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
               The real ones.
@@ -362,7 +420,7 @@ export default async function LandingPage() {
         <div className="flex flex-col gap-3 border-b border-[var(--color-ink)] pb-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col">
             <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-mute)]">
-              fluentwith · ④ method
+              fluentwith · ⑤ method
             </span>
             <h3 className="text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
               Three steps. Repeat.
@@ -391,7 +449,7 @@ export default async function LandingPage() {
       <section className="flex flex-col gap-10">
         <div className="flex flex-col gap-3 border-b border-[var(--color-ink)] pb-3">
           <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-mute)]">
-            fluentwith · ⑤ frequently asked
+            fluentwith · ⑥ frequently asked
           </span>
           <h3 className="text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
             Questions, answered.
@@ -430,7 +488,7 @@ export default async function LandingPage() {
       */}
       <section className="flex flex-col items-center gap-8 border-t border-[var(--color-ink)] pt-12 text-center sm:gap-10 sm:pt-16">
         <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--color-mute)]">
-          fluentwith · ⑥ start
+          fluentwith · ⑦ start
         </span>
         <BrandLockup size={48} className="opacity-90" />
         <h3 className="max-w-3xl text-3xl font-semibold leading-[1] tracking-[-0.02em] sm:text-6xl lg:text-7xl">
@@ -478,6 +536,26 @@ function HeroPillar({
     </div>
   );
 }
+
+// Extension feature beats for the home-page cross-promotion section.
+// Three items only — the section is meant to anchor the extension as a
+// peer of the speaking-practice product, not enumerate every feature.
+// The full pitch lives at /extension; this section's job is to make
+// the visitor click through.
+const EXTENSION_FEATURES = [
+  {
+    title: "Translate any sentence.",
+    body: "Highlight a word or a full sentence on any English webpage. The chip translates into your native language in one click. Direct from your browser to the translation service — we never see the request.",
+  },
+  {
+    title: "Click any word in a YouTube caption.",
+    body: "On YouTube, click any word inside a caption to look it up. The video pauses, the popover opens. A small AI icon translates or explains the whole line. Saved captions link back to the exact frame.",
+  },
+  {
+    title: "Save what's worth practicing.",
+    body: "Optional: save a word and it flows straight into your spaced-repetition flashcards and into the AI speaking drills. The vocabulary you actually encountered ends up in your speech.",
+  },
+];
 
 const PROBLEMS = [
   {
