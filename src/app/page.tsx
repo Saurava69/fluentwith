@@ -193,10 +193,17 @@ export default async function LandingPage() {
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
               <Link
-                href="#demo-report"
+                // Secondary hero CTA: send curious visitors to the
+                // extension page. The /extension page itself handles
+                // the conditional Chrome Web Store link (it reads
+                // NEXT_PUBLIC_CHROME_STORE_URL and falls back to a
+                // soft "launching soon" message while the listing is
+                // in review), so this link works whether or not the
+                // store listing is live.
+                href="/extension"
                 className="text-sm font-medium text-[var(--color-ink-2)] underline decoration-[var(--color-mute)] underline-offset-4 transition hover:text-[var(--color-ink)] hover:decoration-[var(--color-ink)]"
               >
-                See a real report ↓
+                Download the extension →
               </Link>
             </div>
             <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--color-mute)]">
@@ -241,13 +248,63 @@ export default async function LandingPage() {
         <DemoReport />
       </section>
 
-      {/* ─── ② STREAK SECTION ─────────────────────────────────────────────
-         Habit anchor. The compound-interest argument made visual: a
-         12-week heatmap (qualitative, not number-heavy) and one
-         editorial pull-quote. Renumbered from ③ when the public
-         dashboard was removed.
+      {/* ─── ① EXTENSION ─────────────────────────────────────────────────
+         Cross-promotion for the FluentWith Chrome extension. Lifted
+         above Modes so the breadth pitch ("look at how many speaking
+         scenarios") follows the comprehension pitch ("translate and
+         understand any English you read") rather than the other way
+         round. The visitor first learns the extension lets them read
+         English without friction, then sees the speaking-practice
+         modes that turn that vocabulary into spoken English.
       */}
-      <StreakSection />
+      <section className="flex flex-col gap-10">
+        <div className="flex flex-col gap-3 border-b border-[var(--color-ink)] pb-3 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col">
+            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-mute)]">
+              fluentwith · ① extension
+            </span>
+            <h3 className="text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
+              Read English. <span className="font-light italic text-[var(--color-coral)]">Translate</span> what you don&apos;t know.
+            </h3>
+          </div>
+          <Link
+            href="/extension"
+            className="self-start text-sm font-medium text-[var(--color-ink)] underline-offset-4 hover:text-[var(--color-coral)] hover:underline sm:self-end"
+          >
+            View the extension →
+          </Link>
+        </div>
+        <p className="max-w-3xl text-base leading-relaxed text-[var(--color-ink-2)]">
+          Every learner reads more English than they speak — articles, Reddit, work emails,
+          documentation, YouTube. The FluentWith browser extension makes the unfamiliar parts
+          legible: translate any sentence, look up any word, explain tricky lines on-device with
+          Chrome AI, and click any word inside a YouTube caption to look it up. Save the words
+          worth keeping; they show up in tomorrow&apos;s speaking drills.
+        </p>
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-10">
+          {EXTENSION_FEATURES.map((f, i) => (
+            <article key={f.title} className="flex flex-col gap-4 border-t border-[var(--color-ink)] pt-4">
+              <span className="font-mono text-2xl font-medium tabular-nums text-[var(--color-ink)] sm:text-3xl">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <h4 className="text-xl font-medium tracking-tight sm:text-2xl">{f.title}</h4>
+              <p className="text-sm leading-relaxed text-[var(--color-ink-2)]">{f.body}</p>
+            </article>
+          ))}
+        </div>
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+          <Link
+            href="/extension"
+            className="inline-flex items-center gap-2 bg-[var(--color-ink)] px-6 py-3.5 text-sm font-medium text-[var(--color-paper)] hover:bg-[var(--color-coral)]"
+          >
+            Get the extension
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          <span className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--color-mute)]">
+            Free · Chrome 120+ · No account needed for translate
+          </span>
+        </div>
+      </section>
 
       {/* ─── MODES ────────────────────────────────────────────────────────
          The breadth section, reformatted as an editorial table (left
@@ -318,63 +375,15 @@ export default async function LandingPage() {
         </ul>
       </section>
 
-      {/* ─── EXTENSION ───────────────────────────────────────────────────
-         Cross-promotion for the FluentWith Chrome extension. Sits
-         between Modes (breadth of speaking practice) and Problems
-         (empathy) so the visitor sees the extension as the natural
-         answer to "what about when I'm reading English elsewhere?"
-         before the problems list lands. Same Pattern A header layout
-         as Method, with three feature beats numbered 01/02/03 and a
-         right-side link out to /extension.
+      {/* ─── ③ STREAK SECTION ─────────────────────────────────────────────
+         Habit anchor. The compound-interest argument made visual: a
+         12-week heatmap (qualitative, not number-heavy) and one
+         editorial pull-quote. Moved below Modes so the page reads
+         "what to read with → what to practice → how to keep doing it"
+         instead of the older order. StreakSection's internal ribbon
+         carries its own number; we keep them sequential top-to-bottom.
       */}
-      <section className="flex flex-col gap-10">
-        <div className="flex flex-col gap-3 border-b border-[var(--color-ink)] pb-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex flex-col">
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-mute)]">
-              fluentwith · ③ extension
-            </span>
-            <h3 className="text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
-              Read English. <span className="font-light italic text-[var(--color-coral)]">Translate</span> what you don&apos;t know.
-            </h3>
-          </div>
-          <Link
-            href="/extension"
-            className="self-start text-sm font-medium text-[var(--color-ink)] underline-offset-4 hover:text-[var(--color-coral)] hover:underline sm:self-end"
-          >
-            View the extension →
-          </Link>
-        </div>
-        <p className="max-w-3xl text-base leading-relaxed text-[var(--color-ink-2)]">
-          Every learner reads more English than they speak — articles, Reddit, work emails,
-          documentation, YouTube. The FluentWith browser extension makes the unfamiliar parts
-          legible: translate any sentence, look up any word, explain tricky lines on-device with
-          Chrome AI, and click any word inside a YouTube caption to look it up. Save the words
-          worth keeping; they show up in tomorrow&apos;s speaking drills.
-        </p>
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-10">
-          {EXTENSION_FEATURES.map((f, i) => (
-            <article key={f.title} className="flex flex-col gap-4 border-t border-[var(--color-ink)] pt-4">
-              <span className="font-mono text-2xl font-medium tabular-nums text-[var(--color-ink)] sm:text-3xl">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <h4 className="text-xl font-medium tracking-tight sm:text-2xl">{f.title}</h4>
-              <p className="text-sm leading-relaxed text-[var(--color-ink-2)]">{f.body}</p>
-            </article>
-          ))}
-        </div>
-        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-          <Link
-            href="/extension"
-            className="inline-flex items-center gap-2 bg-[var(--color-ink)] px-6 py-3.5 text-sm font-medium text-[var(--color-paper)] hover:bg-[var(--color-coral)]"
-          >
-            Get the extension
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-          <span className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--color-mute)]">
-            Free · Chrome 120+ · No account needed for translate
-          </span>
-        </div>
-      </section>
+      <StreakSection />
 
       {/* ─── PROBLEMS WE SOLVE ────────────────────────────────────────────
          Reformatted as an editorial Q&A — each "problem" is a question

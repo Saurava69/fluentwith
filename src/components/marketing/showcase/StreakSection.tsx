@@ -65,7 +65,7 @@ export function StreakSection() {
       <div className="flex flex-col gap-3 border-b border-[var(--color-ink)] pb-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col">
           <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-mute)]">
-            fluentwith · ① habit
+            fluentwith · ③ habit
           </span>
           <h3 className="text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
             Speak <em className="font-light italic text-[var(--color-coral)]">every</em> day.
