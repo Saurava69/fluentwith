@@ -251,37 +251,37 @@ export default function ExtensionLandingPage() {
           angle so we sit on the right cluster. */}
       <section className="mx-auto flex max-w-3xl flex-col gap-4">
         <h2 className="text-2xl font-semibold tracking-tight">
-          Why a vocabulary extension that's tied to speaking practice
+          Why a vocabulary extension that&apos;s tied to speaking practice
         </h2>
         <p className="text-base leading-relaxed text-[var(--color-ink-2)]">
           Most English learners read more English than they speak. Articles, Reddit, work emails,
           documentation, captions, news. Every day, dozens of new words and phrases pass through —
           and almost all of them slip away. You see <em>contingent</em>, you sort of get it from
-          context, you keep reading, and a week later you couldn't use it in a sentence.
+          context, you keep reading, and a week later you couldn&apos;t use it in a sentence.
         </p>
         <p className="text-base leading-relaxed text-[var(--color-ink-2)]">
           Save-words browser extensions exist, but most of them just dump the word into a
           forgotten list. The FluentWith Chrome extension is built on a different bet: a saved
           word is only useful if you actually <em>review it on schedule</em> and <em>say it out
-          loud</em> in a real sentence. That's why every word you save flows directly into
-          spaced-repetition flashcards (so it comes back at the moment you're about to forget
+          loud</em> in a real sentence. That&apos;s why every word you save flows directly into
+          spaced-repetition flashcards (so it comes back at the moment you&apos;re about to forget
           it) and into AI speaking drills (so the next time you have a casual or interview
           conversation with the FluentWith AI, the word naturally surfaces).
         </p>
         <p className="text-base leading-relaxed text-[var(--color-ink-2)]">
           The extension is especially useful for IELTS and TOEFL candidates, who need to grow
           academic vocabulary fast. Save while you read The Economist, The Guardian, Aeon,
-          Wikipedia, or any technical blog. By exam day, the words you saved aren't a list — they're
-          things you've already said out loud in twenty different contexts. That's the difference
+          Wikipedia, or any technical blog. By exam day, the words you saved aren&apos;t a list — they&apos;re
+          things you&apos;ve already said out loud in twenty different contexts. That&apos;s the difference
           between recognising a word and owning it.
         </p>
         <p className="text-base leading-relaxed text-[var(--color-ink-2)]">
           Privacy was a hard constraint. The extension only does anything when you actively
           select text. Look-ups go directly from your browser to the public Free Dictionary API
-          and MyMemory translation service — FluentWith's servers never see them. The "Explain
-          simply" feature uses Chrome's built-in on-device AI (Chrome 138+), so the explanation
+          and MyMemory translation service — FluentWith&apos;s servers never see them. The &ldquo;Explain
+          simply&rdquo; feature uses Chrome&apos;s built-in on-device AI (Chrome 138+), so the explanation
           generation happens entirely on your computer. Only the Save action sends anything to
-          FluentWith, and it sends only what you'd expect: the word, the sentence, the page URL,
+          FluentWith, and it sends only what you&apos;d expect: the word, the sentence, the page URL,
           the title. No background reading. No analytics. No remote code. The source is publicly
           readable and the bundle on the Chrome Web Store is built from it.
         </p>
