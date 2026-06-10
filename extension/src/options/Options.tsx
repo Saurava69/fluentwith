@@ -8,9 +8,7 @@
 import { useEffect, useState } from "react";
 import { getSettings, setSettings, setWhoamiCache } from "@/lib/storage";
 import type { ExtSettings } from "@/lib/types";
-import { whoami, FluentwithApiError } from "@/lib/api";
-
-const ENV_BASE = (import.meta.env.VITE_FLUENTWITH_API_BASE as string | undefined) || "https://fluentwith.com";
+import { whoami, FluentwithApiError, resolveSafeApiBase } from "@/lib/api";
 
 const LANGS: Array<{ code: string; label: string }> = [
   { code: "hi", label: "Hindi" },
@@ -67,11 +65,16 @@ export function Options() {
 
   if (!s) return <div className="fw-opt-wrap">Loading…</div>;
 
-  const tokensUrl = `${(s.apiBaseOverride || ENV_BASE).replace(/\/+$/, "")}/account/extension`;
+  // Always go through resolveSafeApiBase so an apiBaseOverride that smuggled
+  // a `javascript:` / `data:` / non-loopback `http:` value into storage can
+  // never end up as the href of an <a> rendered on this extension page.
+  const safeBase = resolveSafeApiBase(s.apiBaseOverride);
+  const tokensUrl = `${safeBase}/account/extension`;
+  const privacyUrl = `${safeBase}/privacy`;
 
   return (
     <div className="fw-opt-wrap">
-      <h1 className="fw-opt-h1">FluentWith — Options</h1>
+      <h1 className="fw-opt-h1">FluentWith - Options</h1>
       <p className="fw-opt-sub">Connect to your account, and tune how the lookup chip behaves.</p>
 
       {/* Section 1: Token */}
@@ -133,6 +136,31 @@ export function Options() {
           <span>Show the &ldquo;Practice&rdquo; button on YouTube watch pages.</span>
         </label>
 
+        <label className="fw-opt-toggle" style={{ marginTop: 8 }}>
+          <input
+            type="checkbox"
+            checked={s.enableYoutubeCaptionLookup !== false}
+            onChange={(e) => update({ enableYoutubeCaptionLookup: e.target.checked })}
+          />
+          <span>
+            Click any word in a YouTube caption to look it up. The video pauses
+            on click and saved words link back to the moment.
+          </span>
+        </label>
+
+        <label className="fw-opt-toggle" style={{ marginTop: 8 }}>
+          <input
+            type="checkbox"
+            checked={s.enableYoutubeCaptionExplain !== false}
+            onChange={(e) => update({ enableYoutubeCaptionExplain: e.target.checked })}
+          />
+          <span>
+            Show a small AI icon at the corner of YouTube captions. One click
+            pauses the video and translates the caption (Translate tab opens
+            first; Explain is one tap away).
+          </span>
+        </label>
+
         <div style={{ marginTop: 12 }}>
           <label className="fw-opt-toggle" style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }}>
             <span>Translate to</span>
@@ -190,7 +218,7 @@ export function Options() {
           Full policy:{" "}
           <a
             className="fw-opt-link"
-            href={`${(s.apiBaseOverride || ENV_BASE).replace(/\/+$/, "")}/privacy`}
+            href={privacyUrl}
             target="_blank"
             rel="noopener"
           >

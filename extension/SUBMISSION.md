@@ -95,15 +95,23 @@ npm run zip         # produces fluentwith-ext-1.0.0.zip
 You need at least **1 screenshot at 1280×800 or 640×400**. Aim for 4–5.
 
 ### Recommended screenshots
-1. **The chip on a real article** — open a Wikipedia or NYT article,
-   highlight a hard word, screenshot the chip.
-2. **The popover, "Look up" tab** — same article, click the chip,
-   show the definition + IPA + part of speech.
-3. **The popover, "Translate" tab** — same article, switch to
-   Translate, show e.g. English → Hindi.
-4. **The popover, "Save" action** — show the green "Saved ✓" toast.
-5. **The popup with recently saved** — open the toolbar popup, show
-   3–5 recent saves.
+1. **The popover, "Translate" tab on a full sentence** — open a
+   Wikipedia or NYT article, select a long sentence, show the
+   English → Hindi (or Spanish, etc.) translation. Leads with the
+   highest-volume use case.
+2. **YouTube caption click-to-look-up** — pause a YouTube video on
+   a caption frame, click a word inside the caption, show the
+   look-up popover with the video paused behind it.
+3. **YouTube caption AI icon → Translate / Explain whole cue** —
+   show the AI icon at the top-right of the caption box, popover
+   open on the Translate or Explain tab for the whole caption line.
+4. **The popover, "Look up" tab** — show definition + IPA + part of
+   speech for a single word on an article.
+5. **The popover, "Explain" tab** — Chrome's on-device-AI plain-
+   English paraphrase of a complex sentence (note: requires Chrome
+   138+ to capture).
+6. **The popup with recently saved** — open the toolbar popup, show
+   3–5 recent saves linking back to their source pages.
 
 ### How to capture at 1280×800
 - Use Chrome's DevTools Device Toolbar (Cmd/Ctrl-Shift-M):
@@ -115,7 +123,7 @@ You need at least **1 screenshot at 1280×800 or 640×400**. Aim for 4–5.
 
 ### Optional but high-impact: small promo tile (440×280)
 - Simple: brand mark on the left, tagline on the right
-  (*"Save words from any page. Practice them with AI."*).
+  (*"Translate any sentence. Understand any caption. Practice what matters."*).
 - Use Figma / Photopea / any design tool. Export PNG.
 
 Save assets to `extension/store-assets/` (gitignored or not — your
@@ -149,7 +157,9 @@ folder.
 - **Summary**: paste from `STORE_LISTING.md → Summary`.
 - **Detailed description**: paste from
   `STORE_LISTING.md → Detailed description`.
-- **Category**: Productivity (primary), Education (secondary).
+- **Category**: Education (primary), Workflow & Planning (secondary). The
+  legacy "Productivity" category was retired mid-2023; Education is
+  the correct primary for a language-learning extension.
 - **Language**: English.
 - **Store icon**: upload `extension/icons/128.png`.
 - **Screenshots**: upload your 1–5 PNGs.
@@ -214,10 +224,16 @@ After publish:
 
 ### "Single purpose violation."
 - Reviewers want one product, not a Swiss-army knife. FluentWith's
-  single purpose is *"save words from web pages for English speaking
-  practice."* Look-up, translate, and explain are framed in the
-  description as helpers in service of saving — not as separate
-  products. Don't add unrelated features in v1.
+  single purpose is *"help users understand the English they're
+  reading or watching on the web."* Translate, Look up, Explain, and
+  Save are all triggered by the same user gesture (selecting text or
+  clicking a caption word) and resolve the same question — *what
+  does this mean?* — for the user. They share one surface (the
+  popover) and one input (the selection). Frame any defense around
+  that shared input and shared surface. Don't add unrelated features
+  in v1 (e.g. grammar checking, page summarisation, rewriting) —
+  those would broaden the surface beyond "interpret the user's
+  current selection."
 
 ### "Content script runs on `<all_urls>` without justification."
 - Already covered in the host permission justification. If
@@ -230,9 +246,11 @@ After publish:
   extension** section.
 
 ### "Description references functionality not in the build."
-- Don't add IELTS/TOEFL coaching in the description; the extension
-  doesn't do that. The description here only mentions things the
-  extension actually does.
+- Don't add IELTS/TOEFL coaching, grammar checking, or page-level
+  summarisation in the description; the extension doesn't do those.
+  The description here only mentions things the extension actually
+  does — selection-driven Translate, Look up, Explain, Save, and the
+  YouTube caption interactions.
 
 ### "Bundle contains code from a CDN / remote URL."
 - Verify with: `grep -rn 'fetch(' extension/dist/` — every URL

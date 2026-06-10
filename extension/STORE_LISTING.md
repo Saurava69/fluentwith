@@ -10,60 +10,81 @@ form's tabs.
 
 ### Title (max 45 chars)
 ```
-FluentWith — Save Words for English Practice
+FluentWith: Translate & Learn English
 ```
-> 44 chars. Includes the brand + the function. Avoids the words
+> 37 chars. Front-loads the highest-volume search term ("Translate")
+> while keeping the brand and the learning angle. Avoids the words
 > "Chrome" / "Google" / "extension" which the store discourages in the
 > title.
 
 ### Summary / short description (max 132 chars)
 ```
-Look up, translate, and save words from any webpage. Practice them later in your FluentWith English speaking sessions.
+Translate any word or sentence, explain YouTube captions, look up definitions, and save what's worth practicing.
 ```
-> 124 chars. One sentence, action-first.
+> 111 chars. Each clause is a separate, common Chrome Web Store search:
+> *translate any sentence*, *YouTube captions*, *English dictionary*,
+> *practice vocabulary*. The trailing comma-separated rhythm reads as
+> a feature list rather than marketing.
 
 ### Detailed description (max 16,000 chars)
 ```
-FluentWith helps you turn the English you read every day into the English you can actually speak.
+FluentWith helps you understand any English you meet on the web — and turn the words you actually encounter into vocabulary you can speak.
 
-Highlight any word or sentence on any webpage. The extension shows you:
+Highlight a word, a phrase, or a whole sentence on any page. A small icon appears next to your selection. Click it.
 
-  • Definition — meaning, IPA pronunciation, part of speech, examples (via the public Free Dictionary API).
-  • Translation — the meaning in your native language (via MyMemory).
-  • Plain-language explanation — generated on your device using Chrome's built-in on-device AI (Chrome 138+).
+  • Translate — full word or full sentence into your native language (50+ languages, via MyMemory).
+  • Look up — meaning, IPA pronunciation, part of speech, examples (via the public Free Dictionary API).
+  • Explain — a plain-English paraphrase generated on your device using Chrome's built-in on-device AI (Chrome 138+). Nothing leaves your computer.
+  • Save (optional) — keep the selection in your FluentWith vocabulary library for spaced-repetition review and AI speaking drills.
 
-Then click Save. The word is added to your FluentWith library, where it joins everything else you save from videos, articles, and conversations. You practice them on fluentwith.com using flashcards, conversation drills, and AI speaking sessions that adapt to the words you actually encountered — not a generic word list.
+WORKS ON YOUTUBE
+FluentWith reads alongside you on YouTube. Click any word in a caption to look it up — the video pauses, the popover opens, and pressing Esc resumes from the same frame. A small AI icon at the top-right of the caption box translates or explains the entire line in one click. Saved captions link back to the exact timestamp, so you can replay the moment you learned the word.
 
 WHO THIS IS FOR
-  • English learners (CEFR B1–C1) who read English on the web every day.
-  • IELTS / TOEFL / interview candidates who want to bank phrases as they encounter them.
-  • Anyone who has tried "save words for later" tools and forgotten to ever review them — FluentWith automatically schedules reviews and works the words into speaking practice.
+  • English learners (CEFR A2–C1) reading English articles, blogs, documentation, or LinkedIn every day.
+  • Anyone watching English-language YouTube — interviews, lectures, news, tutorials — who wants to translate or explain a tricky line without leaving the video.
+  • IELTS, TOEFL, and Cambridge candidates banking academic vocabulary as they encounter it in real material.
+  • Job-interview candidates capturing professional phrases from articles and posts.
+  • Bilingual readers who just want a fast, no-account translator that works on the page they're already on.
+
+WHAT MAKES IT DIFFERENT
+Most translation extensions stop at the translation. Most dictionary extensions stop at the definition. FluentWith does both, and goes further:
+
+  • Sentence-level translation — full sentence support, not just single words.
+  • On-device explanation — the Explain action runs locally via Chrome's Prompt API. No server roundtrip, no rate limits.
+  • YouTube-native — caption click-to-look-up is purpose-built for video, not a generic webpage scraper.
+  • Optional practice loop — when you save a word, FluentWith schedules spaced-repetition reviews (SM-2) and weaves your saved vocabulary into AI conversation drills at fluentwith.com. The words you actually encountered show up in tomorrow's practice.
+
+You can use the extension purely as a translator and dictionary; the FluentWith account is only required if you want the practice loop.
 
 HOW IT WORKS
-  1. Install the extension and open any webpage.
-  2. Select a word or sentence. A small chip appears.
-  3. Click for definition, translation, or explain.
-  4. Click Save to send the word to your FluentWith account.
-  5. Open fluentwith.com to practice — speaking, flashcards, drills.
+  1. Install the extension and open any English webpage or YouTube video.
+  2. Select a word or sentence — or click a word inside a YouTube caption.
+  3. Choose Translate, Look up, or Explain.
+  4. (Optional) Sign into FluentWith and click Save to send the word to your practice library.
+  5. Open fluentwith.com to review your saved vocabulary in flashcards and AI speaking drills.
 
 PRIVACY-FORWARD
-  • The extension only does anything when you select text. It does not read page content otherwise.
-  • Look-ups go directly from your browser to the dictionary / translation service. We never see them.
-  • Explain runs entirely on your device.
-  • Only the Save action sends the word + surrounding sentence + page URL + page title to fluentwith.com, and only when you click Save.
+  • The extension only does anything when you select text or click a caption word. It does not read page content otherwise.
+  • Translation requests go directly from your browser to MyMemory. We never see them.
+  • Dictionary look-ups go directly to the Free Dictionary API. We never see them.
+  • Explain runs entirely on your device via Chrome's built-in AI. The text never leaves your computer.
+  • Only the optional Save action sends anything to fluentwith.com — and only when you click Save (the selection, the surrounding sentence, the page URL, and the page title).
   • Authentication uses a personal access token you generate at fluentwith.com/account/extension. Stored locally in chrome.storage.local; never synced. Revocable any time.
   • No analytics. No tracking. No remote code. The bundle on the Chrome Web Store is built from the public source repository.
 
 REQUIREMENTS
-  • A free FluentWith account (required only for the Save feature; look-up and translate work without one).
-  • Chrome 120+. The "Explain" tab requires Chrome 138+ with on-device AI; if your version doesn't support it, the rest of the extension still works.
+  • Chrome 120+. Translate, Look up, and Save work everywhere.
+  • Explain requires Chrome 138+ with on-device AI enabled. If your version doesn't support it, the Explain tab is hidden silently.
+  • A FluentWith account is optional and only needed for Save + practice.
 
 KNOWN LIMITATIONS
-  • Google Docs renders text in a <canvas>, so the browser's selection API can't read it. The chip won't appear there.
+  • Google Docs renders text in a <canvas>, so the browser's selection API can't read it. The icon won't appear there.
   • Embedded iframes (e.g., the Gmail compose window) aren't covered in v1.
+  • Streaming services that render captions inside a `<video>` shadow root (Disney+ Hotstar, Coursera, Udemy, and similar) are silent for now — the cue text is not visible to extensions in that mode. YouTube is fully supported.
 
 LICENCE & SOURCE
-The extension's source code is publicly readable. We commit reproducible builds.
+The extension's source code is publicly readable. Reproducible builds.
 
 SUPPORT
 support@fluentwith.com
@@ -82,14 +103,35 @@ support@fluentwith.com
 ### Language
 - English (en)
 
+### Search keywords (for our own SEO reference — the store doesn't have a tags field, but these are the queries the title + summary + description should cover)
+- translate webpage
+- translate any sentence
+- english dictionary extension
+- youtube caption translator
+- youtube subtitle translator
+- learn english from youtube
+- on-device ai translator
+- vocabulary builder
+- english flashcards
+- spaced repetition english
+
 ---
 
 ## Tab: Privacy practices
 
 ### Single purpose statement
 ```
-This extension lets users look up, translate, and save words or sentences from any webpage for English speaking practice on fluentwith.com.
+This extension helps users understand English text on any webpage — by translating words and sentences, looking up dictionary definitions, explaining lines from YouTube captions on-device, and (optionally) saving selections to the user's FluentWith account for spaced-repetition practice.
 ```
+
+> Note for review: every action of the extension is anchored in the
+> single user intent of *understanding the English the user is
+> currently reading or watching*. Translate, Look up, Explain, and
+> Save are all triggered by the same gesture (selecting text or
+> clicking a caption word) and present in the same surface (the
+> popover that opens from the selection icon). They are not separate
+> products — they are the same product offering different ways to
+> resolve the same question: "what does this mean?"
 
 ### Permission justifications
 
@@ -98,41 +140,48 @@ matching paragraph below.
 
 #### Permission: `storage`
 ```
-The extension stores a personal access token (used to authenticate save requests to fluentwith.com), the user's recent saves cache for the popup, and a small settings object (API base override, language preference). All of this is stored in chrome.storage.local on the user's device and is never synced to Chrome Sync. Without `storage`, the extension cannot remember whether the user has connected their FluentWith account.
+The extension stores: (1) the user's optional personal access token, used to authenticate Save requests to fluentwith.com; (2) the user's preferred translation language; (3) a small cache of recent saves shown in the popup; (4) an optional API base override for self-hosted deployments. All of this lives in chrome.storage.local on the user's device and is never synced to Chrome Sync. Without `storage`, the extension cannot remember the user's chosen translation language between page loads or whether they have connected a FluentWith account.
 ```
 
 #### Host permission: `https://api.dictionaryapi.dev/*`
 ```
-The "Look up" action calls the Free Dictionary API (a public, no-account dictionary service) to fetch definitions, IPA pronunciations, parts of speech, and example sentences for the word the user has selected. This call is initiated only when the user clicks Look up.
+The "Look up" action calls the Free Dictionary API (a public, no-account dictionary service) to fetch definitions, IPA pronunciations, parts of speech, and example sentences for the word the user has selected. This call is initiated only when the user clicks Look up on their selection.
 ```
 
 #### Host permission: `https://api.mymemory.translated.net/*`
 ```
-The "Translate" action calls MyMemory (a free translation service) to translate the user's selection into their preferred native language. This call is initiated only when the user clicks Translate.
+The "Translate" action calls MyMemory (a free translation service) to translate the user's selected word or full sentence into their preferred native language. This call is initiated only when the user clicks Translate, and only the selected text plus a target-language code is transmitted — no surrounding page content.
 ```
 
 #### Host permission: `https://fluentwith.com/*`
 ```
-The "Save" action sends the user's selection (plus the surrounding sentence, page URL, and page title) to the user's authenticated account on fluentwith.com so the saved word appears in their practice library. The popup also reads the user's recent saves and the email associated with the access token. All requests carry the personal access token from chrome.storage.local. This call is initiated only when the user clicks Save (or when the popup is opened).
+The optional "Save" action sends the user's selection (plus the surrounding sentence, page URL, and page title) to the user's authenticated account on fluentwith.com so the saved word appears in their vocabulary library for later spaced-repetition practice. The popup also reads the user's recent saves and the email associated with the access token. All requests carry the personal access token from chrome.storage.local. This call is initiated only when the user clicks Save (or when the popup is opened). Translate, Look up, and Explain do NOT touch fluentwith.com.
 ```
 
-#### Host permission: `<all_urls>` (content script match pattern)
+#### Host permission / content script match pattern: `<all_urls>`
 ```
-The content script runs on all URLs so the floating "look up / translate / save" chip can appear on any webpage when the user selects text. The script does NOT read page content unless the user has actively selected text, and it does NOT send any data anywhere until the user explicitly clicks Look up, Translate, or Save. The chip itself is rendered inside a Shadow DOM mounted on documentElement so page CSS cannot leak into our UI and our UI cannot leak into the page.
+The content script runs on all URLs so the floating selection icon can appear on any webpage when the user selects text. We cannot know in advance which sites our learners read English on — articles, documentation, blogs, language-learning sites, social platforms — so the script needs broad match coverage. The script does NOT read page content unless the user has actively selected text or clicked a caption word, and it does NOT send any data anywhere until the user explicitly clicks Translate, Look up, Explain, or Save. The icon and popover are rendered inside a closed Shadow DOM mounted on documentElement so page CSS cannot leak into our UI and the host page cannot reach into our popover via element.shadowRoot.
+
+The web_accessible_resources block declares the JS chunks the MV3 content-script loader (a small page-world stub) imports via chrome.runtime.getURL — React, our Popover, the theme bundle, and so on. These are the same chunks the content script itself runs; declaring them in WAR is required by CRXJS's MV3 architecture (the page-world loader cannot import chrome-extension:// URLs that aren't web-accessible). The chunks contain no secrets, no credentials, no network endpoints — they're the same minified bundle anyone can build from the public source. They are not data-collection surfaces.
+```
+
+#### Content script match pattern: `https://*.youtube.com/*`
+```
+Two YouTube-specific content scripts run only on youtube.com and m.youtube.com. The first surfaces a "Practice" affordance on watch pages so the user can open the current video in FluentWith's video-practice mode. The second enables the caption-aware features described in the listing: clicking a word inside a YouTube caption pauses the video and opens the look-up popover; an AI icon at the top-right of the caption translates or explains the whole line. These scripts read only caption-element text and the current playback time when the user interacts with a caption — they do not read video metadata, watch history, or any other YouTube account data.
 ```
 
 ### Are you collecting or using user data?
 **Yes.**
 
 #### Categories of data the extension collects (check all that apply)
-- ✅ **Authentication information** — the personal access token (`flw_…`) the user pastes into Options; stored in chrome.storage.local. Used only to authenticate Save and whoami requests to fluentwith.com.
-- ✅ **Website content** — the user's selected text, the surrounding sentence, the page URL, and the page title — but ONLY when the user clicks Save. Sent to fluentwith.com so the user can practice the word later.
+- ✅ **Authentication information** — the optional personal access token (`flw_…`) the user pastes into Options; stored in chrome.storage.local. Used only to authenticate Save and whoami requests to fluentwith.com.
+- ✅ **Website content** — the user's selected text, the surrounding sentence, the page URL, and the page title — but ONLY when the user clicks Save. Sent to fluentwith.com so the user can practice the word later. Translation requests carry only the selected text (no URL, no page context) and go to MyMemory directly.
 - ❌ Personally identifiable information (no name / address / phone)
 - ❌ Health information
 - ❌ Financial / payment information
 - ❌ Personal communications
 - ❌ Location
-- ❌ Web history (we never see which pages the user visits)
+- ❌ Web history (we never see which pages the user visits — only the URL of the page the user is actively saving from, and only at save time)
 - ❌ User activity (we never log clicks / scrolls / typing)
 
 #### Disclosure certifications
@@ -144,7 +193,7 @@ The content script runs on all URLs so the floating "look up / translate / save"
 ```
 https://fluentwith.com/privacy
 ```
-> The privacy page now contains a dedicated "Browser extension" section
+> The privacy page contains a dedicated "Browser extension" section
 > covering exactly what the extension does and doesn't transmit.
 
 ---

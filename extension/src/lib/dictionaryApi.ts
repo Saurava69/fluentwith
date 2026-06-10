@@ -7,6 +7,7 @@
 // fall back to "show what we have" rather than treating it as an error.
 
 import type { WordSnapshot } from "./types";
+import { readBoundedJson } from "./safeJson";
 
 const BASE = "https://api.dictionaryapi.dev/api/v2/entries/en/";
 
@@ -28,7 +29,9 @@ export async function fetchWord(headword: string): Promise<WordSnapshot | null> 
   if (!res.ok) return null;
   let data: RawEntry[] | { title?: string };
   try {
-    data = await res.json();
+    // 1 MB cap protects against a rogue/MITM/buggy upstream returning a
+    // multi-megabyte body. Real dictionary entries are well under 50 KB.
+    data = (await readBoundedJson(res)) as RawEntry[] | { title?: string };
   } catch {
     return null;
   }

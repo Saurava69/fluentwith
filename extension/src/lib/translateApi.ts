@@ -41,6 +41,7 @@
 //      it's tomorrow, not a glitch.
 
 import { getWhoamiCache } from "./storage";
+import { readBoundedJson } from "./safeJson";
 
 const BASE = "https://api.mymemory.translated.net/get";
 
@@ -138,7 +139,10 @@ async function attempt(url: string): Promise<
   }
   let data: MyMemoryResponse;
   try {
-    data = (await res.json()) as MyMemoryResponse;
+    // 1 MB cap. MyMemory's responses for a single short translation
+    // are <2 KB; a multi-megabyte body indicates either a misrouted
+    // request or an upstream incident.
+    data = (await readBoundedJson(res)) as MyMemoryResponse;
   } catch {
     return { kind: "fatal", reason: "translate parse error" };
   }

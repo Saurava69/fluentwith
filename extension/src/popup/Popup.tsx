@@ -8,8 +8,7 @@
 import { useEffect, useState } from "react";
 import { getRecentSaves, getSettings, getWhoamiCache } from "@/lib/storage";
 import type { RecentSave, ExtSettings, WhoamiCache } from "@/lib/types";
-
-const ENV_BASE = (import.meta.env.VITE_FLUENTWITH_API_BASE as string | undefined) || "https://fluentwith.com";
+import { resolveSafeApiBase } from "@/lib/api";
 
 export function Popup() {
   const [settings, setSettings] = useState<ExtSettings | null>(null);
@@ -31,7 +30,10 @@ export function Popup() {
   }
 
   function openSaves() {
-    const base = (settings?.apiBaseOverride || ENV_BASE).replace(/\/+$/, "");
+    // resolveSafeApiBase strips a poisoned override (anything other than
+    // https://… or http://localhost). Without this, a chrome.tabs.create
+    // call would happily open `javascript:` / `http://evil.com`.
+    const base = resolveSafeApiBase(settings?.apiBaseOverride);
     chrome.tabs.create({ url: `${base}/account/extension` });
   }
 

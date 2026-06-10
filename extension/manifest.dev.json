@@ -7,6 +7,12 @@
   "permissions": [
     "storage"
   ],
+  "externally_connectable": {
+    "matches": []
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; base-uri 'self'; frame-ancestors 'none';"
+  },
   "host_permissions": [
     "https://api.dictionaryapi.dev/*",
     "https://api.mymemory.translated.net/*",
@@ -35,6 +41,15 @@
         "https://m.youtube.com/*"
       ],
       "js": ["src/content/youtube.ts"],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*"
+      ],
+      "js": ["src/content/captions.tsx"],
       "run_at": "document_idle",
       "all_frames": false
     }

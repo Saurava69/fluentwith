@@ -84,6 +84,21 @@ const PostBody = z.object({
    *  For sentences: the same as surface. */
   contextSentence: z.string().trim().min(1).max(1000),
   definitionSnapshot: DefinitionSnapshotSchema,
+  /** Set when the save originated from a YouTube caption click. We
+   *  don't add a column for this in v1; it just rides along inside the
+   *  existing `note` JSON blob alongside sourceUrl/sourcePageTitle.
+   *  Future SRS card renderers will read `note.videoMetadata` and show
+   *  a "Jump back to 0:42" link. Bounds match the extension type:
+   *  videoId is the 11-char YT id, timestampSec ≥ 0, title/channel
+   *  capped to keep the JSON blob small. */
+  videoMetadata: z
+    .object({
+      videoId: z.string().regex(/^[A-Za-z0-9_-]{11}$/),
+      timestampSec: z.number().min(0).max(60 * 60 * 24),
+      videoTitle: z.string().max(300).optional(),
+      channelName: z.string().max(200).optional(),
+    })
+    .optional(),
 }).refine(
   (b) => b.kind === b.definitionSnapshot.kind,
   { message: "kind must match definitionSnapshot.kind", path: ["definitionSnapshot"] },
@@ -185,10 +200,15 @@ export async function POST(req: NextRequest): Promise<Response> {
       // The note column is the only place page provenance lives in v1.
       // Store it as JSON so future readers can parse it without a schema
       // migration. v1.1 will introduce dedicated columns and migrate.
+      // When the save came from a YouTube caption click, the extension
+      // sends `videoMetadata`; we ride it along in the same blob so the
+      // SRS UI can later render a "Jump back to 0:42" link without a
+      // server-side schema change.
       note: JSON.stringify({
         source: "extension",
         sourceUrl: input.sourceUrl,
         sourcePageTitle: input.sourcePageTitle,
+        ...(input.videoMetadata ? { videoMetadata: input.videoMetadata } : {}),
       }),
     });
     const existed = Date.now() - new Date(row.createdAt).getTime() > 5_000;

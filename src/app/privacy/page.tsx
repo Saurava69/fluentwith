@@ -75,66 +75,84 @@ export default function PrivacyPage() {
           </ul>
         </Section>
 
-        <Section title="Browser extension (FluentWith — Save Words)">
+        <Section title="Browser extension (FluentWith — Translate & Learn English)">
           <p>
-            The FluentWith browser extension is a separate Chrome extension you can install to look up,
-            translate, and save words from any webpage. It is optional. The data it touches is small and
-            specific:
+            The FluentWith browser extension is a separate Chrome extension you can install to translate,
+            look up, and explain English text on any webpage — and optionally save selections to your
+            practice library. It is optional. The data it touches is small and specific:
           </p>
           <ul>
             <li>
-              <b>Selected text</b> - when you highlight a word or sentence on any page, the extension reads
-              that selection client-side. Nothing is sent anywhere until you click <b>Look up</b>,{" "}
-              <b>Translate</b>, or <b>Save</b>.
+              <b>Selected text</b> - when you highlight a word or sentence on any page, or click a word
+              inside a YouTube caption, the extension reads that selection (and the caption&apos;s text and
+              the video&apos;s current playback time, on YouTube) client-side. Nothing is sent anywhere
+              until you click <b>Translate</b>, <b>Look up</b>, <b>Explain</b>, or <b>Save</b>.
+            </li>
+            <li>
+              <b>Translate</b> - sends the selected text (a single word or a full sentence) to{" "}
+              <a href="https://mymemory.translated.net/" target="_blank" rel="noopener noreferrer">
+                MyMemory
+              </a>
+              {" "}(a free translation service) along with your chosen target language code, and shows the
+              result inline. Direct from your browser to MyMemory; we never see this request. No surrounding
+              page content, URL, or title is transmitted.
             </li>
             <li>
               <b>Look up</b> - sends the selected word to{" "}
               <a href="https://dictionaryapi.dev/" target="_blank" rel="noopener noreferrer">
                 Free Dictionary API
               </a>
-              {" "}(a public, no-account dictionary service) and shows the result inline. We never see this
-              request - it goes directly from your browser to the dictionary service.
-            </li>
-            <li>
-              <b>Translate</b> - sends the selected text to{" "}
-              <a href="https://mymemory.translated.net/" target="_blank" rel="noopener noreferrer">
-                MyMemory
-              </a>
-              {" "}(a free translation service) and shows the result inline. Again, direct from your
+              {" "}(a public, no-account dictionary service) and shows the result inline. Direct from your
               browser; we never see this request.
             </li>
             <li>
               <b>Explain</b> (Chrome 138+) - uses Chrome&apos;s built-in on-device AI (the Prompt API) to
-              generate a plain-language explanation. Runs entirely on your computer; no network call leaves
-              your device for this.
+              generate a plain-language explanation of the selection. Runs entirely on your computer; no
+              network call leaves your device for this. Works on YouTube captions and on regular page text.
             </li>
             <li>
-              <b>Save</b> - sends the selection plus the surrounding sentence, the page URL, and the page
-              title to <b>fluentwith.com</b>, scoped to your account, so the saved word appears in your
-              practice library. This is the only call that involves our servers, and it only fires when you
-              click Save.
+              <b>YouTube captions</b> - on youtube.com and m.youtube.com, the extension lets you click a
+              word inside a caption to look it up (the video pauses; closing the popover resumes from the
+              same frame), and surfaces an AI icon at the top-right of the caption box that opens
+              Translate or Explain on the whole caption line. The caption text and current playback time
+              are read locally only when you interact with a caption — they are not transmitted unless you
+              also click Translate or Save (which then follow the rules above). The extension does not
+              read your video metadata, watch history, subscriptions, or any YouTube account data.
+            </li>
+            <li>
+              <b>Save</b> (optional) - sends the selection plus the surrounding sentence, the page URL,
+              the page title, and (on YouTube) the video&apos;s current timestamp to <b>fluentwith.com</b>,
+              scoped to your account, so the saved item appears in your practice library and the saved
+              caption can replay the moment you learned it. This is the only call that involves our
+              servers, and it only fires when you click Save.
             </li>
           </ul>
           <p>
-            <b>Authentication</b>: the extension authenticates to fluentwith.com via a personal access token
-            (a string starting with <code>flw_</code>) that you generate on{" "}
+            <b>Authentication</b>: Save is the only action that requires a FluentWith account. The
+            extension authenticates to fluentwith.com via a personal access token (a string starting with
+            {" "}<code>flw_</code>) that you generate on{" "}
             <Link href="/account/extension">/account/extension</Link>. The token is stored in{" "}
             <code>chrome.storage.local</code> on your machine; it is not synced via Chrome Sync. The
             extension never sees or reads your sign-in cookies. Tokens are revocable from the same page;
-            revoking immediately invalidates the extension&apos;s ability to save.
+            revoking immediately invalidates the extension&apos;s ability to save. Translate, Look up, and
+            Explain work without an account and without a token.
           </p>
           <p>
-            <b>Permissions the extension requests</b>: <code>storage</code> (for the token) and{" "}
-            <em>host permissions</em> for the three domains it talks to:{" "}
-            <code>api.dictionaryapi.dev</code>, <code>api.mymemory.translated.net</code>, and{" "}
-            <code>fluentwith.com</code>. The content script runs on all URLs so the chip can appear on any
-            page when you select text, but it never reads page content other than your active selection.
+            <b>Permissions the extension requests</b>: <code>storage</code> (for the token, your preferred
+            translation language, and the popup&apos;s recent-saves cache) and <em>host permissions</em>
+            for the three domains it talks to: <code>api.dictionaryapi.dev</code>,{" "}
+            <code>api.mymemory.translated.net</code>, and <code>fluentwith.com</code>. The content script
+            runs on all URLs so the selection icon can appear on any page when you select text;
+            additional content scripts run only on <code>youtube.com</code> / <code>m.youtube.com</code>
+            for the caption interactions described above. None of these scripts read page content other
+            than your active selection or the caption you click.
           </p>
           <p>
-            <b>What the extension does NOT do</b>: it does not read page content unless you select text; it
-            does not send anything to our servers automatically; it does not track which pages you visit; it
-            does not contain any analytics or telemetry; it does not load remote code. The bundle that ships
-            on the Chrome Web Store is the same bundle you can build locally from{" "}
+            <b>What the extension does NOT do</b>: it does not read page content unless you select text or
+            click a caption word; it does not send anything to our servers automatically; it does not track
+            which pages you visit; it does not contain any analytics or telemetry; it does not load remote
+            code. The bundle that ships on the Chrome Web Store is the same bundle you can build locally
+            from{" "}
             <a href="https://github.com/" target="_blank" rel="noopener noreferrer">
               the public repository
             </a>

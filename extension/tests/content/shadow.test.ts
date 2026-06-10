@@ -26,9 +26,21 @@ describe("shadow.mountShadow", () => {
     expect(host?.parentNode).toBe(document.documentElement);
   });
 
-  it("attaches an open shadow root with a style + react-root inside", () => {
+  it("attaches a CLOSED shadow root with a style + react-root inside", () => {
     const m = mountShadow();
-    expect(m.shadow.mode).toBe("open");
+    // Closed mode is intentional — it prevents the host page from
+    // reaching into our popover via host.shadowRoot. The mountShadow
+    // helper keeps its own reference internally, so React rendering
+    // and event delegation continue to work; only page-side
+    // reachability is blocked. Regressing this back to "open" would
+    // give any script on the page direct access to our UI tree,
+    // including the Save button.
+    expect(m.shadow.mode).toBe("closed");
+    // The host's .shadowRoot getter must be null with closed mode —
+    // this is the actual security property we care about. (If a
+    // future Chrome ever changed the semantics of the "closed" string
+    // without changing this getter, this assertion would catch it.)
+    expect(m.host.shadowRoot).toBe(null);
     // <style> for the inlined theme.css + the react-root wrapper.
     const style = m.shadow.querySelector("style");
     expect(style).not.toBe(null);

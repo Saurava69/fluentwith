@@ -6,9 +6,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --mode development",
-    "build": "vite build",
-    "build:dev": "vite build --mode development",
+    "build": "vite build && node ./scripts/harden-manifest.mjs",
+    "build:dev": "vite build --mode development && node ./scripts/harden-manifest.mjs",
     "build:icons": "node ./scripts/build-icons.mjs",
+    "harden": "node ./scripts/harden-manifest.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

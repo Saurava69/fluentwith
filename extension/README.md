@@ -1,19 +1,59 @@
 # FluentWith — Browser Extension
 
-Select any word or sentence on a webpage. Look it up. Save it to your
-[FluentWith](https://fluentwith.com) account for English speaking
+Understand any English you read or watch on the web. Translate any
+word or sentence, explain YouTube captions on-device, look up
+definitions, and (optionally) save selections to your
+[FluentWith](https://fluentwith.com) account for spaced-repetition
 practice.
 
 ## What it does
 
+- **Translate** any word *or full sentence* into your native language
+  using MyMemory (free, no API key, 50+ languages).
 - **Look up** any English word using the Free Dictionary API — meaning,
   IPA, part of speech, examples.
-- **Translate** any selection to your preferred language using MyMemory
-  (free, no API key).
 - **Explain simply** using Chrome's built-in on-device AI (Prompt API).
   Nothing leaves your computer for this.
-- **Save** to your FluentWith account so the words you encounter while
-  browsing show up alongside the words you save during video practice.
+- **Save** (optional, requires a FluentWith account) so the words you
+  encounter while browsing flow into spaced-repetition flashcards and
+  AI speaking drills at fluentwith.com.
+- **Click any word in a YouTube caption** to look it up. The video
+  pauses on click and the lookup popover opens immediately. Close it
+  (Esc / outside-click / X) and the video resumes from where it
+  paused, unless you had paused it yourself before clicking. Saved
+  words link back to the exact timestamp so the SRS card can replay
+  the moment you learned the word.
+- **Translate the whole caption** at any time. A small AI icon (the
+  FluentWith mark) sits at the top-right of the caption box; one
+  click pauses the video and opens the Translate tab on the whole
+  cue. Clicking on the whitespace between words inside the caption
+  does the same thing, so you can always reach a translation in one
+  tap. Explain (plain-English paraphrase via Chrome's on-device AI)
+  is one tab over.
+
+## Supported video sites
+
+Caption click-to-lookup + the AI icon work on **YouTube** today
+(`youtube.com`, `m.youtube.com`).
+
+The architecture (`src/lib/playerAdapters.ts`) is adapter-shaped:
+adding a new site is one new entry plus one manifest match-pattern.
+Earlier branches shipped Netflix / Disney+ / Hulu / Prime Video /
+Vimeo / Hotstar adapters, but each had its own quirks
+(non-functional deeplinks, captions inside user-agent shadow roots,
+anti-bot DOM mangling) that made the experience unreliable. Those
+adapters will come back after a per-site reliability pass; for now
+the extension keeps a tight scope of "YouTube, well done" rather
+than "many sites, flaky".
+
+**Sites that won't work — and why.** Some streaming services
+(notably **Disney+ Hotstar**, plus a long tail of LMS / course
+players like Coursera and Udemy) ship captions as native HTML5
+`TextTrack` cues rendered through Shaka Player or another adapter
+into the `<video>` element's user-agent shadow root. Cue text in
+that mode is invisible to scripts running on the page — we can't
+query it, click it, or compute a bounding rect for the AI icon.
+The extension is silent on those pages.
 
 ## Install (development)
 
@@ -82,11 +122,28 @@ Saved items appear in your FluentWith account, scoped to your user.
 - **Prompt API** requires Chrome 138+ with on-device AI enabled. If
   unavailable, the Explain tab is hidden silently and the rest of the
   extension still works.
+- **Native HTML5 `<track>` captions** aren't supported (see "Supported
+  video sites" above). If a page uses a custom caption renderer that
+  isn't in our adapter list, the AI icon won't appear; please open an
+  issue with the URL and we'll add it.
+- **Picture-in-picture** captions render in a separate browser
+  window we can't reach; click-to-look-up only works on the main
+  watch page. Theatre mode and full-screen are fine.
 
 ## Architecture
 
 - `src/content/` — selection observer, Shadow-DOM mount, the floating
-  chip and popover.
+  chip and popover (used on every page).
+- `src/content/youtube.ts` — small icon-only "Practice" button on YT
+  watch pages that opens the video in FluentWith's video practice
+  mode. Hidden in fullscreen.
+- `src/content/captions.tsx` — site-agnostic caption interaction:
+  click-any-word-to-look-up, AI icon for whole-cue Translate. Reads
+  the per-site selectors and metadata scrapers from the adapter
+  registry below.
+- `src/lib/playerAdapters.ts` — registry of `PlayerAdapter` entries.
+  Ships with YouTube only today; the interface is shaped so adding
+  a site is one new entry plus one manifest match-pattern.
 - `src/background/` — service worker that proxies network calls (Free
   Dictionary, MyMemory, FluentWith `/api/ext/*`). One place for retries
   and caching.
@@ -104,7 +161,7 @@ CSS can't bleed into it and SPA route changes don't unmount it.
 ```sh
 npm run build
 npm run zip
-# → fluentwith-ext-0.1.0.zip
+# → fluentwith-ext-1.0.0.zip
 ```
 
 Upload as a GitHub release asset.

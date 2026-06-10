@@ -6,8 +6,19 @@
 //
 // chrome.runtime.onMessage handlers MUST return `true` (or async-respond
 // before returning) to keep the message channel open for an async
-// response. We use the `(msg, _sender, sendResponse) => {…; return true}`
+// response. We use the `(msg, sender, sendResponse) => {…; return true}`
 // pattern; promise-returning handlers are flaky across Chrome versions.
+//
+// Sender validation:
+// chrome.runtime.onMessage receives messages from same-extension contexts
+// (content scripts, popup, options) AND - if the manifest declared
+// externally_connectable - from web pages or other extensions. We do NOT
+// declare externally_connectable, so by default Chrome blocks page→ext
+// messages. We still validate sender.id === chrome.runtime.id as
+// defense-in-depth: if a future manifest change adds externally_connectable
+// (e.g. for a web companion), the SAVE/WHOAMI handlers don't become
+// instantly exploitable. Cross-extension messages always have a different
+// sender.id and are rejected here.
 
 import type { ExtMessage, ExtResponse } from "@/lib/messages";
 import { fetchWord } from "@/lib/dictionaryApi";
@@ -20,7 +31,16 @@ import { getSettings, prependRecentSave, setWhoamiCache } from "@/lib/storage";
 // same word twice in a row" path.
 const wordCache = new Map<string, Awaited<ReturnType<typeof fetchWord>>>();
 
-chrome.runtime.onMessage.addListener((msg: ExtMessage, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((msg: ExtMessage, sender, sendResponse) => {
+  // Defense-in-depth: only accept messages from our own extension's
+  // contexts. Messages from web pages (when externally_connectable is
+  // ever added) carry sender.url + sender.origin and an undefined or
+  // mismatched sender.id; messages from other extensions carry a
+  // different sender.id. Either is rejected.
+  if (sender.id !== chrome.runtime.id) {
+    sendResponse({ ok: false, error: "unauthorized sender" } satisfies ExtResponse);
+    return false;
+  }
   void handle(msg).then(sendResponse).catch((err) => {
     console.warn("[fluentwith][bg] handler threw:", err);
     sendResponse({ ok: false, error: String(err?.message ?? err) } satisfies ExtResponse);

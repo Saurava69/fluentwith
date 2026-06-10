@@ -67,6 +67,7 @@ interface ProductLink {
 
 const PRODUCT_LINKS: ProductLink[] = [
   { href: "/", label: "Home", hint: "What fluentwith is and how it works." },
+  { href: "/extension", label: "Browser extension", hint: "Save English words from any webpage." },
   { href: "/blog", label: "Blog", hint: "Practical guides on speaking, drills, fluency." },
   { href: "/help", label: "Help", hint: "Setup, mic permissions, troubleshooting." },
   { href: "/login", label: "Sign in", hint: "Open the app — Google sign-in only." },

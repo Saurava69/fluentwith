@@ -12,8 +12,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { SelectionEvent } from "./Selection";
 import type {
+  ContentSettings,
   DefinitionSnapshot,
-  ExtSettings,
   WordSnapshot,
   SentenceSnapshot,
   ExtensionSavePayload,
@@ -25,17 +25,60 @@ import { isSupported as isTtsSupported, speak } from "@/lib/tts";
 
 type Tab = "meaning" | "translate" | "explain";
 
+/** Source-context override.
+ *
+ *  When the popover is opened from the generic selection-chip flow, it
+ *  reads `location.href` / `document.title` / `selection.contextSentence`
+ *  at save time. That's wrong for YouTube-caption clicks: the URL we want
+ *  to save is the watch URL with `&t=<seconds>`, the title is the video
+ *  title (not the YT-doc-title which YouTube mutates wildly), and the
+ *  context sentence is the caption cue we captured at click-time —
+ *  reading the live DOM later would race YouTube's cue-replacement.
+ *
+ *  When this override is present we use it verbatim and merge
+ *  `videoMetadata` into the save payload so the server can persist it
+ *  for "jump back" links in the SRS UI.
+ */
+export interface PopoverSourceOverride {
+  /** Replaces `location.href` in the save payload. Should already
+   *  include `&t=<seconds>` for YouTube saves. */
+  url: string;
+  /** Replaces `document.title`. */
+  title: string;
+  /** Replaces `selection.contextSentence` for save AND for the Explain
+   *  prompt. The captions script captures the cue text at click-time
+   *  and keeps it frozen in this prop, so cue-replacement after the
+   *  click can't desync the popover. */
+  contextSentence: string;
+  /** Forwarded to the save payload. Server stores this in the existing
+   *  `note` JSON blob so the saved-item card can later render a "Jump
+   *  back to 0:42" link. */
+  videoMetadata?: NonNullable<ExtensionSavePayload["videoMetadata"]>;
+}
+
 interface Props {
   selection: SelectionEvent;
-  settings: ExtSettings;
+  /** Content-side settings projection (no raw token; only `hasToken`).
+   *  The actual SAVE flow reads the real token from chrome.storage.local
+   *  inside the background SW. */
+  settings: ContentSettings;
   onClose: () => void;
   onToast: (msg: string) => void;
+  /** Optional context override. See PopoverSourceOverride above. When
+   *  unset, the popover behaves exactly as the generic selection-chip
+   *  flow always has. */
+  sourceOverride?: PopoverSourceOverride;
+  /** Force a specific initial tab instead of the kind-based default
+   *  (`word` → meaning, `sentence` → translate). Used by the YouTube
+   *  "Explain this caption" pill which synthesises a sentence-kind
+   *  selection but wants Explain open immediately. */
+  defaultTab?: Tab;
 }
 
 const POPOVER_W = 360;
 const POPOVER_MAX_H = 480;
 
-export function Popover({ selection, settings, onClose, onToast }: Props) {
+export function Popover({ selection, settings, onClose, onToast, sourceOverride, defaultTab }: Props) {
   // Default tab depends on selection kind:
   //   word     → Meaning (dictionary entry is the headline action; Free
   //              Dictionary is a cheap HTTP GET, not an LLM call)
@@ -43,8 +86,11 @@ export function Popover({ selection, settings, onClose, onToast }: Props) {
   //              second tab and only runs the LLM when the user
   //              explicitly opens it. Avoids burning tokens on every
   //              popover open while still making Explain one tap away.
-  const defaultTab: Tab = selection.kind === "word" ? "meaning" : "translate";
-  const [tab, setTab] = useState<Tab>(defaultTab);
+  // The `defaultTab` prop (when set) wins; that's how the captions-pill
+  // flow forces Explain open without changing the kind-based default
+  // for everyone else.
+  const kindDefaultTab: Tab = selection.kind === "word" ? "meaning" : "translate";
+  const [tab, setTab] = useState<Tab>(defaultTab ?? kindDefaultTab);
   const [explainAvail, setExplainAvail] = useState<boolean | null>(null);
 
   // Tab data - all start undefined (not yet fetched).
@@ -146,12 +192,18 @@ export function Popover({ selection, settings, onClose, onToast }: Props) {
     let cancelled = false;
 
     (async () => {
+      // Resolve the context sentence used as Explain input. For
+      // caption-sourced popovers we want the frozen cue text, NOT the
+      // selection's own contextSentence (which on YouTube was extracted
+      // from a now-stale text node).
+      const explainContext = sourceOverride?.contextSentence ?? selection.contextSentence;
+
       // Path A: on-device streaming.
       if (explainAvail === true) {
         try {
           for await (const chunk of explainSimplyStream({
             text: selection.text,
-            contextSentence: selection.contextSentence,
+            contextSentence: explainContext,
             kind: selection.kind,
           })) {
             if (cancelled) return;
@@ -161,7 +213,7 @@ export function Popover({ selection, settings, onClose, onToast }: Props) {
         } catch (err) {
           // On-device path failed mid-stream. If the user has a token,
           // fall through to the server path; otherwise surface the error.
-          if (!settings.token) {
+          if (!settings.hasToken) {
             if (!cancelled) setExplainErr(err instanceof Error ? err.message : String(err));
             return;
           }
@@ -172,7 +224,7 @@ export function Popover({ selection, settings, onClose, onToast }: Props) {
 
       // Path B: server fallback. Token is required (the tab visibility
       // check upstream guarantees we have one in this branch).
-      if (!settings.token) {
+      if (!settings.hasToken) {
         if (!cancelled) {
           setExplainErr("Add an access token in Options to enable Explain.");
         }
@@ -181,7 +233,7 @@ export function Popover({ selection, settings, onClose, onToast }: Props) {
       try {
         const res = (await chrome.runtime.sendMessage<ExtMessage, ExtResponse>({
           type: "EXPLAIN_FALLBACK",
-          text: selection.kind === "word" ? selection.contextSentence : selection.text,
+          text: selection.kind === "word" ? explainContext : selection.text,
           kind: selection.kind,
         })) as { ok: true; explanation: string } | { ok: false; error: string; status?: number };
         if (cancelled) return;
@@ -213,7 +265,8 @@ export function Popover({ selection, settings, onClose, onToast }: Props) {
     selection.text,
     selection.contextSentence,
     selection.kind,
-    settings.token,
+    settings.hasToken,
+    sourceOverride?.contextSentence,
   ]);
 
   // Explain tab is visible when EITHER the on-device API is available OR
@@ -221,7 +274,7 @@ export function Popover({ selection, settings, onClose, onToast }: Props) {
   // Hidden silently when neither path is reachable - the user still has
   // Meaning, Translate, and Save.
   const explainTabVisible =
-    explainAvail === true || (explainAvail === false && !!settings.token);
+    explainAvail === true || (explainAvail === false && settings.hasToken);
 
   const popoverStyle: CSSProperties = useMemo(
     () => placePopover(selection),
@@ -266,7 +319,7 @@ export function Popover({ selection, settings, onClose, onToast }: Props) {
     return sentenceSnap;
   }, [selection.kind, selection.text, wordSnap, explainText]);
 
-  const canSave = !!snapshotForSave && !saving && !!settings.token;
+  const canSave = !!snapshotForSave && !saving && settings.hasToken;
 
   async function onSave() {
     if (!snapshotForSave) return;
@@ -275,14 +328,29 @@ export function Popover({ selection, settings, onClose, onToast }: Props) {
       const headword = selection.kind === "word"
         ? selection.text.toLowerCase()
         : await sha256Hex(normalizeSentence(selection.text));
+      // Resolve the per-save context: the override wins when present
+      // (YouTube-caption flow). The override is computed once at
+      // click-time so cue replacement after the click can't mutate it.
+      //
+      // sourceUrl scheme defense: location.href can be a `javascript:`,
+      // `data:`, or `blob:` URL when the user invokes the chip on such a
+      // page. We persist sourceUrl to the server, where the web app may
+      // later render it as <a href={sourceUrl}>. Whitelist http/https
+      // (the only schemes a saved-source-page link is meaningful for) and
+      // store an empty string otherwise — the web app already treats
+      // empty sourceUrl as "no link".
+      const sourceUrl = sanitizeSourceUrl(sourceOverride?.url ?? location.href).slice(0, 2000);
+      const sourcePageTitle = (sourceOverride?.title ?? document.title ?? "").slice(0, 300);
+      const contextSentence = (sourceOverride?.contextSentence ?? selection.contextSentence).slice(0, 1000);
       const payload: ExtensionSavePayload = {
         kind: selection.kind,
         headword,
         surface: selection.text.slice(0, 120),
-        sourceUrl: location.href.slice(0, 2000),
-        sourcePageTitle: (document.title || "").slice(0, 300),
-        contextSentence: selection.contextSentence.slice(0, 1000),
+        sourceUrl,
+        sourcePageTitle,
+        contextSentence,
         definitionSnapshot: snapshotForSave,
+        ...(sourceOverride?.videoMetadata ? { videoMetadata: sourceOverride.videoMetadata } : {}),
       };
       const res = (await chrome.runtime.sendMessage<ExtMessage, ExtResponse>({
         type: "SAVE",
@@ -364,7 +432,7 @@ export function Popover({ selection, settings, onClose, onToast }: Props) {
           auto-closes after a brief beat so users see the confirmation. */}
       <SaveFooter
         kind={selection.kind}
-        hasToken={!!settings.token}
+        hasToken={settings.hasToken}
         canSave={canSave}
         saving={saving}
         savedFlash={savedFlash}
@@ -593,4 +661,27 @@ function placePopover(sel: import("./Selection").SelectionEvent): CSSProperties 
 function truncate(s: string, n: number): string {
   if (s.length <= n) return s;
   return s.slice(0, n - 1) + "…";
+}
+
+/**
+ * Whitelist sourceUrl to http/https before persistence.
+ *
+ * The chip can fire on pages whose location.href is `javascript:`,
+ * `data:`, `blob:`, or `file:` (a user could open a local HTML file
+ * and select a word). Persisting any of those to the server is at
+ * best meaningless and at worst a stored-XSS vector against the web
+ * app's saved-items view, which renders sourceUrl as `<a href={…}>`.
+ *
+ * Returns the original string when http(s), or "" otherwise (the web
+ * app already treats empty sourceUrl as "no link, just plain title").
+ */
+function sanitizeSourceUrl(href: string): string {
+  if (!href) return "";
+  try {
+    const u = new URL(href);
+    if (u.protocol === "http:" || u.protocol === "https:") return href;
+  } catch {
+    // not a parseable URL — fall through
+  }
+  return "";
 }

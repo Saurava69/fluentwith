@@ -52,6 +52,19 @@ export interface ExtSettings {
    *  true. Set to false from Options if it gets in the way of YouTube's
    *  own UI. */
   enableYoutubeButton: boolean;
+  /** Click any word in a YouTube caption to look it up + save it. The
+   *  video pauses on click and the saved item links back to the
+   *  timestamp. Default true. Set to false if the cursor change /
+   *  click interception conflicts with another extension you use on
+   *  YouTube. */
+  enableYoutubeCaptionLookup: boolean;
+  /** Show a small "Explain caption" pill above the caption bar on
+   *  YouTube watch pages. One click pauses the video and asks
+   *  Chrome's on-device AI (or the server fallback) to explain the
+   *  current caption in plain English. Independent of the per-word
+   *  click-to-lookup setting so users can keep one and skip the
+   *  other. Default true. */
+  enableYoutubeCaptionExplain: boolean;
 }
 
 export const DEFAULT_SETTINGS: ExtSettings = {
@@ -61,7 +74,38 @@ export const DEFAULT_SETTINGS: ExtSettings = {
   targetLanguage: "hi",
   theme: "system",
   enableYoutubeButton: true,
+  enableYoutubeCaptionLookup: true,
+  enableYoutubeCaptionExplain: true,
 };
+
+/**
+ * Settings shape the content scripts see.
+ *
+ * Content scripts run on `<all_urls>` and on every YouTube watch page;
+ * they only ever check whether a token is present (the actual SAVE call
+ * happens in the background SW, which reads the raw token from storage
+ * itself). Passing the raw token into the content-script branch is
+ * therefore unnecessary blast-radius — if a future XSS landed in this
+ * code, the token would be in memory on every page the user visits.
+ *
+ * Defense-in-depth: derive a `ContentSettings` (everything except
+ * `token`, plus a `hasToken` boolean) and only ever pipe THAT into
+ * useState in content/index.tsx and content/captions.tsx.
+ */
+export type ContentSettings = Omit<ExtSettings, "token"> & {
+  /** True iff a non-empty access token is present in storage. */
+  hasToken: boolean;
+};
+
+export function toContentSettings(s: ExtSettings): ContentSettings {
+  // Destructure to drop `token` from the projection; the spread that
+  // follows must NOT include it.
+  const { token, ...rest } = s;
+  void token; // intentionally unused — the whole point is to drop it
+  return { ...rest, hasToken: !!s.token };
+}
+
+export const DEFAULT_CONTENT_SETTINGS: ContentSettings = toContentSettings(DEFAULT_SETTINGS);
 
 export interface WhoamiCache {
   /** Redacted form (e.g. "s****@sap.com"). Safe to display in UI. */
@@ -87,4 +131,20 @@ export interface ExtensionSavePayload {
   sourcePageTitle: string;
   contextSentence: string;
   definitionSnapshot: DefinitionSnapshot;
+  /** Set when the save originated from a YouTube caption click. The
+   *  server stores this in the existing `note` JSON blob so the SRS
+   *  card can later render a "Jump back to 0:42" link without any DB
+   *  schema changes. Optional — generic-page saves omit it. */
+  videoMetadata?: {
+    /** YouTube video id (the 11-char ?v= value). */
+    videoId: string;
+    /** Float seconds from the start of the video. We don't round on the
+     *  client so we can render a precise re-scrub later. */
+    timestampSec: number;
+    /** Best-effort scrape of the video title; may be empty if YT's DOM
+     *  hasn't settled yet at click time. */
+    videoTitle?: string;
+    /** Best-effort scrape of the channel name. */
+    channelName?: string;
+  };
 }

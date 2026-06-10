@@ -17,21 +17,38 @@ import { watchSelection, type SelectionEvent } from "./Selection";
 import { Chip } from "./Chip";
 import { Popover } from "./Popover";
 import { getSettings } from "@/lib/storage";
-import { DEFAULT_SETTINGS, type ExtSettings } from "@/lib/types";
+import {
+  DEFAULT_CONTENT_SETTINGS,
+  DEFAULT_SETTINGS,
+  toContentSettings,
+  type ContentSettings,
+  type ExtSettings,
+} from "@/lib/types";
 
 function Overlay({ mount }: { mount: ShadowMount }) {
   const [selection, setSelection] = useState<SelectionEvent | null>(null);
   const [open, setOpen] = useState(false);
-  const [settings, setSettings] = useState<ExtSettings>(DEFAULT_SETTINGS);
+  // Content-script state holds ContentSettings (no raw token). The
+  // background SW is the only context that needs the actual token
+  // string; here we just track presence/absence via `hasToken`.
+  const [settings, setSettings] = useState<ContentSettings>(DEFAULT_CONTENT_SETTINGS);
   const [toast, setToast] = useState<{ msg: string; key: number } | null>(null);
 
   // Load settings once + listen for changes (token added in Options page).
+  // We strip the token at the storage→state boundary so the React tree
+  // never sees it. chrome.storage.onChanged delivers the full settings
+  // object; we project it through toContentSettings before storing.
   useEffect(() => {
-    void getSettings().then(setSettings);
+    void getSettings().then((s) => setSettings(toContentSettings(s)));
     function onChange(changes: { [key: string]: chrome.storage.StorageChange }, area: chrome.storage.AreaName) {
       if (area !== "local" || !changes.settings) return;
       const next = changes.settings.newValue as Partial<ExtSettings> | undefined;
-      if (next) setSettings((prev: ExtSettings) => ({ ...prev, ...next }));
+      if (!next) return;
+      // Reconstruct a full ExtSettings (with defaults filling missing keys)
+      // before projecting — partial updates may not contain `token` even
+      // when other fields change, and we want hasToken to reflect storage.
+      const merged: ExtSettings = { ...DEFAULT_SETTINGS, ...next };
+      setSettings(toContentSettings(merged));
     }
     chrome.storage.onChanged.addListener(onChange);
     return () => chrome.storage.onChanged.removeListener(onChange);

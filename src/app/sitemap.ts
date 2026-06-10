@@ -38,6 +38,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/practice/networking-english`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/practice/english-debate`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/practice/storytelling-english`, lastModified: now, changeFrequency: "weekly", priority: 0.8 },
+    // Browser extension landing — separate from /practice/* because the
+    // CTA points to the Chrome Web Store, not into /app. Same priority
+    // band: it's a primary keyword target, not a secondary page.
+    { url: `${base}/extension`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
     { url: `${base}/blog`, lastModified: now, changeFrequency: "weekly", priority: 0.6 },
     ...blogPosts,
     { url: `${base}/help`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },

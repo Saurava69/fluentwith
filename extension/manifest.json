@@ -1,12 +1,18 @@
 {
   "manifest_version": 3,
-  "name": "FluentWith — Save Words",
+  "name": "FluentWith: Translate & Learn English",
   "short_name": "FluentWith",
   "version": "1.0.0",
-  "description": "Select any word or sentence on the web — look it up, translate it, and save it to your FluentWith account for practice.",
+  "description": "Translate any word or sentence, explain YouTube captions, look up definitions, and save what's worth practicing — on any webpage.",
   "permissions": [
     "storage"
   ],
+  "externally_connectable": {
+    "matches": []
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; base-uri 'self'; frame-ancestors 'none';"
+  },
   "host_permissions": [
     "https://api.dictionaryapi.dev/*",
     "https://api.mymemory.translated.net/*",
@@ -34,6 +40,15 @@
         "https://m.youtube.com/*"
       ],
       "js": ["src/content/youtube.ts"],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://m.youtube.com/*"
+      ],
+      "js": ["src/content/captions.tsx"],
       "run_at": "document_idle",
       "all_frames": false
     }

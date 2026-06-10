@@ -57,69 +57,48 @@ button {
   cursor: pointer;
 }
 
+/* Icon-only selection chip.
+ *
+ * Earlier revision was a pill — gradient bg + "Look up" label + icon.
+ * Users flagged it as visually heavy (extension chrome bolted on the
+ * page). New shape: just the FluentWith icon, no background, no label.
+ * The button itself is reduced to a transparent hit-target around the
+ * icon; a soft drop-shadow on the icon keeps it readable on any page
+ * background, and a hover lift + brightness bump signal interactivity. */
 .fw-chip {
   position: absolute;
   pointer-events: auto;
-  display: inline-flex;
-  flex-direction: row;       /* explicit — protects against page CSS overriding */
-  align-items: center;
-  gap: 6px;
-  padding: 6px 12px;
-  /* Brand gradient matches the logo glyph (sky blue → deep indigo).
-   * `linear-gradient(135deg, ...)` keeps the lighter side at the
-   * chip's icon and the darker side trailing into the label — same
-   * direction as the logo's own internal gradient. */
-  background: linear-gradient(135deg, var(--fw-brand-from), var(--fw-brand-to));
-  color: var(--fw-brand-ink);
+  display: block;
+  padding: 0;
+  background: transparent;
   border: none;
-  border-radius: 999px;
-  font-family: var(--fw-font);
-  font-size: 12px;
-  line-height: 1;            /* prevents tall line-height from looking like stacking */
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  white-space: nowrap;       /* never wrap the label below the icon */
-  box-shadow: var(--fw-shadow-sm);
-  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+  border-radius: 50%;
+  line-height: 0;            /* prevent inline-baseline from adding stray pixels */
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
   user-select: none;
-}
-
-.fw-chip > * {
-  /* Children must not shrink below their content; without this, a
-   * tight viewport could squash the icon to 0 and the label could
-   * appear to "stack" because the icon disappeared. */
-  flex-shrink: 0;
+  /* Soft drop-shadow on the icon itself (rather than a box-shadow on
+   * a transparent button) — works regardless of the page background. */
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.18))
+          drop-shadow(0 2px 6px rgba(0, 0, 0, 0.12));
 }
 
 .fw-chip:hover {
   transform: translate(-50%, -2px);
-  box-shadow: var(--fw-shadow);
-  filter: brightness(1.06);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.22))
+          drop-shadow(0 4px 10px rgba(0, 0, 0, 0.16))
+          brightness(1.06);
 }
 
 .fw-chip-mark {
-  width: 14px;
-  height: 14px;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: 11px;
-  background: rgba(255, 255, 255, 0.18);
-  border-radius: 4px;
-}
-
-/* Image variant — when the mark is the actual extension icon, drop
- * the chip-bg + grid centering (the icon already has its own circular
- * plate baked in) and let the PNG fill the box. object-fit:contain
- * preserves the icon's transparent margins so it doesn't smear into
- * the chip's coral background. */
-.fw-chip-mark--img {
-  background: transparent;
-  border-radius: 50%;
-  width: 16px;
-  height: 16px;
+  /* The PNG already includes its own circular plate, so we just size
+   * the box and let object-fit preserve the transparent margins. */
+  width: 26px;
+  height: 26px;
   object-fit: contain;
   display: block;
+  background: transparent;
+  border-radius: 50%;
 }
 
 .fw-popover {

@@ -2,9 +2,14 @@
 //
 // Uses page-relative coords (selection.pageRect) so it scrolls with the
 // selected word naturally - no scroll listener / re-measure needed.
-// The mark is the actual extension icon (loaded via chrome.runtime.getURL)
-// so the chip matches the toolbar icon, the popup, and the store listing
-// — one visual identity across every surface.
+//
+// Visual: just the FluentWith icon, no pill background, no text label.
+// Earlier revisions wrapped the icon in a coloured gradient pill with a
+// "Look up" text label; users (rightly) flagged that it looked like
+// extension chrome bolted onto the page rather than an unobtrusive
+// affordance. The icon alone is enough — hovering reveals the action
+// via title + aria-label, and a soft drop-shadow + hover-lift keep it
+// readable as interactive.
 
 import type { CSSProperties } from "react";
 import type { SelectionEvent } from "./Selection";
@@ -18,8 +23,6 @@ interface Props {
 // Resolve the icon URL once. chrome.runtime.getURL returns
 // chrome-extension://<id>/icons/32.png; the file is whitelisted under
 // web_accessible_resources so pages can load it without CORS errors.
-// 32px is the right SVG-icon density for our 14-16px chip mark — the
-// browser scales it down with high-quality interpolation.
 const ICON_URL = chrome.runtime.getURL("icons/32.png");
 
 export function Chip({ pageRect, label, onClick }: Props) {
@@ -35,10 +38,10 @@ export function Chip({ pageRect, label, onClick }: Props) {
       style={style}
       onMouseDown={(e) => e.preventDefault() /* keep selection alive */}
       onClick={onClick}
+      title={`Look up "${label}" with FluentWith`}
       aria-label={`Look up "${label}" with FluentWith`}
     >
-      <img className="fw-chip-mark fw-chip-mark--img" src={ICON_URL} alt="" aria-hidden="true" />
-      <span>Look up</span>
+      <img className="fw-chip-mark" src={ICON_URL} alt="" aria-hidden="true" />
     </button>
   );
 }

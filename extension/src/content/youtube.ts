@@ -19,6 +19,7 @@
 import themeCss from "../content/theme.css?inline";
 import { getSettings } from "@/lib/storage";
 import type { ExtSettings } from "@/lib/types";
+import { getYoutubeId } from "@/lib/youtubeId";
 
 const HOST_ID = "fluentwith-yt-button-host";
 const ENV_BASE = (import.meta.env.VITE_FLUENTWITH_API_BASE as string | undefined) || "https://fluentwith.com";
@@ -42,46 +43,52 @@ function mount(): Mount {
     "all: initial; position: fixed; bottom: 88px; right: 16px; z-index: 9000; pointer-events: none;";
   document.documentElement.appendChild(host);
 
-  const shadow = host.attachShadow({ mode: "open" });
+  // Closed shadow root — the YouTube page (or another extension running
+  // on YouTube) can't reach into our button via host.shadowRoot. Same
+  // rationale as src/content/shadow.ts.
+  const shadow = host.attachShadow({ mode: "closed" });
 
   const style = document.createElement("style");
   style.textContent = themeCss + `
+    /* Icon-only Practice button.
+     *
+     * Earlier versions wrapped the icon in a coloured gradient pill with
+     * a "Practice" text label. Users (rightly) flagged that the pill
+     * looked like fixed page chrome bolted onto the YouTube player. We
+     * dropped the pill background, the label, and the gradient so the
+     * icon reads as a small unobtrusive launcher — closer to how
+     * native YT player buttons feel. The link still carries title +
+     * aria-label so the action is discoverable on hover and to assistive
+     * tech. */
     .fw-yt-btn {
       pointer-events: auto;
-      display: inline-flex;
-      flex-direction: row;
-      align-items: center;
-      gap: 8px;
-      padding: 10px 14px;
-      /* Brand gradient — matches the chip + popup + extension icon. */
-      background: linear-gradient(135deg, var(--fw-brand-from), var(--fw-brand-to));
-      color: var(--fw-brand-ink);
-      text-decoration: none;
+      display: inline-grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      background: transparent;
       border: none;
-      border-radius: 999px;
-      font-family: var(--fw-font);
-      font-size: 13px;
-      line-height: 1;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-      white-space: nowrap;
-      box-shadow: var(--fw-shadow);
-      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+      border-radius: 50%;
+      text-decoration: none;
+      /* Soft shadow lifts it off the dark YouTube backdrop without
+       * needing a fill colour. */
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+      transition: transform 0.12s ease, filter 0.12s ease;
       user-select: none;
+      cursor: pointer;
     }
-    .fw-yt-btn > * { flex-shrink: 0; }
-    .fw-yt-btn:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .fw-yt-btn:hover {
+      transform: translateY(-1px) scale(1.06);
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+    }
     .fw-yt-btn[hidden] { display: none; }
     .fw-yt-btn-mark {
-      width: 18px; height: 18px; display: grid; place-items: center;
-      background: rgba(255,255,255,0.2); border-radius: 5px;
-      font-weight: 800; font-size: 11px;
-    }
-    .fw-yt-btn-mark--img {
-      background: transparent;
-      border-radius: 50%;
-      object-fit: contain;
+      width: 28px;
+      height: 28px;
       display: block;
+      object-fit: contain;
+      border-radius: 50%;
     }
   `;
   shadow.appendChild(style);
@@ -91,35 +98,34 @@ function mount(): Mount {
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   link.hidden = true;
-  // Build the label via createElement to avoid innerHTML. The string is
-  // static (no user input) so this isn't an XSS fix; it's hygiene —
-  // some Web Store reviewers reject any innerHTML even when safe, and
-  // the createElement path is identical in cost.
+  // Hover-discoverable label since the button is now icon-only. The
+  // assistive-tech audience gets the same string via aria-label, and
+  // hovering surfaces it for sighted users.
+  link.title = "Open in FluentWith — practice this video";
+  link.setAttribute("aria-label", "Open in FluentWith — practice this video");
   // Use the actual extension icon (loaded via chrome.runtime.getURL)
   // so the YouTube button matches the toolbar / chip / popup mark.
+  // The icon is the entire visible affordance now — no text label sits
+  // next to it.
   const mark = document.createElement("img");
-  mark.className = "fw-yt-btn-mark fw-yt-btn-mark--img";
+  mark.className = "fw-yt-btn-mark";
   mark.src = chrome.runtime.getURL("icons/32.png");
   mark.alt = "";
   mark.setAttribute("aria-hidden", "true");
-  const label = document.createElement("span");
-  label.textContent = "Practice";
-  link.append(mark, label);
+  link.append(mark);
   shadow.appendChild(link);
 
   return { host, shadow, link };
 }
 
-function getYoutubeId(): string | null {
-  if (location.hostname !== "www.youtube.com" && location.hostname !== "m.youtube.com") return null;
-  if (location.pathname !== "/watch") return null;
-  const v = new URLSearchParams(location.search).get("v");
-  if (!v || !/^[A-Za-z0-9_-]{11}$/.test(v)) return null;
-  return v;
+function getYoutubeIdLocal(): string | null {
+  // Re-exported via lib so captions.ts can use the same gate. Local
+  // alias keeps the call site short.
+  return getYoutubeId();
 }
 
 function refresh(m: Mount) {
-  const id = getYoutubeId();
+  const id = getYoutubeIdLocal();
   if (!id) {
     m.link.hidden = true;
     return;
@@ -131,11 +137,32 @@ function refresh(m: Mount) {
 
 function boot() {
   let m: Mount | null = null;
+  let removeFullscreenListener: (() => void) | null = null;
+
+  /** Sync the host's visibility with the browser's fullscreen state.
+   *
+   *  When YouTube enters fullscreen, the browser elevates `#movie_player`
+   *  to the top layer; everything else, including our host, is no
+   *  longer the user's focus. The Practice icon riding the corner of
+   *  the page would either disappear (correct, but noisy) or — on some
+   *  browsers — leak through over the video. Either way we don't want
+   *  it competing with the player chrome in fullscreen.
+   *
+   *  Theatre mode (which YouTube emulates with CSS only — no actual
+   *  fullscreen API call) is left alone: `document.fullscreenElement`
+   *  is null in theatre, so the icon stays visible. That matches how
+   *  YT's own corner controls behave. */
+  function applyFullscreenHide() {
+    if (!m) return;
+    const fs = !!document.fullscreenElement;
+    m.host.style.display = fs ? "none" : "";
+  }
 
   function attach() {
     if (m) return;
     m = mount();
     refresh(m);
+    applyFullscreenHide();
     let lastHref = location.href;
     function maybeRefresh() {
       if (m && location.href !== lastHref) {
@@ -146,12 +173,29 @@ function boot() {
     window.addEventListener("yt-navigate-finish", () => m && refresh(m));
     window.addEventListener("popstate", maybeRefresh);
     setInterval(maybeRefresh, 800);
+
+    // Fullscreen sync. Listener is module-global (not per-host) — we
+    // attach it once and remove it in detach() so disabling the
+    // setting doesn't leak listeners.
+    if (!removeFullscreenListener) {
+      const onFs = () => applyFullscreenHide();
+      document.addEventListener("fullscreenchange", onFs);
+      // Webkit prefix kept for Safari parity even though MV3 is
+      // Chromium-only today; harmless if unsupported.
+      document.addEventListener("webkitfullscreenchange", onFs as EventListener);
+      removeFullscreenListener = () => {
+        document.removeEventListener("fullscreenchange", onFs);
+        document.removeEventListener("webkitfullscreenchange", onFs as EventListener);
+      };
+    }
   }
 
   function detach() {
     if (!m) return;
     document.getElementById(HOST_ID)?.remove();
     m = null;
+    removeFullscreenListener?.();
+    removeFullscreenListener = null;
   }
 
   // Initial decision based on saved setting. Default true preserves
