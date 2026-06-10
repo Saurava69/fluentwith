@@ -153,10 +153,14 @@ export default function PrivacyPage() {
             which pages you visit; it does not contain any analytics or telemetry; it does not load remote
             code. The bundle that ships on the Chrome Web Store is the same bundle you can build locally
             from{" "}
-            <a href="https://github.com/" target="_blank" rel="noopener noreferrer">
-              the public repository
+            <a
+              href="https://github.com/Saurava69/FluentWithExtension"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              the public repository at github.com/Saurava69/FluentWithExtension
             </a>
-            .
+            {" "}(MIT licence).
           </p>
         </Section>
 

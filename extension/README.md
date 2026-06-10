@@ -6,6 +6,10 @@ definitions, and (optionally) save selections to your
 [FluentWith](https://fluentwith.com) account for spaced-repetition
 practice.
 
+Source: https://github.com/Saurava69/FluentWithExtension · MIT licence ·
+Reproducible builds — the bundle on the Chrome Web Store is built from
+this repository.
+
 ## What it does
 
 - **Translate** any word *or full sentence* into your native language

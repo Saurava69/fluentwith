@@ -71,7 +71,7 @@ PRIVACY-FORWARD
   • Explain runs entirely on your device via Chrome's built-in AI. The text never leaves your computer.
   • Only the optional Save action sends anything to fluentwith.com — and only when you click Save (the selection, the surrounding sentence, the page URL, and the page title).
   • Authentication uses a personal access token you generate at fluentwith.com/account/extension. Stored locally in chrome.storage.local; never synced. Revocable any time.
-  • No analytics. No tracking. No remote code. The bundle on the Chrome Web Store is built from the public source repository.
+  • No analytics. No tracking. No remote code. The bundle on the Chrome Web Store is built reproducibly from the public source repository at https://github.com/Saurava69/FluentWithExtension (MIT licence).
 
 REQUIREMENTS
   • Chrome 120+. Translate, Look up, and Save work everywhere.
@@ -84,7 +84,7 @@ KNOWN LIMITATIONS
   • Streaming services that render captions inside a `<video>` shadow root (Disney+ Hotstar, Coursera, Udemy, and similar) are silent for now — the cue text is not visible to extensions in that mode. YouTube is fully supported.
 
 LICENCE & SOURCE
-The extension's source code is publicly readable. Reproducible builds.
+The extension's source code is publicly readable on GitHub at https://github.com/Saurava69/FluentWithExtension under the MIT licence. Reproducible builds — the Chrome Web Store bundle is built from this exact source.
 
 SUPPORT
 support@fluentwith.com

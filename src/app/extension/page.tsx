@@ -37,6 +37,10 @@ import { SiteFooter } from "@/components/marketing/SiteFooter";
 
 const APP_URL = process.env.APP_URL || "https://fluentwith.com";
 const STORE_URL = process.env.NEXT_PUBLIC_CHROME_STORE_URL ?? null;
+// Public source repository for the extension. The bundle on the Chrome
+// Web Store is built reproducibly from this exact source. Reviewers and
+// privacy-conscious users can audit the code before installing.
+const SOURCE_URL = "https://github.com/Saurava69/FluentWithExtension";
 
 export const metadata: Metadata = {
   title: "Translate Any Sentence on the Web — FluentWith Chrome Extension",
@@ -122,7 +126,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "What data does the extension send?",
-    a: "Translation requests carry only the selected text plus a target-language code; they go directly from your browser to MyMemory. Look-ups go directly to the Free Dictionary API. Explain runs entirely on your device. Only the optional Save action sends anything to FluentWith, and only what you'd expect: the selected text, the surrounding sentence, the page URL, and the page title (plus the timestamped video URL when saved from a YouTube caption). No analytics, no tracking, no remote code. Source is publicly readable.",
+    a: "Translation requests carry only the selected text plus a target-language code; they go directly from your browser to MyMemory. Look-ups go directly to the Free Dictionary API. Explain runs entirely on your device. Only the optional Save action sends anything to FluentWith, and only what you'd expect: the selected text, the surrounding sentence, the page URL, and the page title (plus the timestamped video URL when saved from a YouTube caption). No analytics, no tracking, no remote code. The source is publicly readable on GitHub at github.com/Saurava69/FluentWithExtension.",
   },
   {
     q: "Does it work on Google Docs, Gmail, or Netflix?",
@@ -259,7 +263,16 @@ export default function ExtensionLandingPage() {
           Dictionary API. Explain runs entirely on-device via Chrome&apos;s built-in AI — nothing
           leaves your computer. Only the optional Save action talks to FluentWith, and only when
           you click it. No analytics, no tracking, no remote code. Source is publicly readable
-          (MIT licence).
+          on{" "}
+          <a
+            href={SOURCE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-[var(--color-ink)]"
+          >
+            GitHub
+          </a>
+          {" "}(MIT licence).
         </p>
       </section>
 
@@ -344,8 +357,16 @@ export default function ExtensionLandingPage() {
           Save action touches FluentWith&apos;s servers, and it sends only what you&apos;d
           expect: the word, the surrounding sentence, the page URL, the page title, and (on
           YouTube) the timestamped video URL. No background reading. No analytics. No tracking.
-          No remote code. The bundle on the Chrome Web Store is built reproducibly from a
-          publicly readable source repository under an MIT licence.
+          No remote code. The bundle on the Chrome Web Store is built reproducibly from{" "}
+          <a
+            href={SOURCE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline hover:text-[var(--color-ink)]"
+          >
+            our publicly readable source repository on GitHub
+          </a>
+          {" "}under an MIT licence.
         </p>
         <p className="text-base leading-relaxed text-[var(--color-ink-2)]">
           Free. The extension is free, FluentWith is free to sign up, and the speaking practice
