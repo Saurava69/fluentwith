@@ -106,9 +106,25 @@ export default function PrivacyPage() {
               browser; we never see this request.
             </li>
             <li>
-              <b>Explain</b> (Chrome 138+) - uses Chrome&apos;s built-in on-device AI (the Prompt API) to
-              generate a plain-language explanation of the selection. Runs entirely on your computer; no
-              network call leaves your device for this. Works on YouTube captions and on regular page text.
+              <b>Explain</b> - generates a plain-language explanation of your selection. Two paths,
+              picked automatically:
+              <ul className="ml-4 mt-1 flex flex-col gap-1">
+                <li>
+                  <b>Primary (on-device).</b> If your browser supports on-device AI (Chrome 138+
+                  with the built-in Prompt API), the explanation is generated entirely on your
+                  computer. No network call leaves your device for this path.
+                </li>
+                <li>
+                  <b>Fallback (server-side).</b> If your browser does not support on-device AI{" "}
+                  <em>and</em> you are signed into FluentWith, we fall back to a server-side model
+                  via <code>/api/ext/lookup</code>. In that path, the selected text is sent to
+                  FluentWith&apos;s servers (with your access token) so we can return a paraphrase.
+                  The fallback is only attempted when the on-device path is unavailable; it is
+                  never used when on-device is working. If you are not signed in, the Explain tab
+                  is hidden silently — we never silently exfiltrate text to the server.
+                </li>
+              </ul>
+              Works on YouTube captions and on regular page text.
             </li>
             <li>
               <b>YouTube captions</b> - on youtube.com and m.youtube.com, the extension lets you click a

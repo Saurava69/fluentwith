@@ -16,8 +16,11 @@ this repository.
   using MyMemory (free, no API key, 50+ languages).
 - **Look up** any English word using the Free Dictionary API — meaning,
   IPA, part of speech, examples.
-- **Explain simply** using Chrome's built-in on-device AI (Prompt API).
-  Nothing leaves your computer for this.
+- **Explain simply** — primary path uses Chrome's built-in on-device
+  AI (Prompt API, Chrome 138+); when that's unavailable and you're
+  signed into FluentWith, falls back to a server-side model. On-device
+  is preferred whenever possible; the fallback only fires if your
+  browser can't do on-device AI.
 - **Save** (optional, requires a FluentWith account) so the words you
   encounter while browsing flow into spaced-repetition flashcards and
   AI speaking drills at fluentwith.com.
@@ -104,8 +107,24 @@ What stays on your device:
   happen from the extension's background service worker, which sends
   only the word/sentence to those services. No FluentWith server
   involvement.
-- **Explain** runs entirely on-device via Chrome's built-in AI.
+- **Explain (on-device path)** — when your browser supports Chrome's
+  built-in Prompt API (Chrome 138+), the explanation is generated
+  entirely on-device via the Prompt API. Nothing leaves your computer.
 - Your access token lives only in `chrome.storage.local` (not synced).
+
+When **Explain** can't run on-device (browser too old / Prompt API
+unavailable), and you are signed into FluentWith, Explain falls back
+to a server-side model:
+
+- The extension sends the selected text (capped at 600 chars) to
+  `/api/ext/lookup` on fluentwith.com with your access token. The
+  server returns a short paraphrase. This is the only path where
+  Explain text leaves your device.
+- The fallback is only attempted when the on-device path is
+  unavailable; it is never used when on-device works.
+- If you are NOT signed in and on-device is unavailable, the Explain
+  tab is hidden silently — we never silently exfiltrate text to the
+  server.
 
 What leaves your device, and only when you click **Save**:
 

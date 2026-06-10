@@ -118,15 +118,15 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "Which browsers does it support?",
-    a: "Chrome 120+ and Chromium-based browsers (Edge, Brave, Arc). The on-device Explain feature requires Chrome 138+ with the built-in AI enabled. If your browser version doesn't support on-device AI, the rest of the extension still works — Translate, Look up, and Save are unaffected.",
+    a: "Chrome 120+ and Chromium-based browsers (Edge, Brave, Arc). Explain prefers Chrome's on-device AI (Chrome 138+ with the built-in Prompt API enabled). If your browser doesn't support on-device AI and you're signed into FluentWith, Explain falls back to a server-side model. If neither is available, the Explain tab is hidden silently — Translate, Look up, and Save still work normally.",
   },
   {
     q: "How is this different from other translator or dictionary extensions?",
-    a: "Three things. First, sentence-level translation — most dictionary extensions only handle single words; we translate full sentences in the same chip. Second, the Explain feature runs entirely on-device via Chrome's Prompt API, so paraphrases never leave your computer. Third, the optional practice loop — when you do save, the word automatically becomes a spaced-repetition flashcard and surfaces in AI speaking drills, so vocabulary actually ends up in your speech rather than in a forgotten list.",
+    a: "Three things. First, sentence-level translation — most dictionary extensions only handle single words; we translate full sentences in the same chip. Second, Explain prefers Chrome's on-device Prompt API, so when your browser supports it the paraphrase is generated entirely on your computer with no network roundtrip; if your browser doesn't support on-device AI we fall back to a server-side model (only when you're signed in). Third, the optional practice loop — when you do save, the word automatically becomes a spaced-repetition flashcard and surfaces in AI speaking drills, so vocabulary actually ends up in your speech rather than in a forgotten list.",
   },
   {
     q: "What data does the extension send?",
-    a: "Translation requests carry only the selected text plus a target-language code; they go directly from your browser to MyMemory. Look-ups go directly to the Free Dictionary API. Explain runs entirely on your device. Only the optional Save action sends anything to FluentWith, and only what you'd expect: the selected text, the surrounding sentence, the page URL, and the page title (plus the timestamped video URL when saved from a YouTube caption). No analytics, no tracking, no remote code. The source is publicly readable on GitHub at github.com/Saurava69/FluentWithExtension.",
+    a: "Translation requests carry only the selected text plus a target-language code; they go directly from your browser to MyMemory. Look-ups go directly to the Free Dictionary API. Explain runs on-device when your browser supports it (Chrome 138+); when it doesn't and you're signed into FluentWith, the selected text is sent to our server-side model — that's the only path where Explain text leaves your device, and it requires you to be signed in. Save sends the selection, the surrounding sentence, the page URL, and the page title (plus the timestamped video URL when saved from a YouTube caption). No analytics, no tracking, no remote code. The source is publicly readable on GitHub at github.com/Saurava69/FluentWithExtension.",
   },
   {
     q: "Does it work on Google Docs, Gmail, or Netflix?",
@@ -260,10 +260,11 @@ export default function ExtensionLandingPage() {
         <h3 className="text-base font-semibold tracking-tight">Private by design</h3>
         <p className="text-sm leading-relaxed text-[var(--color-ink-2)]">
           Translation goes direct from your browser to MyMemory. Look-ups go direct to the Free
-          Dictionary API. Explain runs entirely on-device via Chrome&apos;s built-in AI — nothing
-          leaves your computer. Only the optional Save action talks to FluentWith, and only when
-          you click it. No analytics, no tracking, no remote code. Source is publicly readable
-          on{" "}
+          Dictionary API. Explain prefers Chrome&apos;s built-in on-device AI (Chrome 138+) — when
+          your browser supports it, nothing leaves your computer; otherwise, if you&apos;re signed
+          into FluentWith, Explain falls back to our server. Only the Save action and the Explain
+          fallback ever talk to FluentWith, and only when you ask for them. No analytics, no
+          tracking, no remote code. Source is publicly readable on{" "}
           <a
             href={SOURCE_URL}
             target="_blank"
@@ -324,9 +325,13 @@ export default function ExtensionLandingPage() {
           line is confusing. Highlight a sentence on any page and the chip translates it into
           your native language — Hindi, Spanish, French, German, Portuguese, Japanese, Chinese,
           Arabic, or Russian today, with more on the way. The Explain tab takes the same input
-          and rewrites it in plain English, generated entirely on-device by Chrome&apos;s built-in
-          Prompt API (Chrome 138+). Nothing leaves your computer for an explanation, which means
-          no rate limits and no privacy trade-off.
+          and rewrites it in plain English. When your browser supports Chrome&apos;s built-in
+          Prompt API (Chrome 138+), the explanation is generated entirely on-device — nothing
+          leaves your computer, so there are no rate limits and no privacy trade-off. When your
+          browser doesn&apos;t support on-device AI and you&apos;re signed into FluentWith,
+          Explain falls back to a server-side model so the feature still works; if you&apos;re
+          not signed in, the Explain tab is hidden silently rather than quietly sending text to
+          our servers.
         </p>
         <p className="text-base leading-relaxed text-[var(--color-ink-2)]">
           The YouTube layer matters because video is where most learners actually hear the
@@ -353,10 +358,13 @@ export default function ExtensionLandingPage() {
           Privacy was a hard constraint from day one. The extension only does anything when you
           actively select text or click a caption word. Translation requests go straight from
           your browser to MyMemory; we never see them. Look-ups go straight to the Free
-          Dictionary API; we never see those either. Explain runs on-device. Only the optional
-          Save action touches FluentWith&apos;s servers, and it sends only what you&apos;d
-          expect: the word, the surrounding sentence, the page URL, the page title, and (on
-          YouTube) the timestamped video URL. No background reading. No analytics. No tracking.
+          Dictionary API; we never see those either. Explain runs on-device when your browser
+          supports it; when it doesn&apos;t and you&apos;re signed in, the selected text is sent
+          to our server-side model — that&apos;s the only path where Explain text leaves your
+          device, and it requires you to be signed in. The optional Save action sends only what
+          you&apos;d expect: the word, the surrounding sentence, the page URL, the page title,
+          and (on YouTube) the timestamped video URL. No background reading. No analytics. No
+          tracking.
           No remote code. The bundle on the Chrome Web Store is built reproducibly from{" "}
           <a
             href={SOURCE_URL}

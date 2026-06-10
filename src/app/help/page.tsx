@@ -54,11 +54,13 @@ export default function HelpPage() {
             Yes — optional. The{" "}
             <Link href="/extension" className="underline">FluentWith Chrome extension</Link>{" "}
             translates any word or sentence on the web into your native language, looks up
-            definitions, and explains tricky lines on-device with Chrome&apos;s built-in AI. On
-            YouTube, you can click any word inside a caption to look it up — the video pauses
-            around the popover. Saving is optional; saved words flow into your spaced-repetition
-            queue and AI speaking drills. It&apos;s free, works on Chrome / Edge / Brave / Arc,
-            and you don&apos;t need it to use FluentWith — the main app works on its own.
+            definitions, and explains tricky lines (Explain prefers Chrome&apos;s built-in
+            on-device AI in Chrome 138+, and falls back to a server-side model when on-device
+            isn&apos;t available and you&apos;re signed in). On YouTube, you can click any word
+            inside a caption to look it up — the video pauses around the popover. Saving is
+            optional; saved words flow into your spaced-repetition queue and AI speaking drills.
+            It&apos;s free, works on Chrome / Edge / Brave / Arc, and you don&apos;t need it to
+            use FluentWith — the main app works on its own.
           </Faq>
         </section>
 

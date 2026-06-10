@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import { auth, signIn } from "@/lib/auth";
 
 interface LoginPageProps {
@@ -72,6 +73,19 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       <p className="text-center text-[11px] text-[var(--color-mute)]">
         We store your email + display name. No password. Sign out any time.
       </p>
+
+      {/* Escape hatch back to the marketing site. Without this, a
+          visitor who landed here from a Google search and changed
+          their mind has nowhere to go but the browser back button —
+          which is fine when there's history but breaks for direct
+          links. Quiet styling so it doesn't compete with the Google
+          sign-in button above. */}
+      <Link
+        href="/"
+        className="text-center text-xs text-[var(--color-mute)] underline-offset-4 hover:text-[var(--color-ink)] hover:underline"
+      >
+        ← Back to fluentwith.com
+      </Link>
     </main>
   );
 }

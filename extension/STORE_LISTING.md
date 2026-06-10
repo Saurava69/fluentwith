@@ -34,7 +34,7 @@ Highlight a word, a phrase, or a whole sentence on any page. A small icon appear
 
   • Translate — full word or full sentence into your native language (50+ languages, via MyMemory).
   • Look up — meaning, IPA pronunciation, part of speech, examples (via the public Free Dictionary API).
-  • Explain — a plain-English paraphrase generated on your device using Chrome's built-in on-device AI (Chrome 138+). Nothing leaves your computer.
+  • Explain — a plain-English paraphrase. Primary path uses Chrome's built-in on-device AI (Chrome 138+) — nothing leaves your computer when on-device runs. If your browser doesn't support on-device AI and you're signed into FluentWith, Explain falls back to a server-side model. If neither path is available (no on-device AI and not signed in), the Explain tab is hidden silently.
   • Save (optional) — keep the selection in your FluentWith vocabulary library for spaced-repetition review and AI speaking drills.
 
 WORKS ON YOUTUBE
@@ -68,15 +68,16 @@ PRIVACY-FORWARD
   • The extension only does anything when you select text or click a caption word. It does not read page content otherwise.
   • Translation requests go directly from your browser to MyMemory. We never see them.
   • Dictionary look-ups go directly to the Free Dictionary API. We never see them.
-  • Explain runs entirely on your device via Chrome's built-in AI. The text never leaves your computer.
-  • Only the optional Save action sends anything to fluentwith.com — and only when you click Save (the selection, the surrounding sentence, the page URL, and the page title).
+  • Explain — on-device path: when your browser supports Chrome's built-in Prompt API (Chrome 138+), the explanation is generated entirely on your computer. Nothing leaves your device for this path.
+  • Explain — server fallback: when your browser doesn't support on-device AI AND you are signed into FluentWith, Explain falls back to a server-side model. The selected text (capped at 600 chars) is sent to fluentwith.com along with your access token. The fallback is only attempted when the on-device path is unavailable. If you are not signed in and on-device is unavailable, the Explain tab is hidden silently — we never silently exfiltrate text to the server.
+  • Only the Save action and the Explain server-fallback talk to fluentwith.com. Save is opt-in (you click Save) and sends the selection, the surrounding sentence, the page URL, and the page title (plus the timestamped video URL when saved from a YouTube caption).
   • Authentication uses a personal access token you generate at fluentwith.com/account/extension. Stored locally in chrome.storage.local; never synced. Revocable any time.
   • No analytics. No tracking. No remote code. The bundle on the Chrome Web Store is built reproducibly from the public source repository at https://github.com/Saurava69/FluentWithExtension (MIT licence).
 
 REQUIREMENTS
   • Chrome 120+. Translate, Look up, and Save work everywhere.
-  • Explain requires Chrome 138+ with on-device AI enabled. If your version doesn't support it, the Explain tab is hidden silently.
-  • A FluentWith account is optional and only needed for Save + practice.
+  • Explain prefers Chrome 138+ with on-device AI enabled (entirely on-device, no server). If your browser doesn't support on-device AI but you're signed into FluentWith, Explain falls back to a server-side model. If neither is available, the Explain tab is hidden silently.
+  • A FluentWith account is optional. It's required for Save + practice, and for the Explain server-fallback when your browser can't do on-device AI.
 
 KNOWN LIMITATIONS
   • Google Docs renders text in a <canvas>, so the browser's selection API can't read it. The icon won't appear there.
@@ -155,7 +156,13 @@ The "Translate" action calls MyMemory (a free translation service) to translate 
 
 #### Host permission: `https://fluentwith.com/*`
 ```
-The optional "Save" action sends the user's selection (plus the surrounding sentence, page URL, and page title) to the user's authenticated account on fluentwith.com so the saved word appears in their vocabulary library for later spaced-repetition practice. The popup also reads the user's recent saves and the email associated with the access token. All requests carry the personal access token from chrome.storage.local. This call is initiated only when the user clicks Save (or when the popup is opened). Translate, Look up, and Explain do NOT touch fluentwith.com.
+Two distinct flows touch this host:
+
+(1) The optional "Save" action sends the user's selection (plus the surrounding sentence, page URL, and page title) to the user's authenticated account on fluentwith.com so the saved word appears in their vocabulary library for later spaced-repetition practice. The popup also reads the user's recent saves and the email associated with the access token. All requests carry the personal access token from chrome.storage.local. This call is initiated only when the user clicks Save (or when the popup is opened).
+
+(2) The Explain server-fallback. Explain primarily uses Chrome's built-in on-device Prompt API (Chrome 138+), which generates the paraphrase entirely on the user's device with no network call. When the on-device API is unavailable AND the user is signed into FluentWith, the extension falls back to a server-side model: the selected text (capped at 600 characters) is sent to fluentwith.com/api/ext/lookup with the access token, and the server returns a short paraphrase. The fallback is never used when the on-device path is working, and is never used when the user is not signed in (in that case the Explain tab is hidden silently). This is the only path where Explain text leaves the user's device.
+
+Translate and Look up never touch fluentwith.com — they go directly from the browser to MyMemory and the Free Dictionary API respectively.
 ```
 
 #### Host permission / content script match pattern: `<all_urls>`
@@ -174,8 +181,8 @@ Two YouTube-specific content scripts run only on youtube.com and m.youtube.com. 
 **Yes.**
 
 #### Categories of data the extension collects (check all that apply)
-- ✅ **Authentication information** — the optional personal access token (`flw_…`) the user pastes into Options; stored in chrome.storage.local. Used only to authenticate Save and whoami requests to fluentwith.com.
-- ✅ **Website content** — the user's selected text, the surrounding sentence, the page URL, and the page title — but ONLY when the user clicks Save. Sent to fluentwith.com so the user can practice the word later. Translation requests carry only the selected text (no URL, no page context) and go to MyMemory directly.
+- ✅ **Authentication information** — the optional personal access token (`flw_…`) the user pastes into Options; stored in chrome.storage.local. Used to authenticate Save, whoami, and the Explain server-fallback requests to fluentwith.com.
+- ✅ **Website content** — the user's selected text, the surrounding sentence, the page URL, and the page title — sent to fluentwith.com when the user clicks Save. The selected text alone (capped at 600 chars, no surrounding context) is also sent to fluentwith.com when the Explain server-fallback fires (when on-device AI is unavailable AND the user is signed in). Translation requests carry only the selected text (no URL, no page context) and go to MyMemory directly.
 - ❌ Personally identifiable information (no name / address / phone)
 - ❌ Health information
 - ❌ Financial / payment information
