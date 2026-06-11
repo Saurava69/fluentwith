@@ -17,7 +17,7 @@ import type {
 
 export type ExtMessage =
   | { type: "WORD_LOOKUP"; headword: string }
-  | { type: "TRANSLATE"; text: string; targetLang: string }
+  | { type: "TRANSLATE"; text: string; targetLang: string; sourceLang?: string }
   | { type: "SAVE"; payload: ExtensionSavePayload }
   | { type: "WHOAMI" }
   | { type: "EXPLAIN_FALLBACK"; text: string; kind: "word" | "sentence" };

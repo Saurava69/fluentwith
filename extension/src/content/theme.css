@@ -226,6 +226,99 @@ button {
 }
 
 .fw-muted { color: var(--fw-mute); font-size: 12px; }
+
+/* Inline language picker — sits inside the Translate tab's "English →"
+   label and reads as text rather than a form control. We strip the
+   native chrome (border, padding, background) so the <select> blends
+   into the surrounding muted line, then add a thin dotted underline
+   that becomes solid + ink-coloured on hover so the user spots it as
+   interactive. The chevron is the OS default so it's always
+   recognisable; no custom SVG arrow to maintain. */
+.fw-lang-picker {
+  appearance: none;
+  -webkit-appearance: none;
+  background: none;
+  border: none;
+  padding: 0 16px 0 0;
+  margin: 0;
+  font: inherit;
+  font-size: 12px;
+  line-height: inherit;
+  color: var(--fw-mute);
+  cursor: pointer;
+  text-decoration: underline dotted var(--fw-mute);
+  text-underline-offset: 3px;
+  /* Native chevron via background-image so the <select> still feels
+     like a dropdown without the OS-shipped chrome. Inline data-URI
+     keeps the icon scoped to the shadow root and avoids loading an
+     extra asset from web_accessible_resources. */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' fill='none' stroke='%238d8b86' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: 10px 10px;
+}
+.fw-lang-picker:hover,
+.fw-lang-picker:focus {
+  color: var(--fw-ink);
+  text-decoration-style: solid;
+  text-decoration-color: var(--fw-ink);
+  outline: none;
+}
+.fw-lang-picker option {
+  /* Native option list: use the surface ink/paper colours so the
+     dropdown matches the popover even when the OS theme is dark. */
+  color: var(--fw-ink);
+  background: var(--fw-paper);
+}
+
+/* Container for the "English ⇄ Hindi" line. Flex with small gaps so the
+   text label, swap button, and dropdown sit on one row even when the
+   language label is long ("Chinese (Traditional)"). The row stays on
+   one line on the popover's narrow width because the only flexible
+   child is the <select>, which collapses to its content.
+
+   `[data-reversed]` flips the visual order WITHOUT reordering the JSX
+   children — the <select> stays at the same DOM position across the
+   reverse, so React reuses the native element and the user's first
+   dropdown interaction after the swap doesn't desync (which produces
+   an off-by-one selection bug). The swap button stays visually in the
+   middle in both modes because `row-reverse` reverses the order of all
+   children, and we put the swap as the middle JSX child. */
+.fw-lang-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.fw-lang-row[data-reversed="true"] {
+  flex-direction: row-reverse;
+}
+
+/* The swap button between source and target. Borderless, inherits
+   colour from .fw-muted, scales up slightly on hover so users notice
+   the interactivity. The arrow glyph (⇄) is the same chevron weight as
+   the language picker's chevron — visually they read as a pair. */
+.fw-lang-swap {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0 2px;
+  margin: 0;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--fw-mute);
+  cursor: pointer;
+  border-radius: 3px;
+  transition: color 80ms ease, transform 120ms ease;
+}
+.fw-lang-swap:hover,
+.fw-lang-swap:focus {
+  color: var(--fw-ink);
+  transform: scaleX(-1);
+  outline: none;
+}
+
 .fw-attribution {
   color: var(--fw-mute);
   font-size: 11px;

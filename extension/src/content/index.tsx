@@ -201,3 +201,43 @@ hostObserver.observe(document.documentElement, { childList: true, subtree: false
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") ensureMounted();
 });
+
+// (4) Extension reload / update — the bridge to the service worker is
+//     severed. `chrome.runtime.id` becomes undefined; any chrome.* call
+//     after that throws "Extension context invalidated". We detect this
+//     by polling `chrome.runtime.id` on a slow interval (cheap — pure
+//     property access, no IPC). On the first tick where it's gone, we
+//     tear down the React tree so the user sees a clean page rather
+//     than a ghost UI that crashes on every interaction.
+//
+//     We don't try to re-inject ourselves: only the browser can do
+//     that, and it does — automatically, on the next navigation. Until
+//     the user reloads the tab, FluentWith is simply absent. That's
+//     the correct UX: no broken popover, no error toasts, no console
+//     spam.
+//
+//     2-second polling is the sweet spot: fast enough that a user who
+//     reloads the extension and immediately interacts won't see a
+//     stale UI, slow enough that the extension's CPU footprint on
+//     idle pages is negligible.
+const livenessTimer = window.setInterval(() => {
+  let alive = false;
+  try {
+    alive = !!chrome?.runtime?.id;
+  } catch {
+    alive = false;
+  }
+  if (!alive) {
+    window.clearInterval(livenessTimer);
+    teardown();
+  }
+}, 2000);
+
+function teardown(): void {
+  try { booted?.root.unmount(); } catch { /* tree may already be gone */ }
+  booted = undefined;
+  document.getElementById("fluentwith-overlay-host")?.remove();
+  // Disconnect the host observer so we don't fight ourselves trying
+  // to re-mount into a dead context.
+  hostObserver.disconnect();
+}

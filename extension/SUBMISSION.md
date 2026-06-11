@@ -84,9 +84,30 @@ npm run zip         # produces fluentwith-ext-1.0.0.zip
      — should show your email.
    - Save a word from a page. It should appear in
      `https://fluentwith.com/app/saved`.
-5. **Note the extension ID** that Chrome assigns (shown on the
-   extensions page under the FluentWith card). You'll need it once,
-   in step P3.6 below, to allow CORS from the prod server.
+5. **Note the unpacked-load extension ID** that Chrome assigns to
+   your local install (shown on the extensions page under the
+   FluentWith card, e.g. `da2a0f4a...`). This is DIFFERENT from the
+   ID Chrome Web Store assigns to the published listing — see below.
+
+### About extension IDs (read once)
+
+Chrome assigns extension IDs at TWO different points and they don't
+match:
+
+  - **Unpacked-load ID** (`chrome://extensions` → Load unpacked):
+    derived from the path on disk + your local profile. Different on
+    every dev machine and changes if you move the dist folder.
+  - **Published ID** (Chrome Web Store): assigned the moment you
+    create the draft item in the dev dashboard. **It does not change
+    at any point** — same ID through draft → review → published →
+    every future update. End users install at this ID forever.
+
+The published ID for FluentWith is **`fokdfojbjkangaddjbjjlmmiaanljbcn`**
+(visible in the dashboard URL when you have the item open). Keep it
+written down somewhere — it's the canonical extension URL forever:
+`chrome-extension://fokdfojbjkangaddjbjjlmmiaanljbcn/`.
+
+You'll need this value below for CORS configuration on the server.
 
 ---
 
@@ -194,23 +215,43 @@ folder.
 - Hit **Submit for review** at the top right.
 - You'll see status **In review**.
 
-### P3.6 — Once approved (allow CORS for the published extension ID)
-The Chrome Web Store assigns a final extension ID after publish (it
-matches the unpacked-load ID **only** if you set a manifest `key`
-field, which we deliberately don't to keep dev installs separate).
+### P3.6 — Allow CORS for the published extension ID
 
-After publish:
-1. Note the new extension ID from the public listing URL —
-   `https://chrome.google.com/webstore/detail/<id>`.
-2. On the FluentWith server, add the corresponding origin to
-   `EXTENSION_ALLOWED_ORIGINS` in your production env:
+The published extension ID is **`fokdfojbjkangaddjbjjlmmiaanljbcn`**.
+This ID was assigned by Chrome Web Store the moment the draft item
+was created and does not change through review, approval, or any
+future update.
+
+The unpacked-load ID (the one that appears at `chrome://extensions`
+when you Load unpacked your `dist/` folder) is DIFFERENT — derived
+from the path on disk plus your local profile. The dev ID and the
+published ID are unrelated and both need to be allow-listed for save
+requests to work from both surfaces.
+
+**Do this NOW** (don't wait for approval — once approved, save
+requests start failing immediately if the server isn't ready):
+
+1. On the FluentWith production server, set
+   `EXTENSION_ALLOWED_ORIGINS` in your production env to include the
+   published ID:
    ```
-   EXTENSION_ALLOWED_ORIGINS=chrome-extension://<published-extension-id>
+   EXTENSION_ALLOWED_ORIGINS=chrome-extension://fokdfojbjkangaddjbjjlmmiaanljbcn
    ```
-   (Comma-separate if you want both the dev unpacked ID and the
-   published ID to work.)
-3. Redeploy. Until you do, save requests from the published
-   extension will be blocked by CORS.
+
+2. If you also want your local dev unpacked-load to keep working
+   against production (e.g. for QA against prod), comma-separate
+   both IDs:
+   ```
+   EXTENSION_ALLOWED_ORIGINS=chrome-extension://fokdfojbjkangaddjbjjlmmiaanljbcn,chrome-extension://<your-local-dev-id>
+   ```
+
+3. Redeploy. Verify the env var is live by curling
+   `https://fluentwith.com/api/ext/whoami` from a published-extension
+   context after install.
+
+4. Local dev (`npm run dev`) ignores `EXTENSION_ALLOWED_ORIGINS` and
+   accepts any `chrome-extension://` origin — see `src/lib/cors.ts`.
+   So local iteration doesn't need the env var; only production does.
 
 ---
 

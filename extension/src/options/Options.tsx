@@ -9,18 +9,7 @@ import { useEffect, useState } from "react";
 import { getSettings, setSettings, setWhoamiCache } from "@/lib/storage";
 import type { ExtSettings } from "@/lib/types";
 import { whoami, FluentwithApiError, resolveSafeApiBase } from "@/lib/api";
-
-const LANGS: Array<{ code: string; label: string }> = [
-  { code: "hi", label: "Hindi" },
-  { code: "es", label: "Spanish" },
-  { code: "fr", label: "French" },
-  { code: "de", label: "German" },
-  { code: "pt", label: "Portuguese" },
-  { code: "ja", label: "Japanese" },
-  { code: "zh", label: "Chinese" },
-  { code: "ar", label: "Arabic" },
-  { code: "ru", label: "Russian" },
-];
+import { LANGS } from "@/lib/languages";
 
 export function Options() {
   const [s, setS] = useState<ExtSettings | null>(null);

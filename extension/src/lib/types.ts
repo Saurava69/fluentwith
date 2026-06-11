@@ -44,8 +44,26 @@ export interface ExtSettings {
   /** Show the chip immediately for a single-word selection (vs requiring
    *  a click on a tiny dot). Default true. */
   autoShowOnSelect: boolean;
-  /** ISO 639-1 target language for the Translate tab. */
+  /** ISO 639-1 target language for the Translate tab. When
+   *  `translateSourceIsEnglish` is true (default), this is the
+   *  *target* language. When false, this is the *source* language
+   *  (the user is reading non-English text and wants it translated
+   *  into English). The dropdown always controls this field; the
+   *  swap button toggles which side it represents. */
   targetLanguage: string;
+  /** Translate direction.
+   *
+   *    true  → English → {targetLanguage}   (default — the product
+   *            assumes English-on-the-web is the reading material).
+   *    false → {targetLanguage} → English   (the user is reading
+   *            non-English text and wants the English meaning).
+   *
+   *  We keep the dropdown wired to a single ISO code and let this
+   *  flag flip the interpretation, rather than carrying separate
+   *  source/target codes. The product never wants
+   *  {non-English} → {other non-English}; one of the two sides is
+   *  always English. */
+  translateSourceIsEnglish: boolean;
   /** Light / Dark / Match the page (best-effort). */
   theme: "light" | "dark" | "system";
   /** Show the floating "Practice" button on YouTube watch pages. Default
@@ -72,6 +90,7 @@ export const DEFAULT_SETTINGS: ExtSettings = {
   apiBaseOverride: "",
   autoShowOnSelect: true,
   targetLanguage: "hi",
+  translateSourceIsEnglish: true,
   theme: "system",
   enableYoutubeButton: true,
   enableYoutubeCaptionLookup: true,

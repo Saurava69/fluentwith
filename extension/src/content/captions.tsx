@@ -689,6 +689,24 @@ function boot(): void {
       attach();
     }
   });
+
+  // Liveness poll — same pattern as the generic content script in
+  // index.tsx. When the user reloads the extension while this YouTube
+  // tab is open, `chrome.runtime.id` becomes undefined; we tear down
+  // the captions overlay and stop polling. The browser will re-inject
+  // the script automatically on the next navigation.
+  const livenessTimer = window.setInterval(() => {
+    let alive = false;
+    try {
+      alive = !!chrome?.runtime?.id;
+    } catch {
+      alive = false;
+    }
+    if (!alive) {
+      window.clearInterval(livenessTimer);
+      detach();
+    }
+  }, 2000);
 }
 
 /** Factory for the delegated click handler. Pulled out of attach() so

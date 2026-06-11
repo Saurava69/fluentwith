@@ -2,7 +2,7 @@
   "name": "fluentwith-extension",
   "private": true,
   "version": "1.0.0",
-  "description": "FluentWith — select any word or sentence on the web and save it for English practice.",
+  "description": "FluentWith: Translate any word or sentence, explain YouTube captions, look up definitions, and save what's worth practicing.",
   "type": "module",
   "scripts": {
     "dev": "vite --mode development",

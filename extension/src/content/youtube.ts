@@ -213,6 +213,23 @@ function boot() {
     if (next.enableYoutubeButton === false) detach();
     else if (next.enableYoutubeButton === true) attach();
   });
+
+  // Liveness poll — see content/index.tsx for the rationale. On
+  // extension reload, `chrome.runtime.id` becomes undefined; we tear
+  // down the Practice button so it doesn't sit there as a dead UI
+  // element until the user reloads the YouTube tab.
+  const livenessTimer = window.setInterval(() => {
+    let alive = false;
+    try {
+      alive = !!chrome?.runtime?.id;
+    } catch {
+      alive = false;
+    }
+    if (!alive) {
+      window.clearInterval(livenessTimer);
+      detach();
+    }
+  }, 2000);
 }
 
 boot();

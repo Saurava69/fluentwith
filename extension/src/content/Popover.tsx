@@ -22,6 +22,8 @@ import type { ExtMessage, ExtResponse, WordLookupResponse, TranslateResponse, Sa
 import { explainSimplyAvailable, explainSimplyStream } from "@/lib/promptApi";
 import { sha256Hex, normalizeSentence } from "@/lib/hash";
 import { isSupported as isTtsSupported, speak } from "@/lib/tts";
+import { LANGS, labelForCode } from "@/lib/languages";
+import { setSettings, ExtensionContextInvalidatedError } from "@/lib/storage";
 
 type Tab = "meaning" | "translate" | "explain";
 
@@ -143,26 +145,57 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
   }, [selection.kind, selection.text]);
 
   // Lazy-load translation when its tab is first opened.
+  //
+  // Direction rule: settings.translateSourceIsEnglish flips which side
+  // is English. The dropdown always controls the non-English code; the
+  // swap button toggles the boolean. We derive (sourceLang, targetLang)
+  // here and forward both to the TRANSLATE message so the background
+  // SW can pass them through to MyMemory's `langpair` parameter as-is.
+  const sourceLang = settings.translateSourceIsEnglish ? "en" : settings.targetLanguage;
+  const targetLang = settings.translateSourceIsEnglish ? settings.targetLanguage : "en";
+  // Translate fetcher. Runs whenever the tab is the translate tab and
+  // the (text, sourceLang, targetLang) tuple changes. The effect is
+  // self-cancelling: if the user picks a different language while a
+  // request is in flight, the cleanup sets `cancelled` and the prior
+  // run's response handlers become no-ops. Without that, a previous-
+  // language response could arrive AFTER the new-language one and
+  // clobber it on screen.
+  //
+  // We do NOT gate on the `translation` value — gating on translation
+  // (e.g. "skip if already loaded") creates a stuck-loading bug after
+  // any user action that resets translation to undefined, because the
+  // effect would either no-op or fight the picker handler. Letting the
+  // effect always run on dep changes is safer; the cancellation is
+  // what prevents stale writes.
   useEffect(() => {
-    if (tab !== "translate" || translation !== undefined) return;
+    if (tab !== "translate") return;
+    let cancelled = false;
     setTranslation(null);
     setTranslationErr(null);
-    void chrome.runtime
+    chrome.runtime
       .sendMessage<ExtMessage, ExtResponse>({
         type: "TRANSLATE",
         text: selection.text,
-        targetLang: settings.targetLanguage,
+        targetLang,
+        sourceLang,
       })
       .then((res) => {
+        if (cancelled) return;
         const r = res as TranslateResponse;
         if (r.ok) {
-          setTranslation({ text: r.translated, lang: settings.targetLanguage });
+          setTranslation({ text: r.translated, lang: targetLang });
         } else {
           setTranslationErr(r.error);
         }
       })
-      .catch((e) => setTranslationErr(String(e?.message ?? e)));
-  }, [tab, selection.text, settings.targetLanguage, translation]);
+      .catch((e) => {
+        if (cancelled) return;
+        setTranslationErr(humaniseChromeError(e));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, selection.text, sourceLang, targetLang]);
 
   // Lazy-load Explain when its tab is first opened.
   //
@@ -245,7 +278,7 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
           setExplainErr(res.error || "Explain failed.");
         }
       } catch (err) {
-        if (!cancelled) setExplainErr(err instanceof Error ? err.message : String(err));
+        if (!cancelled) setExplainErr(humaniseChromeError(err));
       }
     })().finally(() => {
       if (!cancelled) setExplainLoading(false);
@@ -370,7 +403,7 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
         onToast(`Save failed: ${res.error}`);
       }
     } catch (err) {
-      onToast(`Save failed: ${err instanceof Error ? err.message : String(err)}`);
+      onToast(`Save failed: ${humaniseChromeError(err)}`);
     } finally {
       setSaving(false);
     }
@@ -415,9 +448,35 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
         {tab === "translate" && (
           <TranslateTab
             text={selection.text}
-            targetLang={settings.targetLanguage}
+            otherLang={settings.targetLanguage}
+            sourceIsEnglish={settings.translateSourceIsEnglish}
             translation={translation}
             error={translationErr}
+            // Picking a language here writes through to chrome.storage.local
+            // via setSettings, which fires storage.onChanged in the content
+            // script, which re-projects ExtSettings → ContentSettings, which
+            // updates `settings.targetLanguage`, which re-runs the translate
+            // effect (it already depends on the derived source/target). The
+            // popover stays open and the new translation streams in. The
+            // change persists, so the next selection on any page also
+            // defaults to the chosen language and the Options dropdown
+            // stays in sync.
+            onChangeOtherLang={(code) => {
+              // Reset the in-flight translation so the spinner shows while
+              // the new one fetches; otherwise the stale translation hangs
+              // around for a tick before the effect re-runs.
+              setTranslation(undefined);
+              setTranslationErr(null);
+              persistSettingsChange({ targetLanguage: code }, onToast);
+            }}
+            onSwap={() => {
+              setTranslation(undefined);
+              setTranslationErr(null);
+              persistSettingsChange(
+                { translateSourceIsEnglish: !settings.translateSourceIsEnglish },
+                onToast,
+              );
+            }}
           />
         )}
         {tab === "explain" && explainTabVisible && (
@@ -533,25 +592,112 @@ function MeaningTab({
 }
 
 function TranslateTab({
-  text, targetLang, translation, error,
+  text, otherLang, sourceIsEnglish, translation, error, onChangeOtherLang, onSwap,
 }: {
   text: string;
-  targetLang: string;
+  /** The non-English language. The dropdown always controls this code;
+   *  whether it's the source or the target is determined by
+   *  `sourceIsEnglish`. */
+  otherLang: string;
+  /** Direction. true → English is source ("English → otherLang");
+   *  false → English is target ("otherLang → English"). */
+  sourceIsEnglish: boolean;
   translation: { text: string; lang: string } | null | undefined;
   error: string | null;
+  onChangeOtherLang: (code: string) => void;
+  onSwap: () => void;
 }) {
+  // The direction label is always rendered in the SAME JSX order:
+  //   [English label, swap button, language picker]
+  //
+  // When the user reverses (sourceIsEnglish=false) we don't reorder
+  // the JSX — we set `data-reversed` on the row container and let CSS
+  // (`fw-lang-row[data-reversed] { flex-direction: row-reverse }`)
+  // flip the visual order. This is critical: if we reordered the
+  // JSX, React would unmount the <select> from one position and
+  // remount it at another, which produces an off-by-one selection
+  // bug on the first dropdown interaction after the swap (the native
+  // <select>'s internal selectedIndex desyncs from React's value
+  // prop across the remount). With CSS-only reversal, the <select>
+  // element keeps the same DOM identity across renders and native
+  // state stays consistent.
+  //
+  // We also render the picker and swap unconditionally across the
+  // loading/error/success states for the same reason: stable DOM
+  // identity means the user can swap or change language at any
+  // moment without waiting for a translation to finish.
+  const langRow = (
+    <div className="fw-muted fw-lang-row" data-reversed={sourceIsEnglish ? undefined : "true"}>
+      <span>English</span>
+      <button
+        type="button"
+        className="fw-lang-swap"
+        onClick={onSwap}
+        onPointerDown={(e) => e.stopPropagation()}
+        aria-label={sourceIsEnglish
+          ? `Swap direction (currently English to ${labelForCode(otherLang)})`
+          : `Swap direction (currently ${labelForCode(otherLang)} to English)`}
+        title="Swap source and target"
+      >
+        ⇄
+      </button>
+      <LanguagePicker code={otherLang} onChange={onChangeOtherLang} />
+    </div>
+  );
+
   if (translation === undefined || translation === null) {
-    if (error) return <p className="fw-error">Translate failed: {error}</p>;
-    return <p className="fw-muted"><span className="fw-spinner" /> Translating…</p>;
+    return (
+      <>
+        {langRow}
+        {error
+          ? <p className="fw-error">Translate failed: {error}</p>
+          : <p className="fw-muted"><span className="fw-spinner" /> Translating…</p>}
+      </>
+    );
   }
   return (
     <>
-      <div className="fw-muted">English → {targetLang}</div>
+      {langRow}
       <div className="fw-translate-block">{translation.text}</div>
       <div className="fw-muted" style={{ fontSize: 11 }}>
         From: &ldquo;{truncate(text, 80)}&rdquo;
       </div>
     </>
+  );
+}
+
+/**
+ * Inline language picker that lives next to the "English →" label in
+ * the Translate tab. Native <select> on purpose — pairs with the
+ * Options page (same widget), inherits OS-level dropdown rendering
+ * (large hit-target, search-by-typing on macOS/Windows), and needs no
+ * extra ARIA wiring or focus management.
+ *
+ * Styled to read as inline text rather than a form control: borderless,
+ * inherits the surrounding `fw-muted` color, but underlined on hover so
+ * the user still spots it as interactive. Falls back to a plain text
+ * label if `code` is not in the LANGS list (e.g. user set it via the
+ * apiBaseOverride path or a future build added a code we don't render).
+ */
+function LanguagePicker({ code, onChange }: { code: string; onChange: (code: string) => void }) {
+  const known = LANGS.some((l) => l.code === code);
+  return (
+    <select
+      className="fw-lang-picker"
+      value={known ? code : ""}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label="Translate language"
+      // Stop the popover's outside-click handler from closing us when
+      // the user opens the native dropdown. Native <select> dispatches
+      // a pointerdown on the <select> itself, which would otherwise be
+      // treated as outside-the-shadow by index.tsx's handler.
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      {!known && <option value="" disabled>{labelForCode(code)}</option>}
+      {LANGS.map((l) => (
+        <option key={l.code} value={l.code}>{l.label}</option>
+      ))}
+    </select>
   );
 }
 
@@ -684,4 +830,50 @@ function sanitizeSourceUrl(href: string): string {
     // not a parseable URL — fall through
   }
   return "";
+}
+
+/**
+ * Fire-and-forget settings write that survives extension reloads.
+ *
+ * The two callers (language picker, swap button) want the same shape:
+ * a setSettings call whose Promise can fail with
+ * ExtensionContextInvalidatedError on long-lived tabs after the user
+ * has reloaded the extension. We catch that specific error and toast a
+ * "reload this tab" prompt; any other error is genuinely unexpected
+ * and gets toasted as-is. Either way the rejection is consumed so it
+ * doesn't surface as an unhandled-promise console error on the page.
+ *
+ * Pulled out into a shared helper because both call sites would
+ * otherwise be ~10 lines of duplicated try/catch boilerplate.
+ */
+function persistSettingsChange(
+  patch: Parameters<typeof setSettings>[0],
+  onToast: (msg: string) => void,
+): void {
+  setSettings(patch).catch((err) => {
+    if (err instanceof ExtensionContextInvalidatedError) {
+      onToast("Reload this tab — the extension was updated.");
+      return;
+    }
+    onToast(`Couldn't save: ${err instanceof Error ? err.message : String(err)}`);
+  });
+}
+
+/**
+ * Translate a thrown chrome.runtime.* error into something a human can
+ * read in an inline error slot.
+ *
+ * Chrome surfaces "Extension context invalidated" as a literal string
+ * in `Error.message` (and on some versions, as a chrome.runtime.lastError
+ * property). When that happens, the user's content script is
+ * disconnected from the extension and the only fix is to reload the
+ * tab. We rewrite the message so the user sees actionable text instead
+ * of a stack-trace-y string.
+ */
+function humaniseChromeError(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  if (raw.includes("Extension context invalidated")) {
+    return "Reload this tab — the extension was updated.";
+  }
+  return raw;
 }

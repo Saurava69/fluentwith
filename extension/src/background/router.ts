@@ -12,9 +12,19 @@
 // Sender validation:
 // chrome.runtime.onMessage receives messages from same-extension contexts
 // (content scripts, popup, options) AND - if the manifest declared
-// externally_connectable - from web pages or other extensions. We do NOT
-// declare externally_connectable, so by default Chrome blocks page→ext
-// messages. We still validate sender.id === chrome.runtime.id as
+// externally_connectable - from web pages or other extensions.
+//
+// We do NOT declare externally_connectable in manifest.json. By default,
+// MV3 blocks all page→ext sendMessage/connect from web pages and other
+// extensions. (We previously declared `externally_connectable: {matches: []}`
+// to make the closed policy visible to reviewers, but Edge surfaces a
+// warning on that exact form — "specifies neither 'matches' nor 'ids';
+// nothing will be able to connect" — even though the resulting policy is
+// identical. Omitting the key is cleaner and avoids the warning. The
+// closed policy is now documented HERE, in the code that actually
+// enforces it, rather than in manifest signaling.)
+//
+// We still validate sender.id === chrome.runtime.id below as
 // defense-in-depth: if a future manifest change adds externally_connectable
 // (e.g. for a web companion), the SAVE/WHOAMI handlers don't become
 // instantly exploitable. Cross-extension messages always have a different
@@ -64,7 +74,11 @@ async function handle(msg: ExtMessage): Promise<ExtResponse> {
 
     case "TRANSLATE": {
       try {
-        const r = await translate(msg.text, msg.targetLang);
+        // sourceLang is optional in the message envelope so old content-
+        // script bundles (mid-update, before the user reloads the
+        // extension) keep working — translate() falls back to "en"
+        // when the third arg is undefined.
+        const r = await translate(msg.text, msg.targetLang, msg.sourceLang);
         return { ok: true, translated: r.translated, source: "mymemory" };
       } catch (err) {
         return { ok: false, error: err instanceof Error ? err.message : String(err) };
