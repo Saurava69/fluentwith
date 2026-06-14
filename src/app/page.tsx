@@ -4,20 +4,25 @@
 // they can revisit the marketing page if they want - also helps SEO indexing
 // since auto-redirect pages are penalized.)
 //
-// Design direction (2026 redesign):
-//   "Editorial sportsbook" — Bloomberg terminal calm meets Le Monde
-//   typography. The product is about measurable improvement, so numbers
-//   are the hero: big monospace digits, real units, hairline rules,
-//   one coral accent for high-signal moments only. No purple gradients,
-//   no glass blobs, no rounded-2xl card salad. The magazine layout
-//   uses italic display headlines, drop-letter pull-quotes, and small-
-//   caps tracking everywhere a label appears. The two product-proof
-//   sections (DemoReport, StreakSection) render fully server-side so
-//   crawlers and slow-JS visitors see the actual product output, not
-//   marketing copy. Branding (the BrandLockup wordmark, "fluentwith"
-//   prefix on every section ribbon) is intentionally repeated across
-//   the page so visitors don't have to scroll back to the nav to
-//   remember whose product this is.
+// Design direction (2026-06 readability redesign):
+//   "Warm reading room." We stepped down from the Bloomberg-terminal /
+//   Le-Monde editorial layout (88-112px italic display headlines, hairline
+//   rules, mono labels everywhere) toward a calmer, prose-first style. The
+//   new system:
+//     - Headlines top out around 56px, semibold, no italic-verb tricks.
+//       The keyword in each section heading carries a hand-drawn coral
+//       underline drawn in CSS — readable but recognizable.
+//     - Section labels are rounded coral-soft pill tags, not mono ribbons.
+//     - Cards are soft on var(--color-paper-2) with restrained borders and
+//       generous spacing. No more rule-grid magazine layout.
+//     - The hero gets one ambient coral glow behind the H1 — the page's
+//       single signature flourish — but no glass blobs and no purple
+//       gradients.
+//     - Body type is 17px with proper leading-relaxed; the visitor reads
+//       a marketing page, not a column of Wall Street quotes.
+//   The two product-proof sections (DemoReport, StreakSection) keep their
+//   own internal styling so crawlers and slow-JS visitors still see real
+//   product output.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -28,10 +33,10 @@ import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { WordOfTheDay } from "@/components/wordOfTheDay/WordOfTheDay";
 import { pickWordsForDate } from "@/lib/wordOfTheDay/words";
 import { landingHrefForMode } from "@/components/marketing/modeLandingLinks";
-import { BrandLockup } from "@/components/marketing/BrandLockup";
 import { DemoReport } from "@/components/marketing/showcase/DemoReport";
 import { StreakSection } from "@/components/marketing/showcase/StreakSection";
 import { MODES } from "@/lib/modes";
+import { storeHref, storeIsExternal } from "@/lib/extension/storeUrl";
 import {
   Coffee,
   Briefcase,
@@ -41,9 +46,11 @@ import {
   Swords,
   BookOpen,
   ArrowRight,
+  ArrowUpRight,
   Mic,
   Youtube,
   ScrollText,
+  Plus,
   type LucideIcon,
 } from "lucide-react";
 
@@ -146,79 +153,77 @@ export default async function LandingPage() {
   };
 
   return (
-    <main
-      className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-20 px-4 pb-20 pt-3 sm:gap-28 sm:px-6 sm:pt-4 lg:gap-32"
-    >
+    <main className="mx-auto flex min-h-dvh max-w-6xl flex-col gap-16 px-4 pb-20 pt-3 sm:gap-24 sm:px-6 sm:pt-4">
       <script type="application/ld+json">{JSON.stringify(jsonLd)}</script>
 
       <MarketingNav />
 
       {/* ─── HERO ──────────────────────────────────────────────────────────
-         Single-column editorial layout. The H1 owns the first viewport
-         on its own — the only chrome above it is the MarketingNav (which
-         already carries the brand). Earlier iterations of this page had
-         a "magazine masthead" ribbon (FLUENTWITH · VOL.1 · NOW LIVE) and
-         a separate wordmark row above the H1; both got cut because
-         stacking three brand impressions in 500px before the headline
-         pushed the actual message off-screen and read as decorative
-         self-indulgence rather than design. The brand still appears
-         throughout the page in section ribbons (fluentwith · ① habit),
-         the hero pillar row, and the closing CTA — all in service of
-         structure rather than on top of it.
-      */}
-      <section className="relative flex flex-col gap-6 sm:gap-8">
-        {/* H1 + supporting copy. Generous line-height, italic accent on the
-            verb that matters. The copy under it sits at a deliberate
-            comfortable measure (max-w-xl) so it doesn't fight the H1. */}
-        <h1 className="max-w-5xl text-[40px] font-semibold leading-[0.98] tracking-[-0.02em] sm:text-[88px] sm:leading-[0.96] sm:tracking-[-0.025em] lg:text-[112px]">
-          Speak English{" "}
-          <em className="font-light italic text-[var(--color-coral)]">until</em>{" "}
-          it sounds like you.
-        </h1>
+         Single-column reading flow: tag → headline → paragraph → CTAs
+         on one row → micro-print → pillar cards. No more split-column
+         layout — the previous version pushed the headline into a
+         narrow left column and crammed two CTAs of unequal weight
+         into a right column where they didn't fit. Reading top-down
+         with the CTAs anchored under the paragraph gives the primary
+         button breathing room and lets the secondary text-link sit
+         beside it without competing for visual mass.
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[3fr_2fr] lg:gap-12">
-          <p className="max-w-xl text-base leading-relaxed text-[var(--color-ink-2)] sm:text-lg">
-            Voice-to-voice practice with an AI that actually listens — interviews,
-            meetings, casual chats, debates. After each session, a real report:
-            five scored dimensions, an annotated transcript, and drills built around
-            the exact mistakes you keep making.
+         The H1 keeps its `KeywordUnderline` flourish on "confidence".
+         A subtle radial coral glow sits behind the headline for
+         warmth — pointer-events disabled, no animation. */}
+      <section className="relative -mt-8 flex flex-col gap-8 sm:-mt-12 sm:gap-10">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -left-32 -top-8 h-[380px] w-[640px] -z-10 rounded-full opacity-[0.18] blur-3xl sm:opacity-25"
+          style={{
+            background:
+              "radial-gradient(closest-side, var(--color-coral) 0%, transparent 70%)",
+          }}
+        />
+
+        <div className="flex flex-col gap-5 sm:gap-6">
+          <SectionTag>Voice practice · free</SectionTag>
+          <h1 className="max-w-3xl text-[40px] font-semibold leading-[1.05] tracking-[-0.02em] sm:text-[56px] sm:leading-[1.04]">
+            Speak English with{" "}
+            <KeywordUnderline>confidence</KeywordUnderline>.
+          </h1>
+          <p className="max-w-2xl text-[17px] leading-relaxed text-[var(--color-ink-2)] sm:text-lg">
+            Voice-to-voice practice with an AI that actually listens —
+            interviews, meetings, casual chats, debates. After each session, a
+            real report: five scored dimensions, an annotated transcript, and
+            drills built around the exact mistakes you keep making.
           </p>
-          <div className="flex flex-col items-start gap-3 lg:items-end">
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                href={ctaHref}
-                className="group inline-flex items-center gap-2 bg-[var(--color-ink)] px-6 py-3.5 text-sm font-medium text-[var(--color-paper)] transition hover:bg-[var(--color-coral)]"
-              >
-                {ctaLabel}
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </Link>
-              <Link
-                // Secondary hero CTA: send curious visitors to the
-                // extension page. The /extension page itself handles
-                // the conditional Chrome Web Store link (it reads
-                // NEXT_PUBLIC_CHROME_STORE_URL and falls back to a
-                // soft "launching soon" message while the listing is
-                // in review), so this link works whether or not the
-                // store listing is live.
-                href="/extension"
-                className="text-sm font-medium text-[var(--color-ink-2)] underline decoration-[var(--color-mute)] underline-offset-4 transition hover:text-[var(--color-ink)] hover:decoration-[var(--color-ink)]"
-              >
-                Download the extension →
-              </Link>
-            </div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--color-mute)]">
-              free · no credit card · sign in with google
-            </p>
+
+          {/* CTAs on one row directly under the paragraph. Primary pill
+              and secondary text-link sit at matching baseline; on
+              narrow viewports they stack with the secondary link below
+              so the tap target stays comfortable. The /extension page
+              itself reads NEXT_PUBLIC_CHROME_STORE_URL and toggles its
+              own CTA between "Add to Chrome" and the soft fallback. */}
+          <div className="flex flex-col items-start gap-3 pt-1 sm:flex-row sm:items-center sm:gap-5">
+            <Link
+              href={ctaHref}
+              className="group inline-flex items-center gap-2 rounded-full bg-[var(--color-ink)] px-6 py-3.5 text-sm font-medium text-[var(--color-paper)] transition hover:bg-[var(--color-coral)]"
+            >
+              {ctaLabel}
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+            <Link
+              href="/extension"
+              className="text-sm font-medium text-[var(--color-ink-2)] underline decoration-[var(--color-mute)] underline-offset-4 transition hover:text-[var(--color-ink)] hover:decoration-[var(--color-ink)]"
+            >
+              Download the extension →
+            </Link>
           </div>
+          <p className="text-xs text-[var(--color-mute)]">
+            Free · no credit card · sign in with Google
+          </p>
         </div>
 
-        {/* Hero pillars row — three short claims, hairline-ruled like a
-            magazine subtitle. Was a four-cell number strip; we replaced
-            it with a qualitative version when the homepage redesign cut
-            the public-stats section to keep the page from feeling like a
-            wall of digits. The brand name lives in the right slot so it
-            anchors the hero without needing a separate logo bar. */}
-        <div className="mt-2 grid grid-cols-1 gap-y-4 border-t border-b border-[var(--color-line)] py-6 sm:mt-6 sm:grid-cols-3 sm:gap-x-12">
+        {/* Hero pillars — three short claims as soft cards. Sits inside
+            the hero section so it shares the radial glow's color
+            warmth, with a smaller top margin than before. */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
           <HeroPillar
             title="Voice-to-voice."
             body="Push the mic, talk for ten minutes, the AI talks back. No keyboard."
@@ -240,7 +245,7 @@ export default async function LandingPage() {
       */}
       <WordOfTheDay words={wotdWords} dateKey={wotdDateKey} variant="marketing" />
 
-      {/* ─── ① INTERACTIVE DEMO REPORT ────────────────────────────────────
+      {/* ─── INTERACTIVE DEMO REPORT ──────────────────────────────────────
          The marquee section. Replaces "Every session ends with a real
          report" claims with the actual report shape, simulated.
       */}
@@ -248,241 +253,237 @@ export default async function LandingPage() {
         <DemoReport />
       </section>
 
-      {/* ─── ① EXTENSION ─────────────────────────────────────────────────
-         Cross-promotion for the FluentWith Chrome extension. Lifted
-         above Modes so the breadth pitch ("look at how many speaking
-         scenarios") follows the comprehension pitch ("translate and
-         understand any English you read") rather than the other way
-         round. The visitor first learns the extension lets them read
-         English without friction, then sees the speaking-practice
-         modes that turn that vocabulary into spoken English.
+      {/* ─── EXTENSION ────────────────────────────────────────────────────
+         Cross-promotion for the FluentWith Chrome extension. Sits above
+         Modes so the comprehension pitch (translate / read English)
+         lands before the breadth-of-scenarios pitch. Single headline
+         (no two-sentence "Read English. Translate what you don't know."
+         construction) with the keyword underline on "Translate"; the
+         only link out of this section is the "Add to Chrome" CTA at
+         the bottom — the redundant header "View the extension →" link
+         was removed because it competed with the primary action below.
       */}
-      <section className="flex flex-col gap-10">
-        <div className="flex flex-col gap-3 border-b border-[var(--color-ink)] pb-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex flex-col">
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-mute)]">
-              fluentwith · ① extension
-            </span>
-            <h3 className="text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
-              Read English. <span className="font-light italic text-[var(--color-coral)]">Translate</span> what you don&apos;t know.
-            </h3>
-          </div>
-          <Link
-            href="/extension"
-            className="self-start text-sm font-medium text-[var(--color-ink)] underline-offset-4 hover:text-[var(--color-coral)] hover:underline sm:self-end"
-          >
-            View the extension →
-          </Link>
-        </div>
-        <p className="max-w-3xl text-base leading-relaxed text-[var(--color-ink-2)]">
-          Every learner reads more English than they speak — articles, Reddit, work emails,
-          documentation, YouTube. The FluentWith browser extension makes the unfamiliar parts
-          legible: translate any sentence, look up any word, explain tricky lines on-device with
-          Chrome AI, and click any word inside a YouTube caption to look it up. Save the words
-          worth keeping; they show up in tomorrow&apos;s speaking drills.
+      <section className="flex flex-col gap-8">
+        <SectionHeader
+          tag="Browser extension"
+          title=""
+          keyword="Translate"
+          titleSuffix=" any English you read."
+        />
+        <p className="max-w-3xl text-[17px] leading-relaxed text-[var(--color-ink-2)]">
+          Every learner reads more English than they speak — articles, Reddit,
+          work emails, documentation, YouTube. The FluentWith browser extension
+          makes the unfamiliar parts legible: translate any sentence, look up
+          any word, explain tricky lines on-device with Chrome AI, and click
+          any word inside a YouTube caption to look it up. Save the words worth
+          keeping; they show up in tomorrow&apos;s speaking drills.
         </p>
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-10">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {EXTENSION_FEATURES.map((f, i) => (
-            <article key={f.title} className="flex flex-col gap-4 border-t border-[var(--color-ink)] pt-4">
-              <span className="font-mono text-2xl font-medium tabular-nums text-[var(--color-ink)] sm:text-3xl">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <h4 className="text-xl font-medium tracking-tight sm:text-2xl">{f.title}</h4>
-              <p className="text-sm leading-relaxed text-[var(--color-ink-2)]">{f.body}</p>
-            </article>
+            <FeatureCard key={f.title} index={i + 1} title={f.title} body={f.body} />
           ))}
         </div>
+        {/* Direct-to-store CTA: skips /extension and sends the visitor
+            straight to the Chrome Web Store listing when the env var
+            is set. Falls back to /extension when unset. */}
         <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-          <Link
-            href="/extension"
-            className="inline-flex items-center gap-2 bg-[var(--color-ink)] px-6 py-3.5 text-sm font-medium text-[var(--color-paper)] hover:bg-[var(--color-coral)]"
-          >
-            Get the extension
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-          <span className="font-mono text-xs uppercase tracking-[0.18em] text-[var(--color-mute)]">
+          {storeIsExternal() ? (
+            <a
+              href={storeHref()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--color-ink)] px-6 py-3.5 text-sm font-medium text-[var(--color-paper)] transition hover:bg-[var(--color-coral)]"
+            >
+              Add to Chrome — free
+              <ArrowUpRight className="h-4 w-4" />
+            </a>
+          ) : (
+            <Link
+              href={storeHref()}
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--color-ink)] px-6 py-3.5 text-sm font-medium text-[var(--color-paper)] transition hover:bg-[var(--color-coral)]"
+            >
+              Get the extension
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          )}
+          <span className="text-xs text-[var(--color-mute)]">
             Free · Chrome 120+ · No account needed for translate
           </span>
         </div>
       </section>
 
       {/* ─── MODES ────────────────────────────────────────────────────────
-         The breadth section, reformatted as an editorial table (left
-         label / right description / right-aligned page-link). Magazine-
-         contents-page energy. Each row links to its SEO landing page.
+         Practice scenarios as tactile rows on a soft surface — icon in
+         a coral-tinted square, label + one-liner stacked, arrow
+         appearing on hover. Replaces the ruled-table magazine layout.
       */}
       <section className="flex flex-col gap-10">
-        <div className="flex flex-col gap-3 border-b border-[var(--color-ink)] pb-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex flex-col">
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-mute)]">
-              fluentwith · ② modes
-            </span>
-            <h3 className="text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
-              Train every muscle.
-            </h3>
-          </div>
-          <p className="max-w-sm text-sm leading-relaxed text-[var(--color-ink-2)] sm:text-right">
-            Casual fluency and interview prep are different skills.
-            Switch modes the way you switch workouts.
-          </p>
-        </div>
+        <SectionHeader
+          tag="Practice modes"
+          title="Train every"
+          keyword="muscle"
+          titleSuffix="."
+          aside={
+            <p className="max-w-sm text-sm leading-relaxed text-[var(--color-ink-2)] sm:text-right">
+              Casual fluency and interview prep are different skills. Switch
+              modes the way you switch workouts.
+            </p>
+          }
+        />
 
-        <ul className="flex flex-col">
-          {MODES.map((m, idx) => {
-            const Icon = ICONS[m.iconKey] || Mic;
-            const href = landingHrefForMode(m.id);
-            return (
-              <li key={m.id} className="border-t border-[var(--color-line)] last:border-b">
-                {href ? (
-                  <Link
-                    href={href}
-                    className="group grid grid-cols-[auto_1fr_auto] items-center gap-4 py-5 transition hover:bg-[var(--color-line)] sm:gap-8 sm:py-6"
-                  >
-                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--color-mute)]">
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
-                    <span className="flex items-baseline gap-3 sm:gap-6">
-                      <Icon className="h-4 w-4 shrink-0 text-[var(--color-ink-2)] sm:h-5 sm:w-5" />
-                      <span className="flex flex-col">
-                        <span className="text-xl font-medium tracking-tight sm:text-3xl">
+        <div className="overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)]">
+          <ul className="flex flex-col">
+            {MODES.map((m, idx) => {
+              const Icon = ICONS[m.iconKey] || Mic;
+              const href = landingHrefForMode(m.id);
+              return (
+                <li
+                  key={m.id}
+                  className="border-b border-[var(--color-line)] last:border-b-0"
+                >
+                  {href ? (
+                    <Link
+                      href={href}
+                      className="group flex items-center gap-4 px-4 py-4 transition hover:bg-[var(--color-paper)] sm:gap-5 sm:px-5 sm:py-5"
+                    >
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-coral-soft)] text-[var(--color-coral)] transition group-hover:scale-105">
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <span className="flex flex-1 flex-col gap-0.5">
+                        <span className="text-base font-semibold tracking-tight text-[var(--color-ink)] sm:text-lg">
                           {m.label}
                         </span>
-                        <span className="text-xs text-[var(--color-mute)] sm:text-sm">
+                        <span className="text-sm leading-relaxed text-[var(--color-ink-2)]">
                           {m.oneLiner}
                         </span>
                       </span>
-                    </span>
-                    <span className="hidden items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--color-mute)] transition group-hover:gap-3 group-hover:text-[var(--color-coral)] sm:flex">
-                      read more <ArrowRight className="h-3 w-3" />
-                    </span>
-                  </Link>
-                ) : (
-                  <div className="grid grid-cols-[auto_1fr] items-center gap-4 py-5 sm:gap-8 sm:py-6">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--color-mute)]">
-                      {String(idx + 1).padStart(2, "0")}
-                    </span>
-                    <span className="flex items-baseline gap-3 sm:gap-6">
-                      <Icon className="h-4 w-4 shrink-0 text-[var(--color-ink-2)]" />
-                      <span className="text-xl font-medium tracking-tight sm:text-3xl">
+                      <span className="hidden shrink-0 items-center gap-1.5 text-sm font-medium text-[var(--color-mute)] transition group-hover:gap-2 group-hover:text-[var(--color-coral)] sm:flex">
+                        Read more
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </Link>
+                  ) : (
+                    <div className="flex items-center gap-4 px-4 py-4 sm:gap-5 sm:px-5 sm:py-5">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-coral-soft)] text-[var(--color-coral)]">
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <span className="text-base font-semibold tracking-tight text-[var(--color-ink)] sm:text-lg">
                         {m.label}
                       </span>
-                    </span>
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                      <span className="ml-auto text-xs text-[var(--color-mute)]">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </section>
 
-      {/* ─── ③ STREAK SECTION ─────────────────────────────────────────────
-         Habit anchor. The compound-interest argument made visual: a
-         12-week heatmap (qualitative, not number-heavy) and one
-         editorial pull-quote. Moved below Modes so the page reads
-         "what to read with → what to practice → how to keep doing it"
-         instead of the older order. StreakSection's internal ribbon
-         carries its own number; we keep them sequential top-to-bottom.
+      {/* ─── STREAK SECTION ───────────────────────────────────────────────
+         Habit anchor with the 12-week heatmap. Internal styling owned by
+         the component itself.
       */}
       <StreakSection />
 
       {/* ─── PROBLEMS WE SOLVE ────────────────────────────────────────────
-         Reformatted as an editorial Q&A — each "problem" is a question
-         someone might bring to a friend, with our concise answer beside
-         it. No card grid; the rule-based layout reads like a magazine.
+         Reformatted as a calm two-column list on a soft paper-2 panel.
+         Each row reads like a real Q&A — bigger title, generous answer
+         body. No more rule-grid magazine layout.
       */}
       <section className="flex flex-col gap-10">
-        <div className="flex flex-col gap-3 border-b border-[var(--color-ink)] pb-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex flex-col">
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-mute)]">
-              fluentwith · ④ problems
-            </span>
-            <h3 className="text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
-              The real ones.
-            </h3>
-          </div>
-          <p className="max-w-sm text-sm leading-relaxed text-[var(--color-ink-2)] sm:text-right">
-            Built specifically for the reasons most learners stall.
-          </p>
-        </div>
-        <dl className="flex flex-col">
+        <SectionHeader
+          tag="Why people stall"
+          title="The"
+          keyword="real"
+          titleSuffix=" problems."
+          aside={
+            <p className="max-w-sm text-sm leading-relaxed text-[var(--color-ink-2)] sm:text-right">
+              Built specifically for the reasons most learners stall.
+            </p>
+          }
+        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
           {PROBLEMS.map((p) => (
-            <div
+            <article
               key={p.title}
-              className="grid grid-cols-1 gap-2 border-t border-[var(--color-line)] py-6 last:border-b sm:grid-cols-[1fr_2fr] sm:gap-12"
+              className="flex flex-col gap-2 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-5 sm:p-6"
             >
-              <dt className="text-base font-medium tracking-tight sm:text-xl">
+              <h4 className="text-base font-semibold tracking-tight text-[var(--color-ink)] sm:text-lg">
                 {p.title}
-              </dt>
-              <dd className="text-sm leading-relaxed text-[var(--color-ink-2)] sm:text-base">
+              </h4>
+              <p className="text-[15px] leading-relaxed text-[var(--color-ink-2)]">
                 {p.body}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      {/* ─── HOW IT WORKS ────────────────────────────────────────────────
-         Three steps as a numbered horizontal flow with em-dash separators
-         instead of cards. More magazine-in-print.
-      */}
-      <section className="flex flex-col gap-10">
-        <div className="flex flex-col gap-3 border-b border-[var(--color-ink)] pb-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex flex-col">
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-mute)]">
-              fluentwith · ⑤ method
-            </span>
-            <h3 className="text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
-              Three steps. Repeat.
-            </h3>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-10">
-          {STEPS.map((s, i) => (
-            <article key={s.title} className="flex flex-col gap-4 border-t border-[var(--color-ink)] pt-4">
-              <span className="font-mono text-2xl font-medium tabular-nums text-[var(--color-ink)] sm:text-3xl">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <h4 className="text-xl font-medium tracking-tight sm:text-2xl">{s.title}</h4>
-              <p className="text-sm leading-relaxed text-[var(--color-ink-2)]">{s.body}</p>
+              </p>
             </article>
           ))}
         </div>
       </section>
 
-      {/* ─── FAQ ─────────────────────────────────────────────────────────
-         Visible content matches the FAQPage JSON-LD. Editorial styling:
-         numbered, italic question, plain answer. Default-open first one
-         so the visitor sees what answers look like before they have to
-         click.
+      {/* ─── HOW IT WORKS ─────────────────────────────────────────────────
+         Three steps as soft cards with a numbered chip — readable beats
+         the old ruled-column layout while keeping the sequence obvious.
       */}
       <section className="flex flex-col gap-10">
-        <div className="flex flex-col gap-3 border-b border-[var(--color-ink)] pb-3">
-          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--color-mute)]">
-            fluentwith · ⑥ frequently asked
-          </span>
-          <h3 className="text-3xl font-semibold tracking-[-0.02em] sm:text-5xl">
-            Questions, answered.
-          </h3>
+        <SectionHeader
+          tag="How it works"
+          title="Three steps."
+          keyword="Repeat"
+          titleSuffix="."
+        />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {STEPS.map((s, i) => (
+            <article
+              key={s.title}
+              className="relative flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-5 sm:p-6"
+            >
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-coral-soft)] text-sm font-semibold text-[var(--color-coral)]">
+                {i + 1}
+              </span>
+              <h4 className="text-lg font-semibold tracking-tight text-[var(--color-ink)]">
+                {s.title}
+              </h4>
+              <p className="text-[15px] leading-relaxed text-[var(--color-ink-2)]">
+                {s.body}
+              </p>
+            </article>
+          ))}
         </div>
-        <div className="flex flex-col">
+      </section>
+
+      {/* ─── FAQ ──────────────────────────────────────────────────────────
+         Visible content matches the FAQPage JSON-LD. Cards instead of
+         numbered ruled rows; question stays large and legible, answer
+         flows under it on click.
+      */}
+      <section className="flex flex-col gap-8">
+        <SectionHeader
+          tag="Help"
+          title="Questions,"
+          keyword="answered"
+          titleSuffix="."
+        />
+        <div className="flex flex-col gap-3">
           {FAQS.map((f, idx) => (
             <details
               key={f.q}
               open={idx === 0}
-              className="group border-t border-[var(--color-line)] py-5 last:border-b [&>summary]:cursor-pointer"
+              className="group rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] [&>summary]:cursor-pointer"
             >
-              <summary className="flex items-baseline gap-4 sm:gap-8">
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--color-mute)]">
-                  {String(idx + 1).padStart(2, "0")}
-                </span>
-                <span className="flex-1 text-base font-medium tracking-tight sm:text-xl">
+              <summary className="flex items-start gap-4 p-5 sm:p-6">
+                <span className="flex-1 text-base font-semibold tracking-tight text-[var(--color-ink)] sm:text-lg">
                   {f.q}
                 </span>
-                <span className="font-mono text-[var(--color-mute)] transition-transform group-open:rotate-45">
-                  +
+                <span
+                  aria-hidden
+                  className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--color-line)] bg-[var(--color-paper)] text-[var(--color-mute)] transition-transform group-open:rotate-45 group-open:border-[var(--color-coral-soft)] group-open:bg-[var(--color-coral-soft)] group-open:text-[var(--color-coral)]"
+                >
+                  <Plus className="h-3.5 w-3.5" />
                 </span>
               </summary>
-              <p className="mt-3 ml-0 max-w-3xl text-sm leading-relaxed text-[var(--color-ink-2)] sm:ml-12 sm:text-base">
+              <p className="px-5 pb-5 text-[15px] leading-relaxed text-[var(--color-ink-2)] sm:px-6 sm:pb-6">
                 {f.a}
               </p>
             </details>
@@ -490,34 +491,32 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* ─── CLOSING CTA ─────────────────────────────────────────────────
-         Big, calm, single-action close. The brand wordmark sits above
-         the headline so the page ends with a brand impression, not a
-         disembodied call-to-action.
+      {/* ─── CLOSING CTA ──────────────────────────────────────────────────
+         A warm coral-tinted card to close. Calmer than the rule-based
+         editorial monolith — the headline reads first, the CTA second,
+         the small print third.
       */}
-      <section className="flex flex-col items-center gap-8 border-t border-[var(--color-ink)] pt-12 text-center sm:gap-10 sm:pt-16">
-        <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--color-mute)]">
-          fluentwith · ⑦ start
-        </span>
-        <BrandLockup size={48} className="opacity-90" />
-        <h3 className="max-w-3xl text-3xl font-semibold leading-[1] tracking-[-0.02em] sm:text-6xl lg:text-7xl">
+      <section className="overflow-hidden rounded-3xl border border-[var(--color-line)] bg-[var(--color-coral-soft)] px-6 py-12 text-center sm:px-12 sm:py-16">
+        <SectionTag tone="onCoral">Start today</SectionTag>
+        <h3 className="mx-auto mt-5 max-w-2xl text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-[var(--color-ink)] sm:text-5xl">
           You don&apos;t need a partner. You need{" "}
-          <em className="font-light italic text-[var(--color-coral)]">consistent</em> practice.
+          <KeywordUnderline tone="ink">consistent</KeywordUnderline> practice.
         </h3>
-        <p className="max-w-xl text-sm text-[var(--color-ink-2)] sm:text-base">
-          Open <span className="font-medium text-[var(--color-ink)]">fluentwith</span>.
-          Push the mic. Talk for twelve minutes. Read the report. Tomorrow, do it again.
+        <p className="mx-auto mt-5 max-w-xl text-[15px] leading-relaxed text-[var(--color-ink-2)] sm:text-base">
+          Open <span className="font-semibold text-[var(--color-ink)]">fluentwith</span>.
+          Push the mic. Talk for twelve minutes. Read the report. Tomorrow, do it
+          again.
         </p>
-        <div className="flex flex-col items-center gap-3">
+        <div className="mt-8 flex flex-col items-center gap-3">
           <Link
             href={ctaHref}
-            className="group inline-flex items-center gap-2 bg-[var(--color-ink)] px-8 py-4 text-base font-medium text-[var(--color-paper)] transition hover:bg-[var(--color-coral)]"
+            className="group inline-flex items-center gap-2 rounded-full bg-[var(--color-ink)] px-8 py-4 text-base font-medium text-[var(--color-paper)] transition hover:bg-[var(--color-coral)]"
           >
             {ctaLabel}
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--color-mute)]">
-            free · sign in with google · &lt; 60 seconds to first session
+          <p className="text-xs text-[var(--color-mute)]">
+            Free · sign in with Google · &lt; 60 seconds to first session
           </p>
         </div>
       </section>
@@ -527,6 +526,105 @@ export default async function LandingPage() {
   );
 }
 
+// ─── Small visual primitives, local to this page ──────────────────────────
+//
+// Kept inline rather than extracted because they're tightly coupled to the
+// page's own type/spacing scale and only used here. If a second marketing
+// page ever adopts the same look, lift these into /components/marketing/.
+
+/** Rounded coral-soft pill used as the section label, replacing the
+ *  mono "fluentwith · ① section" ribbons. Two tones: default sits on
+ *  paper, `onCoral` sits on coral-soft (for the closing CTA card). */
+function SectionTag({
+  children,
+  tone = "default",
+}: {
+  children: React.ReactNode;
+  tone?: "default" | "onCoral";
+}) {
+  const cls =
+    tone === "onCoral"
+      ? "bg-[var(--color-paper)]/70 text-[var(--color-coral)]"
+      : "bg-[var(--color-coral-soft)] text-[var(--color-coral)]";
+  return (
+    <span
+      className={`inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] ${cls}`}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Section heading used by every non-hero section. Renders the rounded
+ *  pill tag, the headline (with one keyword carrying a coral underline
+ *  flourish), and an optional aside on the right at desktop widths. */
+function SectionHeader({
+  tag,
+  title,
+  keyword,
+  titleSuffix = "",
+  aside,
+}: {
+  tag: string;
+  title: string;
+  keyword: string;
+  titleSuffix?: string;
+  aside?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
+      <div className="flex flex-col gap-3">
+        <SectionTag>{tag}</SectionTag>
+        <h3 className="max-w-3xl text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-[var(--color-ink)] sm:text-[42px] sm:leading-[1.05]">
+          {title ? <>{title} </> : null}
+          <KeywordUnderline>{keyword}</KeywordUnderline>
+          {titleSuffix}
+        </h3>
+      </div>
+      {aside ? <div className="sm:self-end">{aside}</div> : null}
+    </div>
+  );
+}
+
+/** Hand-drawn coral underline beneath a single keyword. Drawn with an
+ *  inline SVG (not a CSS pseudo-element) so it scales with the text and
+ *  renders consistently across browsers — the squiggle has personality
+ *  the old `text-decoration: underline` never could. The `tone="ink"`
+ *  variant uses ink instead of coral, used on the closing CTA card
+ *  where the surface is already coral-soft. */
+function KeywordUnderline({
+  children,
+  tone = "coral",
+}: {
+  children: React.ReactNode;
+  tone?: "coral" | "ink";
+}) {
+  const stroke = tone === "coral" ? "var(--color-coral)" : "var(--color-ink)";
+  return (
+    <span className="relative inline-block whitespace-nowrap">
+      <span className="relative z-10">{children}</span>
+      <svg
+        aria-hidden
+        viewBox="0 0 200 14"
+        preserveAspectRatio="none"
+        className="absolute inset-x-0 -bottom-1 h-[0.45em] w-full sm:-bottom-1.5"
+      >
+        <path
+          d="M2 9 Q 50 2, 100 7 T 198 6"
+          fill="none"
+          stroke={stroke}
+          strokeWidth={3}
+          strokeLinecap="round"
+          opacity={0.85}
+        />
+      </svg>
+    </span>
+  );
+}
+
+/** Hero pillar — soft card on paper-2 with title + body. Replaces the
+ *  hairline-rule strip that lived between the H1 and the rest of the
+ *  page. Three sit side by side at sm and stack on mobile. */
 function HeroPillar({
   title,
   body,
@@ -535,14 +633,40 @@ function HeroPillar({
   body: string;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-base font-semibold tracking-tight text-[var(--color-ink)] sm:text-lg">
+    <div className="flex flex-col gap-2 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-5">
+      <span className="text-base font-semibold tracking-tight text-[var(--color-ink)]">
         {title}
       </span>
-      <span className="text-xs leading-relaxed text-[var(--color-ink-2)] sm:text-sm">
+      <span className="text-sm leading-relaxed text-[var(--color-ink-2)]">
         {body}
       </span>
     </div>
+  );
+}
+
+/** Card used for the three Extension feature beats. Numbered chip
+ *  matches the Steps section so the page reads cohesively. */
+function FeatureCard({
+  index,
+  title,
+  body,
+}: {
+  index: number;
+  title: string;
+  body: string;
+}) {
+  return (
+    <article className="flex flex-col gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-5 sm:p-6">
+      <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-coral-soft)] text-sm font-semibold text-[var(--color-coral)]">
+        {String(index).padStart(2, "0")}
+      </span>
+      <h4 className="text-lg font-semibold tracking-tight text-[var(--color-ink)]">
+        {title}
+      </h4>
+      <p className="text-[15px] leading-relaxed text-[var(--color-ink-2)]">
+        {body}
+      </p>
+    </article>
   );
 }
 

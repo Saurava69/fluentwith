@@ -20,7 +20,13 @@ export type ExtMessage =
   | { type: "TRANSLATE"; text: string; targetLang: string; sourceLang?: string }
   | { type: "SAVE"; payload: ExtensionSavePayload }
   | { type: "WHOAMI" }
-  | { type: "EXPLAIN_FALLBACK"; text: string; kind: "word" | "sentence" };
+  | { type: "EXPLAIN_FALLBACK"; text: string; kind: "word" | "sentence" }
+  // PING is a no-op handler used to wake the MV3 service worker before
+  // the user needs it. We send a PING when the tab becomes visible
+  // again after idle, so the SW is hot by the time the user clicks the
+  // chip. Without this, the first message after a long idle can be
+  // dropped because the SW startup races the message-port wakeup.
+  | { type: "PING" };
 
 export type WordLookupResponse =
   | { ok: true; snapshot: WordSnapshot; source: "dictionary_api" }
@@ -47,12 +53,18 @@ export type ExplainFallbackResponse =
   | { ok: true; explanation: string }
   | { ok: false; error: string; status?: number };
 
+/** Trivial response to a PING. The exact shape doesn't matter — we
+ *  only care that the handler runs (which keeps the SW alive long
+ *  enough for the next real message). */
+export type PingResponse = { ok: true; pong: true };
+
 export type ExtResponse =
   | WordLookupResponse
   | TranslateResponse
   | SaveResponse
   | WhoamiResponse
-  | ExplainFallbackResponse;
+  | ExplainFallbackResponse
+  | PingResponse;
 
 /** Re-exported for ergonomics in the SW dispatcher. */
 export type { DefinitionSnapshot, ExtensionSavePayload, RecentSave };

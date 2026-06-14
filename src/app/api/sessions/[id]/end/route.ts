@@ -25,7 +25,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireApiAuth } from "@/lib/requireApiAuth";
-import { endSession, getSession, setAnalysisStatus } from "@/lib/db/queries/sessions";
+import { endSession, getSessionHead, setAnalysisStatus } from "@/lib/db/queries/sessions";
 import { TelemetrySchema } from "@/lib/schemas/analysis";
 import { rateLimit, getRequestIp } from "@/lib/rateLimit";
 import { inngest } from "@/lib/inngest/client";
@@ -68,7 +68,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     return Response.json({ error: "Invalid request", issues: parsed.error.flatten() }, { status: 400 });
   }
 
-  const sessionRow = await getSession(userId, sessionId);
+  const sessionRow = await getSessionHead(userId, sessionId);
   if (!sessionRow) {
     return Response.json({ error: "session not found" }, { status: 404 });
   }

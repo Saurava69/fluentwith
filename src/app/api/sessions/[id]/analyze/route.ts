@@ -16,7 +16,7 @@
 
 import { NextRequest } from "next/server";
 import { requireApiAuth } from "@/lib/requireApiAuth";
-import { getSession, setAnalysisStatus } from "@/lib/db/queries/sessions";
+import { getSessionHead, setAnalysisStatus } from "@/lib/db/queries/sessions";
 import { rateLimit, getRequestIp } from "@/lib/rateLimit";
 import { inngest } from "@/lib/inngest/client";
 
@@ -40,7 +40,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     );
   }
 
-  const sessionRow = await getSession(userId, sessionId);
+  const sessionRow = await getSessionHead(userId, sessionId);
   if (!sessionRow) {
     return Response.json({ error: "not found" }, { status: 404 });
   }

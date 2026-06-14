@@ -26,7 +26,7 @@ import { eq } from "drizzle-orm";
 import { requireApiAuth } from "@/lib/requireApiAuth";
 import { db } from "@/lib/db/client";
 import { readingAttempts } from "@/lib/db/schema";
-import { endSession, getSession, setAnalysisStatus } from "@/lib/db/queries/sessions";
+import { endSession, getSessionHead, setAnalysisStatus } from "@/lib/db/queries/sessions";
 import { TelemetrySchema } from "@/lib/schemas/analysis";
 import { getPassage } from "@/lib/reading/passages";
 import { rateLimit, getRequestIp } from "@/lib/rateLimit";
@@ -73,7 +73,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   }
   const { passageId, transcript, targetWpm, durationSec, telemetry } = parsed.data;
 
-  const sessionRow = await getSession(userId, sessionId);
+  const sessionRow = await getSessionHead(userId, sessionId);
   if (!sessionRow) {
     return Response.json({ error: "session not found" }, { status: 404 });
   }

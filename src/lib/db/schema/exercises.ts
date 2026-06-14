@@ -4,7 +4,7 @@
 // response to a recurring mistake pattern. Surfaced on the user's home / drills
 // page; they attempt it, we score it, we update the targeted mistakes' status.
 
-import { boolean, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { difficultyEnum, exerciseStatusEnum, exerciseTypeEnum, mistakeCategoryEnum } from "./enums";
 import { users } from "./users";
 
@@ -45,36 +45,70 @@ export type ExercisePayload =
   | ShadowingPayload
   | VocabSwapPayload;
 
-export const exercises = pgTable("exercises", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  type: exerciseTypeEnum("type").notNull(),
-  /** Which ruleKeys this exercise targets - used for status updates after attempt. */
-  targetRuleKeys: text("target_rule_keys").array().notNull(),
-  targetCategory: mistakeCategoryEnum("target_category"),
-  prompt: text("prompt").notNull(),
-  payload: jsonb("payload").$type<ExercisePayload>().notNull(),
-  difficulty: difficultyEnum("difficulty").notNull(),
-  /** Set when the exercise is first shown to the user. */
-  surfacedAt: timestamp("surfaced_at"),
-  status: exerciseStatusEnum("status").default("queued").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+export const exercises = pgTable(
+  "exercises",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: exerciseTypeEnum("type").notNull(),
+    /** Which ruleKeys this exercise targets - used for status updates after attempt. */
+    targetRuleKeys: text("target_rule_keys").array().notNull(),
+    targetCategory: mistakeCategoryEnum("target_category"),
+    prompt: text("prompt").notNull(),
+    payload: jsonb("payload").$type<ExercisePayload>().notNull(),
+    difficulty: difficultyEnum("difficulty").notNull(),
+    /** Set when the exercise is first shown to the user. */
+    surfacedAt: timestamp("surfaced_at"),
+    status: exerciseStatusEnum("status").default("queued").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => ({
+    // Covers the three hot list queries: listQueuedExercises (status IN
+    // ('queued','active') ORDER BY createdAt DESC), listCompletedExercisesWithAttempts
+    // (status='completed'), and hasRecentExerciseForRules (createdAt >= …).
+    // Composite (userId, status, createdAt) lets each filter prefix-scan
+    // the index without falling back to a heap scan.
+    userStatusCreatedIdx: index("exercises_user_status_created_idx").on(
+      t.userId,
+      t.status,
+      t.createdAt,
+    ),
+  }),
+);
 
-export const exerciseAttempts = pgTable("exercise_attempts", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  exerciseId: uuid("exercise_id")
-    .notNull()
-    .references(() => exercises.id, { onDelete: "cascade" }),
-  userId: text("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  /** Type-specific response: e.g. {answers: ["on", "of", ...]} for fill_blank. */
-  response: jsonb("response").notNull(),
-  /** Null for free-text types until the scoring LLM resolves. */
-  isCorrect: boolean("is_correct"),
-  feedback: text("feedback"),
-  attemptedAt: timestamp("attempted_at").defaultNow().notNull(),
-});
+export const exerciseAttempts = pgTable(
+  "exercise_attempts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    exerciseId: uuid("exercise_id")
+      .notNull()
+      .references(() => exercises.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Type-specific response: e.g. {answers: ["on", "of", ...]} for fill_blank. */
+    response: jsonb("response").notNull(),
+    /** Null for free-text types until the scoring LLM resolves. */
+    isCorrect: boolean("is_correct"),
+    feedback: text("feedback"),
+    attemptedAt: timestamp("attempted_at").defaultNow().notNull(),
+  },
+  (t) => ({
+    // Hottest path in the codebase: /api/me/streak, /api/me/progress, and
+    // the coach signals gather (called on every coach turn) all filter
+    // exercise_attempts by userId + a recent attemptedAt window. Without
+    // this composite index the queries fall back to a sequential scan
+    // filtered down to one user.
+    userAttemptedIdx: index("exercise_attempts_user_attempted_idx").on(
+      t.userId,
+      t.attemptedAt,
+    ),
+    // listCompletedExercisesWithAttempts uses `WHERE exercise_id IN (...)`
+    // to batch-fetch attempts for a page of completed exercises. The FK
+    // alone doesn't auto-create an index in Postgres; this fixes the
+    // IN-list lookup to an index scan.
+    exerciseIdIdx: index("exercise_attempts_exercise_id_idx").on(t.exerciseId),
+  }),
+);

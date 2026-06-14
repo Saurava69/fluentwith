@@ -60,15 +60,39 @@ function Overlay({ mount }: { mount: ShadowMount }) {
   // when the SELECTED TEXT actually changes (or vanishes). That's exactly
   // what we want: clicking our own chip preserves the page selection,
   // re-fires nothing, and the popover stays open.
+  //
+  // Listener-rebind on visibilitychange. Without this, after long idle
+  // (tab backgrounded for hours, or sites that aggressively call
+  // stopImmediatePropagation in earlier capture-phase handlers), the
+  // pointerup/keyup listeners stop firing — symptom: "I select text and
+  // the chip doesn't appear anymore". The fix is to tear down and
+  // re-register the watcher every time the tab returns from idle.
+  // Idempotent and cheap (~1ms), runs at most once per visibility
+  // toggle, and recovers from every flavor of listener-stale we've
+  // observed in the wild.
   useEffect(() => {
-    const w = watchSelection((e) => {
+    const subscribe = () => watchSelection((e) => {
       setSelection(e);
       // Selection genuinely changed (or cleared) - close any open popover
       // since it was about a different word. The dedup guarantees this
       // never fires on no-op events like "user clicked our chip".
       setOpen(false);
     }, mount.isOwnNode);
-    return () => w.stop();
+
+    let w = subscribe();
+    function onVisible() {
+      if (document.visibilityState !== "visible") return;
+      // Stop the old watcher (which may be bound to a stale document)
+      // and re-subscribe. Selection.ts's dedup guarantees this is a
+      // no-op on the user-perceived state — no spurious chip flicker.
+      try { w.stop(); } catch { /* watcher may have already torn down */ }
+      w = subscribe();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      try { w.stop(); } catch { /* already gone */ }
+    };
   }, [mount]);
 
   // Outside-click + Escape close the popover.
@@ -198,8 +222,29 @@ const hostObserver = new MutationObserver(() => {
 hostObserver.observe(document.documentElement, { childList: true, subtree: false });
 
 // (3) Tab returns from idle / Edge long-idle recovery. Cheap probe.
+//
+// Two things happen on tab-visible: we re-validate that our shadow
+// root is still alive (ensureMounted), AND we send a no-op PING to
+// the SW so it wakes BEFORE the user clicks the chip. Without the
+// PING, the user's first action after a long idle can race the SW
+// cold-start and land on a dropped message — symptom: "selecting
+// text doesn't open the chip after the tab's been idle for a while."
+//
+// The PING fires as fire-and-forget; we don't wait for the response.
+// If the SW is already awake, the message is a 1ms round-trip; if
+// it's cold, the wake-up takes ~50ms but that happens BEFORE the
+// user gets impatient enough to click again.
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") ensureMounted();
+  if (document.visibilityState !== "visible") return;
+  ensureMounted();
+  // Pre-warm the SW. Errors swallowed — the liveness poll handles
+  // context invalidation separately, and a transient PING failure
+  // doesn't affect anything user-visible.
+  try {
+    void chrome.runtime.sendMessage({ type: "PING" }).catch(() => {});
+  } catch {
+    /* context dead — covered by the liveness poll below */
+  }
 });
 
 // (4) Extension reload / update — the bridge to the service worker is

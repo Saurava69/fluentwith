@@ -21,7 +21,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Puzzle, X } from "lucide-react";
+import { ArrowUpRight, Puzzle, X } from "lucide-react";
+import { storeHref, storeIsExternal } from "@/lib/extension/storeUrl";
 
 const DISMISS_KEY = "english-practice:extension-card-dismissed";
 
@@ -71,13 +72,39 @@ export function ExtensionCard({ lastUsedAt }: Props) {
           {statusLine || " "}
         </p>
       </div>
+      {/* Two CTAs: "Add to Chrome" sends the user to the Web Store
+          listing (external when NEXT_PUBLIC_CHROME_STORE_URL is set,
+          falling back to the /extension marketing page otherwise);
+          "Get token" jumps to /account/extension where the user pastes
+          their personal access token into the extension's Options page.
+          On narrow viewports the buttons stack vertically so two pills
+          + the dismiss X don't overflow. */}
       <div className="flex items-center gap-2">
-        <Link
-          href="/account/extension"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--color-ink)] px-4 py-2 text-xs font-medium text-[var(--color-paper)] hover:bg-[var(--color-ink-2)]"
-        >
-          Install
-        </Link>
+        <div className="flex flex-1 flex-col gap-2 sm:flex-none sm:flex-row sm:items-center">
+          {storeIsExternal() ? (
+            <a
+              href={storeHref()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--color-ink)] px-4 py-2 text-xs font-medium text-[var(--color-paper)] hover:bg-[var(--color-ink-2)]"
+            >
+              Add to Chrome <ArrowUpRight className="h-3.5 w-3.5" />
+            </a>
+          ) : (
+            <Link
+              href={storeHref()}
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--color-ink)] px-4 py-2 text-xs font-medium text-[var(--color-paper)] hover:bg-[var(--color-ink-2)]"
+            >
+              Add to Chrome
+            </Link>
+          )}
+          <Link
+            href="/account/extension"
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-[var(--color-ink-2)] underline decoration-[var(--color-mute)] underline-offset-4 hover:text-[var(--color-ink)] hover:decoration-[var(--color-ink)]"
+          >
+            Get token
+          </Link>
+        </div>
         <button
           type="button"
           onClick={dismiss}

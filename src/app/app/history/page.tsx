@@ -1,8 +1,27 @@
 "use client";
 
+// History page: shows the user's past sessions, newest first.
+//
+// Data layout (post-pagination rewrite):
+//   - GET /api/me/stats        → aggregate hero stats (sessions /
+//     minutes / modes), computed in SQL across the user's entire
+//     non-video history. Stable regardless of how many list rows
+//     are loaded.
+//   - GET /api/me/sessions     → first page of the session list
+//     (default 20 rows, cursor-paginated). The user can load more
+//     via the "Load more" button at the bottom of the list.
+//
+// Splitting stats from the list fixed a long-standing bug where the
+// hero numbers were derived from `records.length` of a hard-capped
+// 50-row fetch — a user with 200 sessions used to see "Sessions: 50".
+//
+// The sparkline shows recent overall scores from the currently-loaded
+// window of sessions; the label says "Recent overall scores" to make
+// it clear it's not all-time. Loading more sessions extends the line.
+
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { PageTitle } from "@/components/nav/PageTitle";
 import { Card, CardBody } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -22,6 +41,12 @@ interface ServerSession {
   analysisStatus: "pending" | "running" | "ready" | "failed" | "skipped";
   report: AnalysisReport | null;
   readingReport: ReadingReport | null;
+}
+
+interface SessionStats {
+  sessions: number;
+  totalSec: number;
+  modesUsed: number;
 }
 
 function overallOfChat(scores: Scores): number {
@@ -47,24 +72,62 @@ function sessionOverall(s: ServerSession): number | null {
 type ModeFilter = "all" | ModeId;
 
 export default function HistoryPage() {
+  // Records: paginated session list. null while the first page is
+  // loading; an empty array means "loaded, zero rows".
   const [records, setRecords] = useState<ServerSession[] | null>(null);
+  const [stats, setStats] = useState<SessionStats | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [modeFilter, setModeFilter] = useState<ModeFilter>("all");
 
   useEffect(() => {
-    void load();
+    // Fire stats + first page in parallel — they're independent
+    // and the hero shouldn't wait for the list (or vice versa).
+    void loadStats();
+    void loadFirstPage();
   }, []);
 
-  async function load() {
+  async function loadStats() {
+    try {
+      const res = await fetch("/api/me/stats");
+      if (!res.ok) return;
+      const data = (await res.json()) as SessionStats;
+      setStats(data);
+    } catch {
+      // Stats are non-critical — leave null and the hero shows dashes.
+    }
+  }
+
+  async function loadFirstPage() {
     try {
       const res = await fetch("/api/me/sessions");
       if (!res.ok) {
         setRecords([]);
+        setNextCursor(null);
         return;
       }
       const data = await res.json();
       setRecords(data.sessions);
+      setNextCursor(data.nextCursor ?? null);
     } catch {
       setRecords([]);
+      setNextCursor(null);
+    }
+  }
+
+  async function loadMore() {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const res = await fetch(`/api/me/sessions?cursor=${encodeURIComponent(nextCursor)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      setRecords((prev) => [...(prev ?? []), ...(data.sessions as ServerSession[])]);
+      setNextCursor(data.nextCursor ?? null);
+    } catch {
+      // Keep existing nextCursor so the user can retry.
+    } finally {
+      setLoadingMore(false);
     }
   }
 
@@ -75,26 +138,10 @@ export default function HistoryPage() {
     } catch {
       // ignore - reload will refresh state
     }
-    void load();
+    // Drop locally + reload stats so the hero count drops by one too.
+    setRecords((prev) => (prev ? prev.filter((r) => r.id !== id) : prev));
+    void loadStats();
   }
-
-  // Top-stats are computed from ALL records, not the filtered subset -
-  // the user wants to see their overall progress in the hero, then
-  // drill down via filters in the list.
-  const stats = useMemo(() => {
-    if (!records) return { sessions: 0, totalMinutes: 0, modesTried: 0 };
-    let totalSec = 0;
-    const modes = new Set<ModeId>();
-    for (const r of records) {
-      if (r.durationSec) totalSec += r.durationSec;
-      modes.add(r.mode);
-    }
-    return {
-      sessions: records.length,
-      totalMinutes: Math.round(totalSec / 60),
-      modesTried: modes.size,
-    };
-  }, [records]);
 
   const visible = useMemo(() => {
     if (!records) return null;
@@ -102,8 +149,9 @@ export default function HistoryPage() {
     return records.filter((r) => r.mode === modeFilter);
   }, [records, modeFilter]);
 
-  // Mode filter chips: only show modes the user has actually used. Keeps
-  // the chip row short for new users who've only tried one or two modes.
+  // Mode filter chips: only show modes the user has actually used in
+  // the loaded window. (When "Load more" pulls in a new mode, it'll
+  // appear in the chip row automatically on next render.)
   const usedModes = useMemo(() => {
     if (!records) return [];
     const seen = new Set<ModeId>();
@@ -111,13 +159,16 @@ export default function HistoryPage() {
     return MODES.filter((m) => seen.has(m.id)).map((m) => m.id);
   }, [records]);
 
+  const isInitialLoading = records === null;
+  const isEmpty = records !== null && records.length === 0;
+
   return (
     <main className="mx-auto flex min-h-dvh max-w-4xl flex-col gap-5 px-4 py-4 sm:gap-6 sm:px-6 sm:py-6">
       <PageTitle title="Session history" />
 
-      {records === null ? (
+      {isInitialLoading ? (
         <p className="text-sm text-[var(--color-mute)]">Loading…</p>
-      ) : records.length === 0 ? (
+      ) : isEmpty ? (
         <Card>
           <CardBody className="flex flex-col items-center gap-3 py-10">
             <p className="text-base">No sessions yet.</p>
@@ -128,15 +179,19 @@ export default function HistoryPage() {
         </Card>
       ) : (
         <>
-          {/* Top stats. Computed from ALL records regardless of filter. */}
+          {/* Top stats hero — sourced from /api/me/stats. Shows "—"
+              while the stats request is in flight; doesn't block the
+              session list below. */}
           <div className="grid grid-cols-3 gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] px-4 py-4 sm:gap-6 sm:px-5">
-            <Stat label="Sessions" value={stats.sessions} />
-            <Stat label="Minutes" value={stats.totalMinutes} />
-            <Stat label="Modes tried" value={stats.modesTried} />
+            <Stat label="Sessions" value={stats?.sessions} />
+            <Stat label="Minutes" value={stats ? Math.round(stats.totalSec / 60) : null} />
+            <Stat label="Modes tried" value={stats?.modesUsed} />
           </div>
 
-          {/* Recent trend sparkline. */}
-          <Sparkline records={records} />
+          {/* Recent trend sparkline. Renders from the loaded window
+              of sessions only — labelled "Recent" so the user knows
+              it isn't all-time. */}
+          <Sparkline records={records ?? []} />
 
           {/* Mode filter chips - horizontal scroll on mobile. Only shown
               when the user has tried 2+ modes (single-mode users don't
@@ -210,6 +265,21 @@ export default function HistoryPage() {
                 </Link>
               );
             })}
+
+            {/* Load more — only rendered when the server says there
+                might be another page. Hidden after we hit the tail
+                (nextCursor === null) or while a "load more" is in
+                flight. */}
+            {nextCursor && (
+              <button
+                type="button"
+                onClick={() => void loadMore()}
+                disabled={loadingMore}
+                className="mt-2 self-center rounded-full border border-[var(--color-line)] bg-[var(--color-paper-2)] px-5 py-2 text-sm font-medium text-[var(--color-ink-2)] transition hover:bg-[var(--color-line)] hover:text-[var(--color-ink)] disabled:opacity-50"
+              >
+                {loadingMore ? "Loading…" : "Load more"}
+              </button>
+            )}
           </div>
         </>
       )}
@@ -217,14 +287,14 @@ export default function HistoryPage() {
   );
 }
 
-function Stat({ label, value }: { label: string; value: number }) {
+function Stat({ label, value }: { label: string; value: number | null | undefined }) {
   return (
     <div className="flex flex-col items-start gap-0.5">
       <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--color-mute)] sm:text-xs">
         {label}
       </span>
       <span className="text-2xl font-semibold tabular-nums tracking-tight sm:text-3xl">
-        {value}
+        {value ?? "—"}
       </span>
     </div>
   );
@@ -270,7 +340,7 @@ function Sparkline({ records }: { records: ServerSession[] }) {
       <CardBody className="flex flex-col gap-2 pt-5">
         <div className="flex items-baseline justify-between">
           <div className="text-xs font-medium uppercase tracking-wider text-[var(--color-mute)]">
-            Overall score over time
+            Recent overall scores
           </div>
           <div className="text-sm tabular-nums">
             {series[0]} → <span className="font-semibold">{series[series.length - 1]}</span>

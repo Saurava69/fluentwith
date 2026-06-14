@@ -23,20 +23,23 @@
 //   - The schema is SoftwareApplication, not LearningResource.
 //   - The "value props" need to talk about a tool, not a practice mode.
 //
-// The Web Store listing URL is published only after Google approves the
-// submission. We read it from NEXT_PUBLIC_CHROME_STORE_URL so we can ship
-// the page now and flip the env var when the listing goes live. While
-// it's unset, the CTA falls back to /login so the page still has a
-// working action while the listing is in review.
+// The Web Store listing went live in June 2026 at the URL stored in
+// NEXT_PUBLIC_CHROME_STORE_URL (read via the shared storeUrl util so a
+// future URL change, UTM tag, or conditional logic only edits one
+// file). When the env var is set, the CTA renders "Add to Chrome —
+// free" and the JSON-LD carries downloadUrl/installUrl. When unset
+// (misconfigured deploy), the CTA falls back to /login and a small
+// "launching soon" pill renders below it — the safety net.
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Brain, Chrome, Languages, Lock, Youtube } from "lucide-react";
 import { MarketingNav } from "@/components/marketing/MarketingNav";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
+import { CHROME_STORE_URL } from "@/lib/extension/storeUrl";
 
 const APP_URL = process.env.APP_URL || "https://fluentwith.com";
-const STORE_URL = process.env.NEXT_PUBLIC_CHROME_STORE_URL ?? null;
+const STORE_URL = CHROME_STORE_URL;
 // Public source repository for the extension. The bundle on the Chrome
 // Web Store is built reproducibly from this exact source. Reviewers and
 // privacy-conscious users can audit the code before installing.

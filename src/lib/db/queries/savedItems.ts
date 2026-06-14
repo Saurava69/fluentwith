@@ -37,31 +37,38 @@ export interface AddSavedItemInput {
  * earlier capture context just because they tapped the word a second
  * time. To explicitly update a saved item, route through removeSavedItem
  * + addSavedItem.
+ *
+ * Atomic: a single `INSERT ... ON CONFLICT DO UPDATE SET id = id RETURNING *`
+ * round-trip handles both the "new row" and "row already existed" cases.
+ * The DO UPDATE is a no-op (id = id) but is required because Postgres'
+ * RETURNING clause only emits a row when the statement actually performs
+ * an INSERT or UPDATE — DO NOTHING returns nothing on conflict, which
+ * forced the previous version to do a follow-up SELECT and exposed a
+ * race window between the two statements.
  */
 export async function addSavedItem(
   userId: string,
   input: AddSavedItemInput,
 ): Promise<SavedItemRow> {
-  // Idempotent insert: ON CONFLICT DO NOTHING. We then SELECT to get the
-  // canonical row whether it was just inserted or already existed.
-  await db
+  const [row] = await db
     .insert(savedItems)
     .values({ userId, ...input })
-    .onConflictDoNothing();
-  const [row] = await db
-    .select()
-    .from(savedItems)
-    .where(
-      and(
-        eq(savedItems.userId, userId),
-        eq(savedItems.kind, input.kind),
-        eq(savedItems.headword, input.headword),
-        eq(savedItems.clipId, input.clipId),
-      ),
-    )
-    .limit(1);
+    .onConflictDoUpdate({
+      target: [
+        savedItems.userId,
+        savedItems.kind,
+        savedItems.headword,
+        savedItems.clipId,
+      ],
+      // No-op update so the existing row is returned unchanged via
+      // RETURNING. Setting id = id is the canonical Postgres trick
+      // for "give me the row back without modifying it".
+      set: { id: sql`${savedItems.id}` },
+    })
+    .returning();
   if (!row) {
-    // Should be impossible - the insert+select happen in the same connection.
+    // Should be impossible — RETURNING always emits a row when the
+    // statement performs an INSERT or UPDATE.
     throw new Error("addSavedItem: row missing after upsert");
   }
   return row;
@@ -121,7 +128,13 @@ export async function listSavedItems(
 
 /** Items saved from a single clip - used for the in-session sidebar/sheet.
  *  Sorted by cueIndex so they appear in the order they show up in the
- *  video. */
+ *  video. The 500-row cap is a safety bound; a clip with more than 500
+ *  saved cues from one user would be exceptional, and rendering a list
+ *  bigger than that in the sidebar is unhelpful regardless. The
+ *  `(userId, clipId)` lookup is bounded by data shape (saves per clip
+ *  per user) but is not formally indexed today; the existing
+ *  `saved_items_user_created_idx` narrows to one user before the
+ *  clipId filter runs. */
 export async function listSavedForClip(
   userId: string,
   clipId: string,
@@ -130,7 +143,64 @@ export async function listSavedForClip(
     .select()
     .from(savedItems)
     .where(and(eq(savedItems.userId, userId), eq(savedItems.clipId, clipId)))
-    .orderBy(asc(savedItems.cueIndex), asc(savedItems.createdAt));
+    .orderBy(asc(savedItems.cueIndex), asc(savedItems.createdAt))
+    .limit(500);
+}
+
+/** Headwords-only projection of saves under a given clipId. The coach's
+ *  flashcard-save action uses this to short-circuit duplicates: it only
+ *  needs the lowercase headword set, not the full row payload (cue
+ *  text, definition snapshot, SRS state, etc.). Materially cheaper
+ *  than `listSavedForClip` for the dedupe path. */
+export async function listSavedHeadwordsForClip(
+  userId: string,
+  clipId: string,
+): Promise<string[]> {
+  const rows = await db
+    .select({ headword: savedItems.headword })
+    .from(savedItems)
+    .where(and(eq(savedItems.userId, userId), eq(savedItems.clipId, clipId)))
+    .limit(2000);
+  return rows.map((r) => r.headword);
+}
+
+/**
+ * Counts by source — "where did this save come from?" — for the
+ * /app/saved page's tab badges. The classification mirrors the
+ * client-side `rowSource()` helper in SavedListClient.tsx exactly:
+ *
+ *   web   = videoExternalId === "ext"             (extension save)
+ *   wotd  = clipId LIKE "wotd:%"                   (word of the day)
+ *   video = everything else                        (real video session)
+ *
+ * Pushed into SQL because the previous version computed counts in JS
+ * over the (capped-at-100) loaded window — a user with many video
+ * saves and a handful of older web saves would see "From the web: 0"
+ * because the loaded window happened to contain only video rows. The
+ * indexed `(userId, kind)` filter narrows scanning to one user before
+ * the FILTER clauses run.
+ */
+export async function countSavedBySource(userId: string): Promise<{
+  total: number;
+  web: number;
+  wotd: number;
+  video: number;
+}> {
+  const [row] = await db
+    .select({
+      total: sql<number>`COUNT(*)::int`,
+      web: sql<number>`COUNT(*) FILTER (WHERE ${savedItems.videoExternalId} = 'ext')::int`,
+      wotd: sql<number>`COUNT(*) FILTER (WHERE ${savedItems.clipId} LIKE 'wotd:%')::int`,
+      video: sql<number>`COUNT(*) FILTER (WHERE ${savedItems.videoExternalId} <> 'ext' AND ${savedItems.clipId} NOT LIKE 'wotd:%')::int`,
+    })
+    .from(savedItems)
+    .where(eq(savedItems.userId, userId));
+  return {
+    total: row?.total ?? 0,
+    web: row?.web ?? 0,
+    wotd: row?.wotd ?? 0,
+    video: row?.video ?? 0,
+  };
 }
 
 /** Counts by kind for the saved-list page header. */

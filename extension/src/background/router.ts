@@ -60,6 +60,13 @@ chrome.runtime.onMessage.addListener((msg: ExtMessage, sender, sendResponse) => 
 
 async function handle(msg: ExtMessage): Promise<ExtResponse> {
   switch (msg.type) {
+    case "PING": {
+      // No-op wake-up. The mere act of receiving + responding keeps
+      // the SW alive for the standard ~30s idle window, so the user's
+      // *next* (real) message lands on a hot SW instead of racing the
+      // cold-start. Sent from content/index.tsx on visibilitychange.
+      return { ok: true, pong: true };
+    }
     case "WORD_LOOKUP": {
       const key = msg.headword.trim().toLowerCase();
       if (!key) return { ok: false, error: "empty headword" };

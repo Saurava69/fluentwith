@@ -13,7 +13,7 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { addSavedItem } from "@/lib/db/queries/savedItems";
-import { listSavedItems, listDueForReview, listSavedForClip } from "@/lib/db/queries/savedItems";
+import { listSavedItems, listDueForReview, listSavedHeadwordsForClip } from "@/lib/db/queries/savedItems";
 import { listSessions } from "@/lib/db/queries/sessions";
 import { listActiveMistakes } from "@/lib/db/queries/mistakes";
 import { listQueuedExercisesWithFallback } from "@/lib/db/queries/exercises";
@@ -443,11 +443,14 @@ async function handleSaveFlashcards(
   params: Extract<CoachAction, { action: "save_flashcards" }>["params"],
 ): Promise<ActionResult> {
   // Pre-fetch the headwords already saved via the coach pipeline so we
-  // can short-circuit duplicates without a wasted dictionary call.
+  // can short-circuit duplicates without a wasted dictionary call. We
+  // use the headword-only projection because the dedupe path doesn't
+  // need cue text, definition snapshots, or SRS state — the full-row
+  // listSavedForClip would ship multi-KB JSONB blobs we'd just discard.
   let existingHeadwords = new Set<string>();
   try {
-    const existing = await listSavedForClip(userId, `coach:${userId}`);
-    existingHeadwords = new Set(existing.map((r) => r.headword.toLowerCase()));
+    const headwords = await listSavedHeadwordsForClip(userId, `coach:${userId}`);
+    existingHeadwords = new Set(headwords.map((h) => h.toLowerCase()));
   } catch {
     // Defense in depth: if this read fails the addSavedItem upsert
     // still won't create a duplicate row, we just won't be able to
@@ -826,7 +829,14 @@ async function handleGetData(
       // win for "create flashcards from today's session" is
       // vocabUpgrades — each is a {said, upgrade, whenToUse, register}
       // tuple that maps cleanly to a flashcard.
-      const rows = await listSessions(userId, { limit, includeOpen: false });
+      // Note: listSessions used to take an `includeOpen` flag, but it
+      // was a no-op (a Drizzle-quirk comment in the old query body
+      // confirmed it never filtered by endedAt). Dropped from the
+      // signature; this call retains identical behaviour.
+      // We pass `fields: "full"` because the flashcard generation
+      // below reads improvements + vocabUpgrades from the report —
+      // the default "summary" projection only ships scores.
+      const rows = await listSessions(userId, { limit, fields: "full" });
       if (rows.length === 0) {
         dataText = "No practice sessions yet.";
       } else {

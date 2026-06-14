@@ -282,7 +282,7 @@ export default function ReadingReportPage({ params }: PageProps) {
                 <span className="text-xs font-medium uppercase tracking-wider text-[var(--color-good)]">Strengths</span>
                 <ul className="flex flex-col gap-1.5 text-sm">
                   {report.strengths.map((s, i) => (
-                    <li key={i} className="rounded-xl bg-[color-mix(in_oklab,var(--color-good),white_92%)] px-3 py-2">
+                    <li key={i} className="rounded-xl bg-[color-mix(in_oklab,var(--color-good),var(--color-paper)_88%)] px-3 py-2 text-[var(--color-good)]">
                       {s}
                     </li>
                   ))}

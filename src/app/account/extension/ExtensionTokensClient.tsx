@@ -14,10 +14,11 @@
 
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
-import { ArrowLeft, Copy, Check, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Copy, Check, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
 import { PageTitle } from "@/components/nav/PageTitle";
+import { storeHref, storeIsExternal } from "@/lib/extension/storeUrl";
 import { createTokenAction, revokeTokenAction, type CreateTokenState } from "./actions";
 
 interface TokenRow {
@@ -81,12 +82,51 @@ export function ExtensionTokensClient({ initialTokens }: Props) {
       <Card>
         <CardBody className="flex flex-col gap-3 pt-5">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-[var(--color-mute)]">
-            What this is
+            Connect the extension
           </h2>
+          {/* Three-step onboarding. Step 1 links out to the Chrome
+              Web Store (external when NEXT_PUBLIC_CHROME_STORE_URL is
+              set; falls back to the /extension marketing page when
+              unset, which itself shows a "launching soon" pill — the
+              misconfigured-deploy safety net). */}
+          <ol className="flex flex-col gap-2 text-sm text-[var(--color-ink-2)]">
+            <li className="flex gap-2">
+              <span className="font-mono text-xs text-[var(--color-mute)]">1.</span>
+              <span>
+                {storeIsExternal() ? (
+                  <a
+                    href={storeHref()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 underline decoration-[var(--color-mute)] underline-offset-4 hover:text-[var(--color-ink)] hover:decoration-[var(--color-ink)]"
+                  >
+                    Install the FluentWith extension from the Chrome Web Store
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                ) : (
+                  <Link
+                    href={storeHref()}
+                    className="underline decoration-[var(--color-mute)] underline-offset-4 hover:text-[var(--color-ink)] hover:decoration-[var(--color-ink)]"
+                  >
+                    Install the FluentWith extension
+                  </Link>
+                )}
+                .
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <span className="font-mono text-xs text-[var(--color-mute)]">2.</span>
+              <span>Generate a token below.</span>
+            </li>
+            <li className="flex gap-2">
+              <span className="font-mono text-xs text-[var(--color-mute)]">3.</span>
+              <span>Paste it into the extension&apos;s Options page.</span>
+            </li>
+          </ol>
           <p className="text-sm text-[var(--color-ink-2)]">
-            The FluentWith browser extension lets you select any word or sentence on a webpage and
-            save it to your account &mdash; the same saved-items list you use during video practice.
-            Lookups work without an account; saving requires this token.
+            The extension lets you select any word or sentence on a webpage and save it to your
+            account &mdash; the same saved-items list you use during video practice. Lookups work
+            without an account; saving requires this token.
           </p>
         </CardBody>
       </Card>

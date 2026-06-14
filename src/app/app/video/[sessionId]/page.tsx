@@ -20,7 +20,7 @@
 
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { getSession } from "@/lib/db/queries/sessions";
+import { getSessionHead } from "@/lib/db/queries/sessions";
 import { listSavedForClip } from "@/lib/db/queries/savedItems";
 import { getVideoAttempt } from "@/lib/db/queries/videoAttempts";
 import { getClip } from "@/lib/video/clips.server";
@@ -43,7 +43,7 @@ export default async function VideoSessionPage({ params, searchParams }: PagePro
   const { sessionId } = await params;
   const { clip: clipParam, yt: ytParam, t: tParam } = await searchParams;
 
-  const sessionRow = await getSession(userId, sessionId);
+  const sessionRow = await getSessionHead(userId, sessionId);
   if (!sessionRow || sessionRow.mode !== "video") notFound();
 
   let cues: VideoCue[] = [];

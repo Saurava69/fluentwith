@@ -308,7 +308,7 @@ export default function ReportPage({ params }: PageProps) {
                     </div>
                     <ul className="flex flex-col gap-2">
                       {report.strengths.map((s, i) => (
-                        <li key={i} className="rounded-xl bg-[color-mix(in_oklab,var(--color-good),white_92%)] px-3 py-2 text-sm">
+                        <li key={i} className="rounded-xl bg-[color-mix(in_oklab,var(--color-good),var(--color-paper)_88%)] px-3 py-2 text-sm text-[var(--color-good)]">
                           {s}
                         </li>
                       ))}

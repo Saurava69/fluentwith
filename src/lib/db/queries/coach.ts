@@ -50,22 +50,34 @@ export interface CoachThreadSummary {
  * List the user's non-deleted threads, newest first. The "newest"
  * order uses GREATEST(coach_sessions.started_at, last_message.ended_at)
  * so threads bubble up when they receive a new message.
+ *
+ * Single-query implementation: a CTE pulls the latest non-system
+ * message per thread via DISTINCT ON (session_id) ORDER BY position
+ * DESC. The previous version did one extra round-trip per thread to
+ * fetch the preview content — a 1+N fan-out — which became a
+ * noticeable drawer-render cost as users accumulated threads. The
+ * coach_messages_session_position_idx on (session_id, position)
+ * makes the DISTINCT ON walk an index-only scan: one entry per
+ * partition.
  */
 export async function listCoachThreads(userId: string): Promise<CoachThreadSummary[]> {
-  // Subquery: latest message timestamp per session. We type the
-  // column as `string` because Postgres returns aggregate timestamps
-  // from MAX() as ISO-ish strings through `pg`'s default codec —
-  // Drizzle won't coerce them through the `timestamp` mapper because
-  // it doesn't know they came from a real timestamp column. Cast to
-  // a Date in JS-land below.
+  // CTE: latest non-system message per session, all in one shot.
+  // DISTINCT ON keeps only the first row of each `session_id` group
+  // after sorting by `(session_id, position DESC)`, so we get the
+  // most recent user/assistant turn per thread without a per-thread
+  // fan-out. The columns are typed as `string`/null because Drizzle
+  // can't infer the codec through DISTINCT ON expressions; we
+  // re-coerce in JS below.
   const lastMsg = db.$with("last_msg").as(
     db
-      .select({
+      .selectDistinctOn([coachMessages.sessionId], {
         sessionId: coachMessages.sessionId,
-        endedAt: sql<string>`MAX(${coachMessages.endedAt})`.as("ended_at"),
+        endedAt: sql<string>`${coachMessages.endedAt}`.as("ended_at"),
+        content: sql<string>`${coachMessages.content}`.as("content"),
       })
       .from(coachMessages)
-      .groupBy(coachMessages.sessionId),
+      .where(sql`${coachMessages.role} <> 'system'`)
+      .orderBy(coachMessages.sessionId, desc(coachMessages.position)),
   );
 
   const rows = await db
@@ -75,6 +87,7 @@ export async function listCoachThreads(userId: string): Promise<CoachThreadSumma
       title: coachSessions.title,
       startedAt: coachSessions.startedAt,
       lastMessageAt: lastMsg.endedAt,
+      previewRaw: lastMsg.content,
     })
     .from(coachSessions)
     .leftJoin(lastMsg, eq(lastMsg.sessionId, coachSessions.id))
@@ -84,35 +97,16 @@ export async function listCoachThreads(userId: string): Promise<CoachThreadSumma
     ))
     .orderBy(desc(sql`COALESCE(${lastMsg.endedAt}, ${coachSessions.startedAt})`));
 
-  if (rows.length === 0) return [];
-
-  // Pull the most recent message preview per thread in one go. We
-  // pick a "user" role row when available (more representative of
-  // what the conversation is about than the assistant's reply).
-  // Cheap: bounded by len(rows) which is bounded by user thread count.
-  const previews = new Map<string, string>();
-  await Promise.all(rows.map(async (r) => {
-    const [m] = await db
-      .select({ content: coachMessages.content, role: coachMessages.role })
-      .from(coachMessages)
-      .where(and(
-        eq(coachMessages.sessionId, r.id),
-        sql`${coachMessages.role} <> 'system'`,
-      ))
-      .orderBy(desc(coachMessages.position))
-      .limit(1);
-    if (m) previews.set(r.id, m.content.replace(/\s+/g, " ").trim().slice(0, 120));
-  }));
-
   return rows.map((r) => ({
     id: r.id,
     title: r.title,
     startedAt: r.startedAt,
-    // r.lastMessageAt is a string when populated (see subquery cast)
-    // or null when the thread has no messages yet. Normalize to a
-    // real Date so callers can format it without runtime checks.
+    // r.lastMessageAt is a string when populated (see CTE cast) or
+    // null when the thread has no non-system messages yet.
     lastMessageAt: r.lastMessageAt ? new Date(r.lastMessageAt) : null,
-    preview: previews.get(r.id) ?? null,
+    preview: r.previewRaw
+      ? r.previewRaw.replace(/\s+/g, " ").trim().slice(0, 120)
+      : null,
   }));
 }
 

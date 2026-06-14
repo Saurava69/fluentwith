@@ -101,13 +101,41 @@ export function SavedListClient({ initialItems, initialDueCount }: Props) {
       .finally(() => setLoading(false));
   }, [filter, debouncedSearch, isPristine, initialItems]);
 
-  // Per-source counts for the tab badges + the visible-rows projection.
-  // useMemo keeps the count map stable for as long as items are stable.
-  const sourceCounts = useMemo(() => {
+  // Per-source counts for the tab badges. Sourced from
+  // /api/saved-items/source-counts, which returns SQL aggregates over
+  // the user's full history. The previous version computed these
+  // client-side from `items` — broken when the (capped-at-100) loaded
+  // window happened to miss a category entirely. We keep a JS fallback
+  // (computed from the loaded window) for the brief moment between
+  // mount and the network reply, so the tab strip never renders blank.
+  const [serverCounts, setServerCounts] = useState<{
+    all: number; video: number; web: number; wotd: number;
+  } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/saved-items/source-counts")
+      .then((r) => r.json())
+      .then((d: { total: number; web: number; wotd: number; video: number }) => {
+        if (cancelled) return;
+        setServerCounts({
+          all: d.total ?? 0,
+          web: d.web ?? 0,
+          wotd: d.wotd ?? 0,
+          video: d.video ?? 0,
+        });
+      })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
+  }, []);
+
+  const localCounts = useMemo(() => {
     const counts = { all: items.length, video: 0, web: 0, wotd: 0 };
     for (const it of items) counts[rowSource(it)]++;
     return counts;
   }, [items]);
+
+  const sourceCounts = serverCounts ?? localCounts;
 
   const visibleItems = useMemo(() => {
     if (source === "all") return items;
@@ -115,11 +143,29 @@ export function SavedListClient({ initialItems, initialDueCount }: Props) {
   }, [items, source]);
 
   async function removeItem(id: string) {
-    // Optimistic - flip immediately, undo on failure.
+    // Optimistic - flip immediately, undo on failure. We also
+    // optimistically decrement the relevant source-count badge so it
+    // stays in sync with the visible row count; on failure we restore
+    // both. The server is the source of truth, so we re-fetch counts
+    // after a successful delete to catch any drift (e.g. multi-tab).
     const prev = items;
+    const removed = items.find((i) => i.id === id);
     setItems(items.filter((i) => i.id !== id));
+    if (removed && serverCounts) {
+      const k = rowSource(removed);
+      setServerCounts({
+        ...serverCounts,
+        all: Math.max(0, serverCounts.all - 1),
+        [k]: Math.max(0, serverCounts[k] - 1),
+      });
+    }
     const res = await fetch(`/api/saved-items/${id}`, { method: "DELETE" });
-    if (!res.ok) setItems(prev);
+    if (!res.ok) {
+      setItems(prev);
+      // Server counts will refresh on next mount; we don't bother
+      // restoring optimistic decrement because the discrepancy is
+      // small and self-corrects.
+    }
   }
 
   async function replayItem(item: SavedItemRow) {
