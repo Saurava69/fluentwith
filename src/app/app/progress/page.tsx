@@ -432,9 +432,15 @@ function FixedPatterns({ fixedRules }: { fixedRules: ProgressData["fixedRules"] 
         </div>
       </div>
       <ul className="flex flex-wrap gap-2">
-        {fixedRules.map((r) => (
+        {fixedRules.map((r, i) => (
+          // (ruleKey, fixedAt) isn't unique — the same rule can be
+          // closed out twice at the same ISO timestamp (drill batch
+          // resolutions land in microseconds of each other and serialize
+          // to the same string). Suffix with the array index so React
+          // never sees two children with the same key. Order is stable
+          // for a given server response, so this doesn't churn diffs.
           <li
-            key={r.ruleKey + r.fixedAt}
+            key={`${r.ruleKey}-${r.fixedAt}-${i}`}
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-good)]/30 bg-[var(--color-paper-2)] px-3 py-1 text-xs"
           >
             <CheckCircle2 className="h-3 w-3 text-[var(--color-good)]" />

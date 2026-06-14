@@ -162,9 +162,13 @@ export default function HelpPage() {
             within those 30 days by signing back in - we&apos;ll show you a restore screen.
           </Faq>
           <Faq q="Can I export my data?">
-            Yes - the account page has an Export button that gives you a JSON file with every session,
-            message, mistake, drill, attempt, goal, and snapshot we have for you. It does NOT include the
-            audio recordings (those live on your device, not on our servers).
+            Yes — email{" "}
+            <a className="underline" href="mailto:support@fluentwith.com?subject=Data%20export%20request">
+              support@fluentwith.com
+            </a>{" "}
+            from your account address and we&apos;ll send you a JSON file with every session, message,
+            mistake, drill, attempt, goal, and snapshot we have for you. It does NOT include the audio
+            recordings (those live on your device, not on our servers).
           </Faq>
           <Faq q="What's the difference between sign-out and delete?">
             <strong>Sign out</strong> ends your session and clears your browser&apos;s local audio storage,

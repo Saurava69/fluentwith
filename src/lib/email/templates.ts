@@ -136,3 +136,4 @@ export function weeklySummaryEmail(a: WeeklySummaryArgs): { subject: string; htm
   lines.push("", a.drillsQueued > 0 ? `${a.drillsQueued} drill(s) waiting: ${APP_URL}/app/drills` : `Start a session: ${APP_URL}/app`);
   return { subject, html, text: lines.join("\n") };
 }
+

@@ -67,6 +67,7 @@ export type Events = {
   "video/captions-fetch-requested": {
     data: { sessionId: string; youtubeId: string };
   };
+
 };
 
 export const inngest = new Inngest({

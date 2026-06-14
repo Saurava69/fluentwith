@@ -361,8 +361,9 @@ export default function PrivacyPage() {
           <p>If you live in the EEA, UK, or Switzerland, you have the right to:</p>
           <ul>
             <li>
-              <b>Access</b> - get a copy of your personal data. Use the export button on your{" "}
-              <Link href="/account">account page</Link> for a JSON dump, or email us.
+              <b>Access</b> - get a copy of your personal data. Email us at{" "}
+              <a href={`mailto:${support}`}>{support}</a> from your account address and we&apos;ll send
+              you a JSON dump.
             </li>
             <li>
               <b>Rectify</b> - correct inaccurate data. Edit goal/language on your account page, or email us.
@@ -375,8 +376,8 @@ export default function PrivacyPage() {
               <b>Restrict / object</b> - ask us to stop processing for a specific purpose. Email us.
             </li>
             <li>
-              <b>Data portability</b> - receive your data in a machine-readable format. The JSON export
-              satisfies this.
+              <b>Data portability</b> - receive your data in a machine-readable format. Email us at{" "}
+              <a href={`mailto:${support}`}>{support}</a> and we&apos;ll send you the JSON dump.
             </li>
             <li>
               <b>Withdraw consent</b> - for analytics, do this any time on the{" "}
