@@ -112,6 +112,12 @@ const nextConfig: NextConfig = {
     "pg-native",
     "wordpos",
     "wordnet-db",
+    // wordpos's transitive runtime deps. Marking them external is
+    // belt-and-suspenders — wordpos itself is already external, so
+    // webpack doesn't descend into it, so it never tries to bundle
+    // these. But flagging them keeps the config honest.
+    "underscore",
+    "commander",
   ],
 
   // Force Next's output-file-trace to include the wordpos + wordnet-db
@@ -123,19 +129,37 @@ const nextConfig: NextConfig = {
   // The `.json` globs cover the fast-index files our `build:wordpos-index`
   // script writes into node_modules/wordnet-db/dict/ at build time.
   outputFileTracingIncludes: {
+    // wordpos has three runtime requires that Next's tracer can't see
+    // because we load wordpos itself via `new Function("return require(x)")`
+    // in wordposLoader.ts (necessary to dodge webpack's CJS-interop
+    // mangling of wordpos's self-reference). Without an explicit
+    // include, the tracer deploys the Lambda without wordpos AND its
+    // transitive deps (underscore, commander, wordnet-db) and the
+    // review page's Server Component throws MODULE_NOT_FOUND on cold
+    // start, surfacing to the client as React error #441.
+    //
+    // Listed deps: wordpos → underscore, commander, wordnet-db.
+    // See `npm view wordpos dependencies`. Keep this list in sync if
+    // wordpos ever adds another runtime require.
     "/app/saved/review": [
       "./node_modules/wordpos/**/*",
       "./node_modules/wordnet-db/**/*",
+      "./node_modules/underscore/**/*",
+      "./node_modules/commander/**/*",
     ],
     // Vocab routes also reach into WordNet (via the dictionary fan-out
     // in src/lib/vocab/dictionary.ts). Same trace-include fix applies.
     "/api/vocab/lookup": [
       "./node_modules/wordpos/**/*",
       "./node_modules/wordnet-db/**/*",
+      "./node_modules/underscore/**/*",
+      "./node_modules/commander/**/*",
     ],
     "/api/ext/lookup": [
       "./node_modules/wordpos/**/*",
       "./node_modules/wordnet-db/**/*",
+      "./node_modules/underscore/**/*",
+      "./node_modules/commander/**/*",
     ],
   },
 
