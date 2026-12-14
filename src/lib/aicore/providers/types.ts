@@ -19,9 +19,11 @@
 //   - `opts.model` is a HINT. Each provider decides whether it's
 //     reachable; the fallback is the provider's default cheap model.
 //   - `opts.tools` is a LangChain-ready shape; providers translate it
-//     to their native tool-calling API. Providers that lack native
-//     tool-calling (SAP) encode tools in the system prompt as JSON
-//     envelopes — see src/lib/aicore/langchainAdapter.ts.
+//     to their native tool-calling API. SAP (which has no native
+//     function-calling on its gateway) encodes tools in the system
+//     prompt as JSON envelopes — see langchainAdapter.sap.ts. Google
+//     uses Gemini's native functionDeclarations channel — see
+//     langchainAdapter.google.ts.
 //   - Throw on auth / config failure. Caller-facing routes catch and
 //     return 5xx; never swallow silently here.
 

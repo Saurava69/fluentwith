@@ -31,7 +31,7 @@ import {
   type BaseMessage,
 } from "@langchain/core/messages";
 
-import { SapAiCoreChatModel } from "@/lib/aicore/langchainAdapter";
+import { getCoachChatModel } from "@/lib/aicore/langchainAdapter";
 import { pickCoachChatModel } from "@/lib/aicore/modelSelect";
 import { buildCoachTools, type CoachToolHooks } from "./langchainTools";
 import type { AIMessage as ProviderMessage } from "@/lib/aicore/provider";
@@ -66,7 +66,12 @@ export async function runCoachAgent(args: RunCoachArgs): Promise<{ finalText: st
   // 350 output tokens per LLM call is enough for one coach reply or
   // one batch of tool-call envelopes. The agent loop runs N of these,
   // each capped, so total turn output stays bounded.
-  const llm = new SapAiCoreChatModel({ model: modelId ?? undefined, maxTokens: 350 });
+  //
+  // getCoachChatModel picks the right adapter (SAP ↔ Google) based on
+  // AI_PROVIDER. modelId is undefined on Google (modelSelect is
+  // SAP-only, per modelSelect.ts); each adapter falls back to its
+  // own env-driven default in that case.
+  const llm = getCoachChatModel(modelId ?? undefined, 350);
 
   const tools = buildCoachTools(userId, hooks);
 

@@ -18,11 +18,12 @@
 //     (chunk-level, no SSE parsing — the SDK handles that).
 //   - callAI buffers to the same AIEvent shape SAP uses, so no caller
 //     cares which backend served the request.
-//   - Tool-use lives in a separate adapter (src/lib/aicore/providers/
-//     googleLangchain.ts, written when the LangChain adapter is swapped
-//     over — scheduled as a follow-up to the big-bang swap). This file
-//     intentionally does NOT handle the tools config; the SAP adapter
-//     still powers the Coach for now.
+//   - Tool-use lives in a separate LangChain adapter at
+//     src/lib/aicore/langchainAdapter.google.ts (used by the Coach via
+//     getCoachChatModel). This file intentionally does NOT handle the
+//     tools config; it's the "plain streaming" surface for callers that
+//     just need text (sentence explain, example generation, memory notes,
+//     etc.).
 
 import { GoogleGenAI } from "@google/genai";
 import type { AIMessage, AIProvider, AICallOptions, OnEvent } from "./types";
