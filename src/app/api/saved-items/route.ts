@@ -42,6 +42,52 @@ const DefinitionSnapshotSchema = z.discriminatedUnion("kind", [
     ipa: z.string().max(80).optional(),
     definition: z.string().min(1).max(800),
     examples: z.array(z.string().max(300)).max(5),
+    // ─── Richer-lookup fields (all optional, backwards-compatible) ──────
+    // Added alongside the extension's richer Meaning tab. Every field is
+    // optional so older extension builds — and the webapp's existing save
+    // path from /app/video — continue to validate against this schema
+    // unchanged. Kept byte-identical with /api/ext/saved-items so the two
+    // routes never diverge; if you edit one, edit the other.
+    //
+    // Sources (also enforced server-side by src/lib/vocab/freeDictionary.ts):
+    //   ipaUs/ipaUk     - Free Dictionary phonetics whose audio URL ends
+    //                     with -us.mp3 / -uk.mp3, or text-only phonetics
+    //                     resolved by position-proximity to an audio entry.
+    //   audioUs/audioUk - Free Dictionary audio URLs for the matching
+    //                     accent. Must be https; the extension passes these
+    //                     straight to `new Audio(url)` so a non-https URL
+    //                     would silently fail on MV3 pages anyway.
+    //   synonyms        - union of meaning-level and definition-level
+    //                     synonyms from Free Dictionary, deduped
+    //                     case-insensitively, with WordNet backfill when
+    //                     Free Dictionary returned a definition but no
+    //                     synonyms. Cap 8.
+    //   antonyms        - same source as synonyms, cap 6. No WordNet
+    //                     backfill (WordNet antonym coverage is spotty).
+    //   definitionsAll  - flattened cross-POS definitions from Free
+    //                     Dictionary (meanings[].definitions[]). Primary
+    //                     `definition` above is always definitionsAll[0].
+    //                     Cap 8 keeps the row small; longer dictionary
+    //                     entries are truncated.
+    //   definitionSimple- rule-based pick of the shortest, least-archaic
+    //                     definition from definitionsAll. Unset when no
+    //                     candidate is strictly simpler than the primary.
+    //   sourceWord      - provenance tag. Used by the enrich-on-hit cache
+    //                     logic in dictionary.ts to detect "thin" rows
+    //                     (sourceWord undefined = pre-richer-lookup row).
+    ipaUs: z.string().max(80).optional(),
+    ipaUk: z.string().max(80).optional(),
+    audioUs: z.string().url().max(300).optional(),
+    audioUk: z.string().url().max(300).optional(),
+    synonyms: z.array(z.string().max(40)).max(8).optional(),
+    antonyms: z.array(z.string().max(40)).max(6).optional(),
+    definitionsAll: z.array(z.object({
+      partOfSpeech: z.string().max(40).optional(),
+      definition: z.string().max(400),
+      example: z.string().max(300).optional(),
+    })).max(8).optional(),
+    definitionSimple: z.string().max(400).optional(),
+    sourceWord: z.enum(["dictionary_api", "dictionary_api+wordnet", "wordnet"]).optional(),
   }),
   z.object({
     kind: z.literal("sentence"),

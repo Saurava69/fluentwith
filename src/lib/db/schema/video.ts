@@ -66,6 +66,66 @@ export type DefinitionSnapshot =
     ipa?: string;
     definition: string;
     examples: string[];
+    // ─── Richer-lookup fields (all optional, backwards-compatible) ──────
+    //
+    // Added when the extension's Meaning tab was expanded (Dec 2026) to
+    // show dual US/UK pronunciations, synonyms, antonyms, cross-POS
+    // definitions, and a rule-based "Show Simple" picker. Every field is
+    // optional so pre-upgrade `vocab_lookups` rows and pre-upgrade
+    // extension saves still validate. The Zod schemas in
+    // src/app/api/saved-items/route.ts and src/app/api/ext/saved-items/
+    // route.ts enforce the exact caps; this is just the TS surface.
+    //
+    // Readers must tolerate all-undefined (treat as the pre-upgrade
+    // shape). The enrich-on-hit path in src/lib/vocab/dictionary.ts
+    // detects "thin" rows by the absence of `sourceWord` and refetches
+    // on next access.
+
+    /** IPA text for the US pronunciation. Picked from Free Dictionary
+     *  phonetics whose audio URL ends with `-us.mp3`, or by position-
+     *  proximity to one. Falls back to undefined; the popover uses
+     *  `ipa` (the legacy single-value field) as the display fallback. */
+    ipaUs?: string;
+    /** IPA text for the UK pronunciation. Same rules as `ipaUs`. */
+    ipaUk?: string;
+    /** HTTPS URL for the US pronunciation audio (served from
+     *  `api.dictionaryapi.dev/media/pronunciations/*`). The extension
+     *  plays this directly via `new Audio(url)`. Missing when Free
+     *  Dictionary didn't carry a US audio entry (common for words
+     *  with no accent variation like "bank"). */
+    audioUs?: string;
+    /** HTTPS URL for the UK pronunciation audio. */
+    audioUk?: string;
+    /** Related words from Free Dictionary's meaning-level and
+     *  definition-level synonyms arrays, deduped case-insensitively
+     *  with the headword stripped. Optionally backfilled by WordNet
+     *  when Free Dictionary returned a definition but no synonyms.
+     *  Capped at 8. */
+    synonyms?: string[];
+    /** Opposites, same source as `synonyms` but Free Dictionary only
+     *  (WordNet antonym coverage is too spotty to backfill). Cap 6. */
+    antonyms?: string[];
+    /** All definitions from Free Dictionary's `meanings[].definitions[]`,
+     *  flattened across parts of speech. Entry 0 is always the same text
+     *  as the primary `definition` field above; entries 1+ feed the
+     *  "more definitions" collapsible in the popover. Cap 8 keeps each
+     *  jsonb row small. */
+    definitionsAll?: Array<{
+      partOfSpeech?: string;
+      definition: string;
+      example?: string;
+    }>;
+    /** The simplest-reading definition from `definitionsAll`, picked by
+     *  `pickSimpleDefinition()` in src/lib/vocab/freeDictionary.ts.
+     *  Only set when a candidate scores strictly lower than the primary
+     *  on the "chars + syllables + hard-word" heuristic. Unset means
+     *  "no simpler option exists" and the popover hides the toggle. */
+    definitionSimple?: string;
+    /** Which path produced this snapshot. Also acts as the "thin row"
+     *  discriminator for enrich-on-hit: a row missing `sourceWord` came
+     *  from the pre-upgrade cache and gets re-fetched in the background
+     *  on next access. See `isThin()` in src/lib/vocab/dictionary.ts. */
+    sourceWord?: "dictionary_api" | "dictionary_api+wordnet" | "wordnet";
   }
   | {
     kind: "sentence";
