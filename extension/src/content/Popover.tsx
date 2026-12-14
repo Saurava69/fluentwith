@@ -797,10 +797,15 @@ function MeaningTab({
   // the same text as `snap.definition`, so skip it.
   const extraDefs = snap.definitionsAll?.slice(1) ?? [];
 
-  // Attribution: when examples came from Tatoeba, we show a one-line
-  // credit per the license. Other provider mixes don't require UI
-  // attribution.
-  const examplesFromTatoeba = snap.sources?.examples === "tatoeba";
+  // Attribution note: Tatoeba's CC BY 2.0 FR license requires credit
+  // for display of their sentences. We provide that credit on the
+  // public /extension page (and /extension/guide), consolidated with
+  // acknowledgements for our other data sources — Free Dictionary,
+  // WordNet, Wiktionary, MyMemory. A per-lookup credit line would
+  // appear hundreds of times for a heavy user; one durable page-level
+  // acknowledgement is the right medium, same as how most apps credit
+  // their data providers in an About / Credits page rather than
+  // chrome-around every data point. See /extension on fluentwith.com.
 
   return (
     <>
@@ -858,15 +863,6 @@ function MeaningTab({
       {snap.examples.slice(0, 2).map((ex, i) => (
         <div key={i} className="fw-example">{ex}</div>
       ))}
-      {examplesFromTatoeba && (
-        <div className="fw-muted" style={{ fontSize: 11, marginTop: 2 }}>
-          Examples via{" "}
-          <a href="https://tatoeba.org/" target="_blank" rel="noreferrer noopener" className="fw-attr-link">
-            Tatoeba
-          </a>
-          {" "}(CC BY 2.0 FR)
-        </div>
-      )}
 
       {snap.synonyms && snap.synonyms.length > 0 ? (
         <section className="fw-chip-section">

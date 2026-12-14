@@ -427,6 +427,130 @@ export default function ExtensionLandingPage() {
         </p>
       </section>
 
+      {/* Built on open data — credits for the public dictionaries and
+          sentence corpora we draw from. Tatoeba's CC BY 2.0 FR license
+          REQUIRES this credit wherever we display their sentences; the
+          other sources are credited alongside by convention and
+          goodwill, not legal necessity. Placement: above the final
+          CTA, below the fold. Visible to reviewers / curious users who
+          scroll, invisible to the hero-conversion flow. */}
+      <section
+        aria-labelledby="credits-heading"
+        className="mx-auto flex max-w-3xl flex-col gap-4 rounded-2xl border border-[var(--color-line)] bg-[var(--color-paper-2)] p-6"
+      >
+        <h2
+          id="credits-heading"
+          className="text-lg font-semibold tracking-tight"
+        >
+          Built on open data
+        </h2>
+        <p className="text-sm leading-relaxed text-[var(--color-ink-2)]">
+          FluentWith&apos;s dictionary pane is powered by a handful of free,
+          openly-licensed data sources. We aggregate and re-rank them so
+          every look-up is faster and richer than any single one on its own.
+          Thank you to:
+        </p>
+        <ul className="flex flex-col gap-2 text-sm leading-relaxed text-[var(--color-ink-2)]">
+          <li>
+            <a
+              href="https://tatoeba.org/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[var(--color-ink)] underline underline-offset-4 hover:text-[var(--color-coral)]"
+            >
+              Tatoeba
+            </a>{" "}
+            — crowd-sourced example sentences, used to fill in natural
+            usage when the primary dictionary has none. Licensed{" "}
+            <a
+              href="https://creativecommons.org/licenses/by/2.0/fr/deed.en"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-4"
+            >
+              CC BY 2.0 FR
+            </a>
+            .
+          </li>
+          <li>
+            <a
+              href="https://dictionaryapi.dev/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[var(--color-ink)] underline underline-offset-4 hover:text-[var(--color-coral)]"
+            >
+              Free Dictionary API
+            </a>{" "}
+            — primary source for definitions, IPA, parts of speech, and
+            US/UK pronunciation audio.
+          </li>
+          <li>
+            <a
+              href="https://wordnet.princeton.edu/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[var(--color-ink)] underline underline-offset-4 hover:text-[var(--color-coral)]"
+            >
+              WordNet
+            </a>{" "}
+            — Princeton&apos;s lexical database, used locally via{" "}
+            <code className="rounded bg-[var(--color-paper)] px-1 py-0.5 text-xs">
+              wordpos
+            </code>{" "}
+            for synonyms, antonyms, and the semantically-plausible
+            distractors in the Review flashcard drill.
+          </li>
+          <li>
+            <a
+              href="https://en.wiktionary.org/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[var(--color-ink)] underline underline-offset-4 hover:text-[var(--color-coral)]"
+            >
+              Wiktionary
+            </a>{" "}
+            — fallback for multi-word phrases and idioms the main
+            dictionary doesn&apos;t cover. Content is{" "}
+            <a
+              href="https://creativecommons.org/licenses/by-sa/4.0/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-4"
+            >
+              CC BY-SA 4.0
+            </a>
+            .
+          </li>
+          <li>
+            <a
+              href="https://mymemory.translated.net/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[var(--color-ink)] underline underline-offset-4 hover:text-[var(--color-coral)]"
+            >
+              MyMemory
+            </a>{" "}
+            — the translation engine behind the Translate tab and the
+            YouTube caption translation icon.
+          </li>
+        </ul>
+        <p className="text-xs text-[var(--color-mute)]">
+          We don&apos;t modify these sources&apos; content beyond
+          display-level trimming (length caps, HTML-tag stripping). Where
+          a license requires share-alike or attribution, we comply. The
+          extension&apos;s source is{" "}
+          <a
+            href="https://github.com/Saurava69/FluentWithExtension"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-4"
+          >
+            publicly readable on GitHub
+          </a>
+          .
+        </p>
+      </section>
+
       {/* Bottom CTA — repeat of the hero action. */}
       <section className="flex flex-col items-center gap-4 text-center">
         <h2 className="max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl">

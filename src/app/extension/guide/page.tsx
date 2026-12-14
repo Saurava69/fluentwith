@@ -312,6 +312,29 @@ export default function GuidePage() {
         </Link>
       </section>
 
+      {/* Credits — one-line nudge to the fuller acknowledgement on
+          /extension. Keeps CC BY attribution discoverable from any
+          user-facing extension surface without duplicating the full
+          list of providers. */}
+      <p className="text-center text-xs text-[var(--color-mute)]">
+        The dictionary pane draws on{" "}
+        <a
+          href="https://tatoeba.org/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-4 hover:text-[var(--color-ink-2)]"
+        >
+          Tatoeba
+        </a>{" "}
+        (CC BY 2.0 FR), WordNet, Wiktionary, and Free Dictionary.{" "}
+        <Link
+          href="/extension#credits-heading"
+          className="underline underline-offset-4 hover:text-[var(--color-ink-2)]"
+        >
+          Full credits →
+        </Link>
+      </p>
+
       <SiteFooter />
     </main>
   );

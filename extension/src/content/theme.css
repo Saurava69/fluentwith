@@ -852,13 +852,11 @@ button {
 }
 .fw-more-def-row:first-of-type { margin-top: 4px; }
 
-/* Attribution link in the examples footer (Tatoeba credit). */
-.fw-attr-link {
-  color: var(--fw-mute);
-  text-decoration: underline;
-  text-decoration-color: var(--fw-line);
-}
-.fw-attr-link:hover { color: var(--fw-coral); }
+/* Attribution for data sources (Tatoeba CC BY 2.0 FR, WordNet, etc.)
+ * was moved off the per-lookup popover to a consolidated acknowledgement
+ * on the public /extension page — more durable and less noisy. The
+ * .fw-attr-link class was removed with it (search its last occurrence
+ * in git history if you need the small-text + hover-coral styling). */
 
 /* ─── First-use tutorial overlay ──────────────────────────────────── */
 
