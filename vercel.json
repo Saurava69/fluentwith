@@ -53,6 +53,10 @@
     "src/app/api/inngest/route.ts": {
       "maxDuration": 60,
       "memory": 1024
+    },
+    "src/app/api/coach/chat/route.ts": {
+      "maxDuration": 60,
+      "memory": 1024
     }
   }
 }

@@ -13,14 +13,17 @@
 // If SMTP_URL is unset, sendEmail() logs the message and returns ok - useful
 // for local dev without a real SMTP account.
 //
-// SECURITY: Two open Nodemailer CVEs (vvjj-xcjg-gr5g - SMTP command injection
-// via CRLF in transport `name`; c7w3-x93f-qmm8 - `envelope.size` injection)
-// are NOT fixable while Auth.js v5 pins nodemailer ^7.x. They're not
-// exploitable in OUR code path: the transport is built from a fixed env URL
-// (no caller-controlled `name`), and sendMail() below never sets `envelope`.
-// `to` is always either an email we ourselves looked up from a verified
-// users.email column or a string we generated. Re-audit these CVEs the next
-// time Auth.js bumps the peer.
+// SECURITY: As of Dec 2026 we run nodemailer 10.6.7 as a direct dep. npm's
+// peer-dep resolver prints `invalid peer "^7.0.7 || ^8.0.5"` warnings for
+// Auth.js's @auth/core because it wants an older major, but that peer path
+// is DEAD CODE in our bundle — we don't use @auth/core's Nodemailer email
+// provider (only the Google OAuth provider via next-auth), so @auth/core's
+// `providers/nodemailer.js` is never actually loaded. All the 2026 CVEs
+// (addressparser DoS, DKIM O(n²), SMTP command injection via CRLF,
+// envelope.size injection, TLS servername reuse, etc.) are patched in
+// 10.1.4+, and we stay on 10.6.x. Our code uses only `createTransport(url)`
+// + `sendMail({ from, to, subject, text, html })` — stable surface across
+// nodemailer 7-10. Re-audit if we ever add an email-based auth provider.
 
 import nodemailer, { type Transporter } from "nodemailer";
 
