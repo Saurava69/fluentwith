@@ -11,7 +11,10 @@
 //   GEMINI_API_KEY             — operator's AI Studio key (server-side only).
 //   GOOGLE_MODEL_TOOLS         — default "gemma-4-31b-it" (supports tools).
 //   GOOGLE_MODEL_SIMPLE        — default "gemma-4-26b-a4b-it" (cheap, no tools needed).
-//   GOOGLE_MODEL_FALLBACK      — default "gemini-2.5-flash" (higher-quality fallback).
+//   GOOGLE_MODEL_FALLBACK      — default "gemini-3.5-flash-lite" (higher-quality fallback).
+//     NOTE: gemini-2.5-flash / gemini-2.0-flash both became "no longer
+//     available to new users" (404) in late 2026; the AI Studio 404
+//     message itself points new users to gemini-3.5-flash-lite.
 //
 // Notes:
 //   - This provider's streamAI is a wrapper around generateContentStream
@@ -85,24 +88,51 @@ export const googleProvider: AIProvider = {
 
   async streamAI(messages, systemPrompt, onEvent, opts: AICallOptions = {}) {
     const ai = getClient();
-    const model = resolveModel(opts);
+    const primaryModel = resolveModel(opts);
+    const fallbackModel = rawEnv("GOOGLE_MODEL_FALLBACK") || "gemini-3.5-flash-lite";
     const maxTokens = opts.maxTokens ?? 1024;
 
+    // Helper: open a stream against the given model. Factored out so
+    // we can retry with a fallback on capacity errors.
+    const openStream = (model: string) => ai.models.generateContentStream({
+      model,
+      contents: toGenaiContents(messages),
+      config: {
+        systemInstruction: systemPrompt,
+        maxOutputTokens: maxTokens,
+      },
+    });
+
     let fullContent = "";
+    let activeModel = primaryModel;
+    let stream: Awaited<ReturnType<typeof ai.models.generateContentStream>>;
     try {
-      const stream = await ai.models.generateContentStream({
-        model,
-        contents: toGenaiContents(messages),
-        config: {
-          systemInstruction: systemPrompt,
-          maxOutputTokens: maxTokens,
-        },
-      });
+      stream = await openStream(primaryModel);
+    } catch (err) {
+      if (isCapacityError(err) && fallbackModel !== primaryModel) {
+        // Primary is overloaded (503/429 from Gemma 4 on the free
+        // quota is a common signal). Retry on the fallback model
+        // which lives on a different quota pool.
+        try {
+          stream = await openStream(fallbackModel);
+          activeModel = fallbackModel;
+          console.warn(
+            `[google.streamAI] ${primaryModel} capacity error; retried on ${fallbackModel}`,
+          );
+        } catch (fbErr) {
+          const msg = fbErr instanceof Error ? fbErr.message : String(fbErr);
+          onEvent({ type: "error", data: { message: `Google AI Studio error (fallback ${fallbackModel} failed): ${msg}` } });
+          return;
+        }
+      } else {
+        const msg = err instanceof Error ? err.message : String(err);
+        onEvent({ type: "error", data: { message: `Google AI Studio error: ${msg}` } });
+        return;
+      }
+    }
+
+    try {
       for await (const chunk of stream) {
-        // chunk.text is the SDK's convenience accessor across all
-        // parts of the chunk. It returns "" when the chunk has no
-        // text (e.g. function-call chunk), so an undefined-check isn't
-        // needed; we just skip empty strings.
         const text = chunk.text ?? "";
         if (text) {
           fullContent += text;
@@ -112,11 +142,7 @@ export const googleProvider: AIProvider = {
       onEvent({ type: "complete", data: { content: fullContent } });
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      onEvent({ type: "error", data: { message: `Google AI Studio error: ${msg}` } });
-      // Don't re-throw: callAI's event-based catch converts `error`
-      // events into Promise rejections. Throwing here would surface
-      // as "unhandled rejection in stream" on the SAP path's symmetric
-      // behaviour, which we preserve.
+      onEvent({ type: "error", data: { message: `Google AI Studio error on ${activeModel}: ${msg}` } });
     }
   },
 
@@ -160,3 +186,19 @@ export const googleProvider: AIProvider = {
     return null;
   },
 };
+
+/** Recognise Google AI Studio's "try again later" errors so we can
+ *  retry on the fallback model. The SDK surfaces upstream HTTP
+ *  failures as Error objects with the status embedded in `.message`.
+ *  We match the canonical signals: HTTP 503/429, the enum values
+ *  UNAVAILABLE / RESOURCE_EXHAUSTED, and the human-readable "high
+ *  demand" / "overloaded" phrases.
+ *
+ *  Duplicated in src/lib/aicore/langchainAdapter.google.ts because
+ *  the Coach adapter and the simple provider are deployed independently
+ *  and a shared util module felt over-engineered for 10 lines of regex. */
+function isCapacityError(err: unknown): boolean {
+  if (!err) return false;
+  const msg = err instanceof Error ? err.message : String(err);
+  return /503|429|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|overloaded|try again later/i.test(msg);
+}

@@ -154,7 +154,15 @@ export class GoogleGenAIChatModel extends BaseChatModel<BaseChatModelCallOptions
 
   /** Streaming generation. Yields token chunks as they arrive, then a
    *  final chunk carrying tool_call_chunks for any functionCalls Gemini
-   *  decided to emit. */
+   *  decided to emit.
+   *
+   *  Fallback: if the primary model returns 503 UNAVAILABLE / 429
+   *  RESOURCE_EXHAUSTED (typical for the free-tier Gemma 4 quota),
+   *  we retry ONCE with GOOGLE_MODEL_FALLBACK (default gemini-3.5-flash-lite,
+   *  previously gemini-2.5-flash until that model was 404'd for new users
+   *  by the AI Studio API in late 2026).
+   *  The fallback model lives in a different quota pool so a Gemma
+   *  capacity blip doesn't take the Coach offline. */
   async *_streamResponseChunks(
     messages: BaseMessage[],
     _options: this["ParsedCallOptions"],
@@ -167,9 +175,17 @@ export class GoogleGenAIChatModel extends BaseChatModel<BaseChatModelCallOptions
     const accumulatedCalls: FunctionCall[] = [];
     let accumulatedText = "";
 
+    const fallbackModel = rawEnv("GOOGLE_MODEL_FALLBACK") || "gemini-3.5-flash-lite";
+    const primaryModel = this.modelId;
+
+    // Open the stream; retry once on a capacity error using the
+    // fallback model. We only retry on the OPEN — once the stream is
+    // emitting chunks, a mid-stream error is surfaced as-is.
+    let stream: Awaited<ReturnType<typeof ai.models.generateContentStream>>;
+    let activeModel = primaryModel;
     try {
-      const stream = await ai.models.generateContentStream({
-        model: this.modelId,
+      stream = await ai.models.generateContentStream({
+        model: primaryModel,
         contents,
         config: {
           systemInstruction,
@@ -177,7 +193,38 @@ export class GoogleGenAIChatModel extends BaseChatModel<BaseChatModelCallOptions
           ...(toolConfig ? { tools: [toolConfig] } : {}),
         },
       });
+    } catch (err) {
+      if (isCapacityError(err) && fallbackModel !== primaryModel) {
+        // Primary is overloaded; try the fallback on a different quota
+        // pool. If this throws too, surface the error as-is.
+        try {
+          stream = await ai.models.generateContentStream({
+            model: fallbackModel,
+            contents,
+            config: {
+              systemInstruction,
+              maxOutputTokens: this.defaultMaxTokens,
+              ...(toolConfig ? { tools: [toolConfig] } : {}),
+            },
+          });
+          activeModel = fallbackModel;
+          console.warn(
+            `[GoogleGenAIChatModel] ${primaryModel} returned capacity error; retried on ${fallbackModel}`,
+          );
+        } catch (fallbackErr) {
+          throw new Error(
+            `GoogleGenAIChatModel stream error: ${err instanceof Error ? err.message : String(err)} ` +
+            `(fallback ${fallbackModel} also failed: ${fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr)})`,
+          );
+        }
+      } else {
+        throw new Error(
+          `GoogleGenAIChatModel stream error: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
 
+    try {
       for await (const chunk of stream) {
         const text = chunk.text ?? "";
         if (text) {
@@ -199,7 +246,7 @@ export class GoogleGenAIChatModel extends BaseChatModel<BaseChatModelCallOptions
       }
     } catch (err) {
       throw new Error(
-        `GoogleGenAIChatModel stream error: ${err instanceof Error ? err.message : String(err)}`,
+        `GoogleGenAIChatModel stream error on ${activeModel}: ${err instanceof Error ? err.message : String(err)}`,
       );
     }
 
@@ -374,4 +421,17 @@ function extractToolCalls(
     id: call.id ?? `call_${Date.now()}_${i}`,
     type: "tool_call" as const,
   }));
+}
+
+/** Recognise Google AI Studio's "try again later" errors so we can
+ *  retry on the fallback model. The SDK surfaces upstream HTTP
+ *  failures as Error objects with the status embedded in `.message`
+ *  (and sometimes a `.status` prop). We check the message string for
+ *  the canonical signals: HTTP 503, HTTP 429, the enum values
+ *  UNAVAILABLE / RESOURCE_EXHAUSTED, and the human-readable "high
+ *  demand" / "overloaded" phrases. */
+function isCapacityError(err: unknown): boolean {
+  if (!err) return false;
+  const msg = err instanceof Error ? err.message : String(err);
+  return /503|429|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|overloaded|try again later/i.test(msg);
 }
