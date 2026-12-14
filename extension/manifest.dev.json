@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "FluentWith (Dev) — Save Words",
   "short_name": "FluentWith Dev",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "DEV BUILD. Select any word or sentence on the web — look it up, translate it, and save it to your FluentWith account for practice.",
   "permissions": [
     "storage"

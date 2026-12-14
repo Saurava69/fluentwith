@@ -1,10 +1,10 @@
 # FluentWith — Browser Extension
 
 Understand any English you read or watch on the web. Translate any
-word or sentence, explain YouTube captions on-device, look up
-definitions, and (optionally) save selections to your
+word or sentence, look up definitions with US/UK pronunciation audio,
+translate YouTube captions, and (optionally) save selections to your
 [FluentWith](https://fluentwith.com) account for spaced-repetition
-practice.
+practice — reviewed inside the popover itself via FSRS-7 flashcards.
 
 Source: https://github.com/Saurava69/FluentWithExtension · MIT licence ·
 Reproducible builds — the bundle on the Chrome Web Store is built from
@@ -14,29 +14,34 @@ this repository.
 
 - **Translate** any word *or full sentence* into your native language
   using MyMemory (free, no API key, 50+ languages).
-- **Look up** any English word using the Free Dictionary API — meaning,
-  IPA, part of speech, examples.
-- **Explain simply** — primary path uses Chrome's built-in on-device
-  AI (Prompt API, Chrome 138+); when that's unavailable and you're
-  signed into FluentWith, falls back to a server-side model. On-device
-  is preferred whenever possible; the fallback only fires if your
-  browser can't do on-device AI.
+- **Look up** any English word, phrase, or idiom using the Free
+  Dictionary API, with WordNet and (for multi-word phrases) Wiktionary
+  as fallbacks — meaning, IPA, part of speech, examples, synonyms,
+  antonyms, plus a plainer-worded "simple definition" when one exists.
+- **Hear it** — US and UK pronunciation audio with click-to-play.
+  The MP3 is proxied through the extension's service worker and
+  served as a `data:` URL so it works on strict-CSP pages like
+  Wikipedia (pure content-script `<audio>` playback is blocked there).
 - **Save** (optional, requires a FluentWith account) so the words you
   encounter while browsing flow into spaced-repetition flashcards and
   AI speaking drills at fluentwith.com.
+- **Review** your saved words directly inside the popover. The Review
+  tab shows cards that are due today with a 4-option multiple-choice
+  drill (WordNet-derived distractors) and Again / Hard / Good / Easy
+  grading. The server applies the FSRS-7 scheduler and returns the
+  next due date.
 - **Click any word in a YouTube caption** to look it up. The video
   pauses on click and the lookup popover opens immediately. Close it
   (Esc / outside-click / X) and the video resumes from where it
   paused, unless you had paused it yourself before clicking. Saved
-  words link back to the exact timestamp so the SRS card can replay
+  words link back to the exact timestamp so the flashcard can replay
   the moment you learned the word.
 - **Translate the whole caption** at any time. A small AI icon (the
   FluentWith mark) sits at the top-right of the caption box; one
   click pauses the video and opens the Translate tab on the whole
   cue. Clicking on the whitespace between words inside the caption
   does the same thing, so you can always reach a translation in one
-  tap. Explain (plain-English paraphrase via Chrome's on-device AI)
-  is one tab over.
+  tap.
 
 ## Supported video sites
 
@@ -103,37 +108,29 @@ On the server side, set `EXTENSION_ALLOWED_ORIGINS` in `.env.local` to
 
 What stays on your device:
 
-- **Lookups** (Free Dictionary fetch) and **translations** (MyMemory)
-  happen from the extension's background service worker, which sends
-  only the word/sentence to those services. No FluentWith server
-  involvement.
-- **Explain (on-device path)** — when your browser supports Chrome's
-  built-in Prompt API (Chrome 138+), the explanation is generated
-  entirely on-device via the Prompt API. Nothing leaves your computer.
+- **Translations** (MyMemory) and public **lookups** (Free Dictionary)
+  go from the extension's service worker directly to those services.
+  No FluentWith server involvement.
 - Your access token lives only in `chrome.storage.local` (not synced).
 
-When **Explain** can't run on-device (browser too old / Prompt API
-unavailable), and you are signed into FluentWith, Explain falls back
-to a server-side model:
+What goes to fluentwith.com (and only when you're signed in):
 
-- The extension sends the selected text (capped at 600 chars) to
-  `/api/ext/lookup` on fluentwith.com with your access token. The
-  server returns a short paraphrase. This is the only path where
-  Explain text leaves your device.
-- The fallback is only attempted when the on-device path is
-  unavailable; it is never used when on-device works.
-- If you are NOT signed in and on-device is unavailable, the Explain
-  tab is hidden silently — we never silently exfiltrate text to the
-  server.
+- **Server-enhanced look-up.** When you look up a word while signed in,
+  the extension additionally queries `/api/ext/lookup` for a richer
+  snapshot (POS-aware ranking, Wiktionary fallback for multi-word
+  phrases, cached definitions for frequently-looked-up words). Only
+  the selected text and your access token are sent. If you're signed
+  out, this call is skipped and the extension uses only the direct
+  Free Dictionary API path.
+- **Save.** When you click Save, the selected text, the surrounding
+  sentence, the page URL, and the page title go to fluentwith.com so
+  the saved word appears in your vocabulary library.
+- **Review.** When you open the Review tab, the extension fetches the
+  next due word from `/api/ext/review/next` and sends your grade back
+  to `/api/ext/review/<id>/grade`. The server applies the FSRS-7
+  scheduler.
 
-What leaves your device, and only when you click **Save**:
-
-- The selected text.
-- The surrounding sentence.
-- The page URL.
-- The page title.
-
-Saved items appear in your FluentWith account, scoped to your user.
+Saved items and review history are scoped to your user account.
 
 ## Known limitations
 
@@ -142,9 +139,6 @@ Saved items appear in your FluentWith account, scoped to your user.
   what you've selected there.
 - **iframes** are off in v1 (`all_frames: false`) — Gmail's compose
   window, embedded readers, etc. don't get the chip.
-- **Prompt API** requires Chrome 138+ with on-device AI enabled. If
-  unavailable, the Explain tab is hidden silently and the rest of the
-  extension still works.
 - **Native HTML5 `<track>` captions** aren't supported (see "Supported
   video sites" above). If a page uses a custom caption renderer that
   isn't in our adapter list, the AI icon won't appear; please open an
@@ -174,7 +168,7 @@ Saved items appear in your FluentWith account, scoped to your user.
   and the FluentWith app.
 - `src/options/` — token paste/verify, behavior toggles, privacy info.
 - `src/lib/` — shared types, message envelope, storage wrappers, API
-  clients, the Prompt API integration.
+  clients, the SW-routed audio helper (`audio.ts`).
 
 The popover lives in a Shadow DOM mounted on `documentElement` so page
 CSS can't bleed into it and SPA route changes don't unmount it.
@@ -184,7 +178,7 @@ CSS can't bleed into it and SPA route changes don't unmount it.
 ```sh
 npm run build
 npm run zip
-# → fluentwith-ext-1.0.0.zip
+# → fluentwith-ext-1.1.0.zip
 ```
 
 Upload as a GitHub release asset.

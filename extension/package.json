@@ -1,8 +1,8 @@
 {
   "name": "fluentwith-extension",
   "private": true,
-  "version": "1.0.0",
-  "description": "FluentWith: Translate any word or sentence, explain YouTube captions, look up definitions, and save what's worth practicing.",
+  "version": "1.1.0",
+  "description": "FluentWith: Translate any word or sentence, look up definitions with US/UK audio, translate YouTube captions, and review saved words.",
   "type": "module",
   "scripts": {
     "dev": "vite --mode development",

@@ -1,11 +1,18 @@
 # FluentWith — Chrome Web Store Submission Walkthrough
 
-Last updated: 2026-06-08
-Extension version: 1.0.0
+Last updated: 2026-12-14
+Extension version: 1.1.0 (1.0.0 is live since 2026-06; 1.1.0 ships as an
+update to the existing listing)
 
 This is the end-to-end checklist to publish FluentWith on the Chrome
-Web Store. Roughly **45 minutes of your time** + **1–7 days of
-Google's review time** for the first submission.
+Web Store. For the **initial** publish, roughly **45 minutes of your
+time** + **1–7 days of Google's review time**. For a 1.0 → 1.1 update,
+~15 minutes of your time + **under 24 hours** of review time (updates
+to published extensions review much faster).
+
+See `STORE_LISTING.md` for the current (1.1.0) listing copy and
+permission justifications, including the "What's new in 1.1" delta
+section at the bottom.
 
 ---
 

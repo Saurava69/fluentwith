@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "FluentWith: Translate & Learn English",
   "short_name": "FluentWith",
-  "version": "1.0.0",
-  "description": "Translate any word or sentence, explain YouTube captions, look up definitions, and save what's worth practicing — on any webpage.",
+  "version": "1.1.0",
+  "description": "Translate any word or sentence, look up definitions with US/UK audio, translate YouTube captions, and review saved words.",
   "permissions": [
     "storage"
   ],
