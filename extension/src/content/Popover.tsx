@@ -129,33 +129,104 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
     return () => window.clearTimeout(id);
   }, [savedFlash]);
 
+  // Progressive loading flag: true when a richer response is still
+  // in-flight AFTER a fast-path paint. MeaningTab uses this to render
+  // skeleton placeholders for the sections (synonyms, extra defs, US/UK)
+  // that haven't arrived yet, so the user sees "something is still
+  // loading" rather than a half-empty card that looks complete.
+  const [richPending, setRichPending] = useState(false);
+
   // First-load: word lookup for word-kind. Sentence-kind leaves wordSnap
   // null; the sentence path now only renders Translate (Explain was
   // removed when the LLM paths left the extension).
+  //
+  // Progressive loading: we fire TWO parallel requests —
+  //   1. `fast` — local Free Dictionary via the SW. Thin snapshot
+  //      (definition, POS, one IPA, examples). Lands in ~300-500ms.
+  //   2. `rich` — full server fan-out with US/UK audio, synonyms,
+  //      Tatoeba examples, "more definitions". Lands in 500ms-5s.
+  //
+  // Whichever responds first paints the Meaning tab. When rich lands
+  // after fast, we upgrade wordSnap to the richer shape — the popover
+  // rerenders with the full chip rows, dual-accent audio, etc.
+  //
+  // If rich lands FIRST (server was warm), we don't downgrade back to
+  // fast; the fast reply is discarded.
   useEffect(() => {
-    if (selection.kind === "word") {
+    if (selection.kind !== "word") {
+      setWordSnap(null);
+      setRichPending(false);
+      return;
+    }
+    let cancelled = false;
+    let richLanded = false;
+    let anyLanded = false;
+    // Only mark rich as "pending" when we actually fire a rich request.
+    // Signed-out users only get the fast path, so there's nothing to
+    // wait for after it lands.
+    setRichPending(settings.hasToken);
+
+    const onSuccess = (snap: WordSnapshot, source: "fast" | "rich") => {
+      if (cancelled) return;
+      if (source === "fast" && richLanded) return;
+      if (source === "rich") {
+        richLanded = true;
+        setRichPending(false);
+      }
+      setWordSnap(snap);
+      if (!anyLanded) {
+        anyLanded = true;
+        if (tutorialReadyRef.current) {
+          tutorialReadyRef.current = false;
+          setShowTutorial(true);
+        }
+      }
+    };
+    const onFailure = () => {
+      if (cancelled) return;
+      if (!anyLanded) setWordSnap(null);
+      setRichPending(false);
+    };
+
+    // Fast path — local Free Dict via SW. Cheap, always fires.
+    void chrome.runtime
+      .sendMessage<ExtMessage, ExtResponse>({
+        type: "WORD_LOOKUP",
+        headword: selection.text,
+        mode: "fast",
+      })
+      .then((res) => {
+        if (res && "snapshot" in res && res.ok) {
+          onSuccess(res.snapshot as WordSnapshot, "fast");
+        }
+      })
+      .catch(() => { /* silent — rich may still succeed */ });
+
+    // Rich path — server fan-out, only for signed-in users.
+    if (settings.hasToken) {
       void chrome.runtime
-        .sendMessage<ExtMessage, ExtResponse>({ type: "WORD_LOOKUP", headword: selection.text })
+        .sendMessage<ExtMessage, ExtResponse>({
+          type: "WORD_LOOKUP",
+          headword: selection.text,
+          mode: "rich",
+        })
         .then((res) => {
-          if ("snapshot" in res && res.ok) {
-            setWordSnap(res.snapshot as WordSnapshot);
-            // Fire the first-use tutorial here — the FIRST successful
-            // word lookup is a better trigger than install-time. The
-            // user sees the Meaning tab's actual content behind the
-            // overlay, so the tutorial lands into live context.
-            if (tutorialReadyRef.current) {
-              tutorialReadyRef.current = false; // only once per Popover mount
-              setShowTutorial(true);
-            }
+          if (res && "snapshot" in res && res.ok) {
+            onSuccess(res.snapshot as WordSnapshot, "rich");
           } else {
-            setWordSnap(null);
+            onFailure();
           }
         })
-        .catch(() => setWordSnap(null));
+        .catch(onFailure);
     } else {
-      setWordSnap(null);
+      // No token → fast is the only path. If it never lands, fail.
+      setTimeout(() => {
+        if (!cancelled && !anyLanded) onFailure();
+      }, 4000);
     }
-  }, [selection.kind, selection.text]);
+
+    return () => { cancelled = true; };
+  }, [selection.kind, selection.text, settings.hasToken]);
 
   // Dedup pre-check: fire COUNT_SAVES in parallel with WORD_LOOKUP so
   // the Meaning footer can switch to "Already saved N times" when the
@@ -243,11 +314,6 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
   // SW can pass them through to MyMemory's `langpair` parameter as-is.
   const sourceLang = settings.translateSourceIsEnglish ? "en" : settings.targetLanguage;
   const targetLang = settings.translateSourceIsEnglish ? settings.targetLanguage : "en";
-  // Translate fetcher. Runs whenever the tab is the translate tab and
-  // the (text, sourceLang, targetLang) tuple changes. The effect is
-  // self-cancelling: if the user picks a different language while a
-  // request is in flight, the cleanup sets `cancelled` and the prior
-  // run's response handlers become no-ops.
   useEffect(() => {
     if (tab !== "translate") return;
     let cancelled = false;
@@ -395,16 +461,27 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
         payload,
       })) as SaveResponse;
       if (res.ok) {
-        // Manual save: show in-button confirmation, then auto-close so
-        // the user sees the feedback before the popover disappears.
-        // Auto save: show the flash so the user knows what happened,
-        // but DO NOT auto-close — they didn't ask the popover to go
-        // away. The flash clears itself after 2.5s via the existing
-        // savedFlash useEffect.
+        // Flip the footer to the "Saved / Open deck / Remove" row
+        // immediately. We bump priorSaveCount to at least 1 so the
+        // SaveFooter's "alreadySaved" branch kicks in on the next
+        // render — the user sees the three-action row without
+        // closing and reopening the popover. If the save was a
+        // no-op (existed), the prior count was already ≥1; else we
+        // bump 0→1.
+        setPriorSaveCount((prev) => (prev && prev > 0) ? prev : 1);
+        // Keep the savedFlash state updated for any downstream
+        // consumer (currently only the footer's label on the
+        // non-saved path, which we don't take here — but no reason
+        // to leave stale state).
         setSavedFlash(res.existed ? "existed" : "saved");
-        if (!isAuto) {
-          window.setTimeout(() => onClose(), 1100);
-        }
+        // Also mark auto-save as having fired so the effect doesn't
+        // retrigger after a subsequent Remove. Without this, Remove
+        // drops priorSaveCount to 0, the effect sees 0, and auto-
+        // save re-fires what the user just removed.
+        autoSaveFiredRef.current = true;
+        // No auto-close — the user asked for the "Saved" footer to
+        // appear in place. Closing the popover under them hid the
+        // confirmation and lost the deck-open / remove affordances.
       } else if (res.status === 0 || res.error === "no token") {
         if (!isAuto) onToast("No token — open Options");
       } else if (res.status === 401 || res.status === 410) {
@@ -424,13 +501,33 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
   return (
     <div className="fw-popover" style={popoverStyle} role="dialog" aria-label="FluentWith lookup">
       <div className="fw-popover-header">
+        {/* Small flame-icon logo at the leading edge of the header so
+            the card reads as "from the FluentWith extension" at a
+            glance, even on busy pages. Loaded from the extension's
+            own icons/ bundle via chrome.runtime.getURL — declared
+            under web_accessible_resources in manifest.json so page
+            CSP doesn't block the data URL. */}
+        <img
+          className="fw-popover-logo"
+          src={chrome.runtime.getURL("icons/48.png")}
+          alt=""
+          aria-hidden="true"
+          width={28}
+          height={28}
+        />
         <div className="fw-popover-title">
-          {/* Lead with the user's own selected text — it's what they
-              just acted on and gives the clearest confirmation. A small
-              FluentWith wordmark sits above to establish origin
-              without eating the primary line. */}
+          {/* Lead with the user's own selected text on Meaning/Translate
+              — it's what they just acted on and gives the clearest
+              confirmation. A small FluentWith wordmark sits above to
+              establish origin.
+              On the Review tab the header switches to a neutral
+              "Quick review" so the selected word doesn't leak the
+              answer to the current quiz card (the card may be about a
+              totally different word from the deck). */}
           <span className="fw-popover-eyebrow">FluentWith</span>
-          <span className="fw-popover-selection">{truncate(selection.text, 30)}</span>
+          <span className="fw-popover-selection">
+            {tab === "review" ? "Quick review" : truncate(selection.text, 30)}
+          </span>
         </div>
         <button className="fw-popover-close" onClick={onClose} aria-label="Close">×</button>
       </div>
@@ -442,10 +539,9 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
             <Tab value="translate" current={tab} setTab={setTab}>Translate</Tab>
           </>
         ) : (
-          // Sentence: only Translate remains. The old Explain tab (LLM
-          // paraphrase) was removed Dec 2026 when the extension became
-          // AI-free; the Meaning tab is also skipped since sentences
-          // don't have dictionary entries.
+          // Sentences: no dictionary entry, so only Translate is
+          // relevant. The AI-backed Explain tab was removed in an
+          // earlier refactor.
           <Tab value="translate" current={tab} setTab={setTab}>Translate</Tab>
         )}
         {reviewNext && (
@@ -466,6 +562,7 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
             snap={wordSnap}
             pronunciationAccent={settings.pronunciationAccent}
             showSimpleDefinition={settings.showSimpleDefinition}
+            richPending={richPending}
           />
         )}
         {tab === "translate" && (
@@ -475,19 +572,7 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
             sourceIsEnglish={settings.translateSourceIsEnglish}
             translation={translation}
             error={translationErr}
-            // Picking a language here writes through to chrome.storage.local
-            // via setSettings, which fires storage.onChanged in the content
-            // script, which re-projects ExtSettings → ContentSettings, which
-            // updates `settings.targetLanguage`, which re-runs the translate
-            // effect (it already depends on the derived source/target). The
-            // popover stays open and the new translation streams in. The
-            // change persists, so the next selection on any page also
-            // defaults to the chosen language and the Options dropdown
-            // stays in sync.
             onChangeOtherLang={(code) => {
-              // Reset the in-flight translation so the spinner shows while
-              // the new one fetches; otherwise the stale translation hangs
-              // around for a tick before the effect re-runs.
               setTranslation(undefined);
               setTranslationErr(null);
               persistSettingsChange({ targetLanguage: code }, onToast);
@@ -507,11 +592,6 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
             initial={reviewNext}
             initialDueCount={reviewDueCount}
             onQueueEmpty={() => {
-              // Keep the tab mounted so the user sees the "all caught
-              // up" state; just drive the badge to 0. If the user
-              // switches back to Meaning and re-opens the popover on
-              // a new selection, the mount-time probe will refresh
-              // naturally.
               setReviewDueCount(0);
             }}
             onDueCountChange={(count) => setReviewDueCount(count)}
@@ -520,10 +600,15 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
       </div>
 
       {/* Sticky footer with the primary Save action. Lives outside .fw-body
-          so it doesn't scroll away when long content (e.g. a streamed
-          Explain) overflows. The button surfaces its own state ("Saving…"
-          / "Saved ✓" / "Already saved") inline; on success the popover
-          auto-closes after a brief beat so users see the confirmation. */}
+          so it doesn't scroll away when long content overflows. The
+          button surfaces its own state ("Saving…" / "Saved ✓" / "Already
+          saved") inline.
+          Hidden on the Review tab: a "✓ Saved · Open deck · Remove"
+          row on top of an active flashcard is distracting and partly
+          spoils the answer by confirming which word is in the deck.
+          Review has its own grade-buttons footer managed inside
+          <ReviewTab />. */}
+      {tab !== "review" && (
       <SaveFooter
         kind={selection.kind}
         hasToken={settings.hasToken}
@@ -532,9 +617,39 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
         savedFlash={savedFlash}
         snapReady={!!snapshotForSave}
         onSave={onSave}
+        onRemove={async () => {
+          // Fire REMOVE_SAVES; optimistically zero the count so the UI
+          // flips back to the plain Save flow immediately. On failure
+          // we re-read the count from the server so stale state can't
+          // leave the user with no save path.
+          //
+          // Critical: pin the auto-save "already-fired" flag so the
+          // effect doesn't RE-save the word the user just removed.
+          // Without this, remove sets priorSaveCount to 0, the auto-
+          // save effect re-evaluates, sees 0, and fires a fresh save
+          // — exactly what the user tried to undo.
+          const prevCount = priorSaveCount;
+          autoSaveFiredRef.current = true;
+          setPriorSaveCount(0);
+          const headword = selection.kind === "word"
+            ? selection.text.trim().toLowerCase()
+            : await sha256Hex(normalizeSentence(selection.text));
+          try {
+            await chrome.runtime.sendMessage<ExtMessage, ExtResponse>({
+              type: "REMOVE_SAVES",
+              kind: selection.kind,
+              headword,
+            });
+          } catch {
+            // Restore the badge; the user can retry.
+            setPriorSaveCount(prevCount);
+            onToast("Couldn't remove — try again.");
+          }
+        }}
         priorSaveCount={priorSaveCount}
         apiBase={settings.apiBaseOverride}
       />
+      )}
 
       {showTutorial && (
         <Tutorial onClose={() => setShowTutorial(false)} />
@@ -584,7 +699,7 @@ function SpeakButton({ text, ariaLabel }: { text: string; ariaLabel: string }) {
 }
 
 function MeaningTab({
-  kind, text, snap, pronunciationAccent, showSimpleDefinition,
+  kind, text, snap, pronunciationAccent, showSimpleDefinition, richPending,
 }: {
   kind: "word" | "sentence";
   text: string;
@@ -593,6 +708,12 @@ function MeaningTab({
   pronunciationAccent: ContentSettings["pronunciationAccent"];
   /** User's toggle for the "Show simple" definition flip. */
   showSimpleDefinition: ContentSettings["showSimpleDefinition"];
+  /** True when a richer snapshot is still being fetched from the
+   *  server and may arrive to upgrade `snap`. Drives skeleton
+   *  placeholders in the sections (US/UK audio, synonyms, more defs)
+   *  that haven't landed yet. When false, missing sections are simply
+   *  not rendered. */
+  richPending: boolean;
 }) {
   // Locally-held state for the "Show simple" flip. Resets whenever the
   // underlying snapshot changes (new word looked up).
@@ -655,7 +776,7 @@ function MeaningTab({
         {showLegacyIpa && <span className="fw-ipa">{snap.ipa}</span>}
       </div>
 
-      {(showUs || showUk) && (
+      {(showUs || showUk) ? (
         <div className="fw-accent-row">
           {showUs && (
             <AccentBadge
@@ -673,6 +794,14 @@ function MeaningTab({
               fallbackText={snap.headword}
             />
           )}
+        </div>
+      ) : richPending && !showLegacyIpa && (
+        // Thin snapshot (no accents resolved); rich call still in flight.
+        // Show two ghost badges so the layout doesn't jump when the real
+        // ones land.
+        <div className="fw-accent-row" aria-hidden="true">
+          <span className="fw-skeleton fw-skeleton--badge" />
+          <span className="fw-skeleton fw-skeleton--badge" />
         </div>
       )}
 
@@ -702,13 +831,25 @@ function MeaningTab({
         </div>
       )}
 
-      {snap.synonyms && snap.synonyms.length > 0 && (
+      {snap.synonyms && snap.synonyms.length > 0 ? (
         <section className="fw-chip-section">
           <div className="fw-section-h">Similar</div>
           <div className="fw-chip-row">
             {snap.synonyms.map((s) => (
-              <span key={s} className="fw-chip">{s}</span>
+              <span key={s} className="fw-syn-chip">{s}</span>
             ))}
+          </div>
+        </section>
+      ) : richPending && (
+        // Synonyms missing from this (fast) snapshot — rich may fill
+        // them. Three chip-shaped skeletons tell the user "something
+        // extra is coming" without claiming a specific count.
+        <section className="fw-chip-section" aria-hidden="true">
+          <div className="fw-section-h">Similar</div>
+          <div className="fw-chip-row">
+            <span className="fw-skeleton fw-skeleton--chip" style={{ width: 54 }} />
+            <span className="fw-skeleton fw-skeleton--chip" style={{ width: 72 }} />
+            <span className="fw-skeleton fw-skeleton--chip" style={{ width: 60 }} />
           </div>
         </section>
       )}
@@ -718,13 +859,13 @@ function MeaningTab({
           <div className="fw-section-h">Opposite</div>
           <div className="fw-chip-row">
             {snap.antonyms.map((s) => (
-              <span key={s} className="fw-chip">{s}</span>
+              <span key={s} className="fw-syn-chip">{s}</span>
             ))}
           </div>
         </section>
       )}
 
-      {extraDefs.length > 0 && (
+      {extraDefs.length > 0 ? (
         <details className="fw-more-defs">
           <summary>{extraDefs.length} more {extraDefs.length === 1 ? "definition" : "definitions"}</summary>
           {extraDefs.map((d, i) => (
@@ -734,6 +875,13 @@ function MeaningTab({
             </div>
           ))}
         </details>
+      ) : richPending && (
+        // Rich path may deliver more definitions. One skeleton summary
+        // row tells the user to expect extras without committing to a
+        // count.
+        <div className="fw-more-defs" aria-hidden="true">
+          <span className="fw-skeleton fw-skeleton--line" style={{ width: "40%", height: 11 }} />
+        </div>
       )}
     </>
   );
@@ -906,7 +1054,7 @@ function LanguagePicker({ code, onChange }: { code: string; onChange: (code: str
 //   - savedFlash=dup  → "Already saved"    → disabled
 //   - default         → "Save word/sentence" → enabled
 function SaveFooter({
-  kind, hasToken, canSave, saving, savedFlash, snapReady, onSave, priorSaveCount, apiBase,
+  kind, hasToken, canSave, saving, savedFlash, snapReady, onSave, onRemove, priorSaveCount, apiBase,
 }: {
   kind: "word" | "sentence";
   hasToken: boolean;
@@ -915,9 +1063,12 @@ function SaveFooter({
   savedFlash: "saved" | "existed" | null;
   snapReady: boolean;
   onSave: () => void;
+  /** Deletes every saved_items row for this (kind, headword). Called
+   *  when the user clicks "Remove" in the already-saved footer. */
+  onRemove: () => void;
   /** Count of existing saves of the same (kind, headword) across all
    *  pages for this user. null = unknown (unsigned-in or request failed).
-   *  0+ = the real count. The footer renders a muted dedup line when > 0. */
+   *  0+ = the real count. The footer swaps to a view/remove row when > 0. */
   priorSaveCount: number | null;
   /** Current apiBaseOverride from settings — forwarded so we can build
    *  the "/app/saved" link to the user's saved-items page without
@@ -942,41 +1093,60 @@ function SaveFooter({
 
   // Word save needs the dictionary lookup. Sentences can save anytime.
   const blockedForWord = kind === "word" && !snapReady;
-  const disabled = saving || !!savedFlash || blockedForWord || !canSave;
 
+  // Already-saved footer: no Save button at all. Two clean actions
+  // instead — open the deck to see this word's history, or remove it
+  // from the deck entirely. This is the right affordance when the
+  // user has deliberately returned to a word they already saved:
+  // "Save again" was never the intent, and spamming it just created
+  // duplicate rows.
+  //
+  // We DON'T gate on savedFlash here. When onSave succeeds, it bumps
+  // priorSaveCount from 0 to 1 (see Popover.onSave) so this branch
+  // fires on the very next render — the user gets instant "Saved /
+  // Open deck / Remove" confirmation instead of waiting for a 2.5s
+  // flash to clear. `saving` still gates us so the two-footer swap
+  // doesn't flicker mid-request.
+  const alreadySaved = !saving && priorSaveCount != null && priorSaveCount > 0;
+  if (alreadySaved) {
+    return (
+      <div className="fw-save-footer fw-save-footer--saved">
+        <div className="fw-saved-status" aria-live="polite">
+          <span className="fw-saved-check" aria-hidden="true">✓</span>
+          <span className="fw-saved-label">
+            {priorSaveCount === 1 ? "Saved" : `Saved ${priorSaveCount}×`}
+          </span>
+        </div>
+        <a
+          className="fw-saved-action"
+          href={savedListUrl}
+          target="_blank"
+          rel="noreferrer noopener"
+        >
+          Open deck →
+        </a>
+        <button
+          type="button"
+          className="fw-saved-action fw-saved-action--danger"
+          onClick={onRemove}
+        >
+          Remove
+        </button>
+      </div>
+    );
+  }
+
+  // Default (not-saved-yet) footer.
+  const disabled = saving || !!savedFlash || blockedForWord || !canSave;
   let label: React.ReactNode;
   if (savedFlash === "saved") label = <>Saved ✓</>;
   else if (savedFlash === "existed") label = <>Already saved</>;
   else if (saving) label = "Saving…";
   else if (blockedForWord) label = "Looking up…";
-  else if (priorSaveCount && priorSaveCount > 0) {
-    // User has saved this before. Keep the button functional (saving
-    // again from a different page creates a separate row — that's the
-    // multi-context feature) but make it clear what's about to happen.
-    label = `Save again`;
-  } else label = `Save ${kind}`;
-
-  // Dedup hint — one short line above the button when the user has
-  // saved this (kind, headword) before. Click opens the webapp's saved
-  // list in a new tab; a future revision could jump straight to the
-  // specific row via query param.
-  const showDedupHint = !savedFlash && !saving && priorSaveCount != null && priorSaveCount > 0;
+  else label = `Save ${kind}`;
 
   return (
     <div className="fw-save-footer">
-      {showDedupHint && (
-        <a
-          className="fw-dedup-hint"
-          href={savedListUrl}
-          target="_blank"
-          rel="noreferrer noopener"
-        >
-          {priorSaveCount === 1
-            ? "You've saved this before"
-            : `You've saved this ${priorSaveCount} times`}
-          <span className="fw-dedup-arrow" aria-hidden="true"> →</span>
-        </a>
-      )}
       <button
         className={
           "fw-save-btn fw-save-btn--coral" +

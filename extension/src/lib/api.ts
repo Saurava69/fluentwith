@@ -224,6 +224,27 @@ export async function countSaves(
   return typeof body.count === "number" ? body.count : 0;
 }
 
+/** Delete EVERY save of (kind, headword) from the user's deck. Used
+ *  by the Meaning footer's "Remove" button. Returns the number of
+ *  rows deleted — 0 means the word was already absent (benign). */
+export async function removeSavesByHeadword(
+  token: string,
+  kind: "word" | "sentence",
+  headword: string,
+): Promise<number> {
+  const base = await apiBase();
+  const url = new URL(`${base}/api/ext/saved-items/by-headword`);
+  url.searchParams.set("kind", kind);
+  url.searchParams.set("headword", headword);
+  const res = await fetch(url.toString(), {
+    method: "DELETE",
+    headers: { "Authorization": `Bearer ${token}` },
+  });
+  if (!res.ok) throw new FluentwithApiError(res.status, await readError(res));
+  const body = (await readBoundedJson(res)) as { ok: true; deleted: number };
+  return typeof body.deleted === "number" ? body.deleted : 0;
+}
+
 /** Shape of ONE review question handed to the extension by
  *  /api/ext/review/next and /api/ext/review/[id]/grade. Kept in sync
  *  manually with src/lib/srs/questions.ts's ReviewQuestion type.

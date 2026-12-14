@@ -17,13 +17,25 @@ import type {
 import type { ReviewQuestionPayload, ReviewNextResult } from "./api";
 
 export type ExtMessage =
-  | { type: "WORD_LOOKUP"; headword: string }
+  | {
+      type: "WORD_LOOKUP";
+      headword: string;
+      /** When "fast", the SW only hits the local Free Dictionary API and
+       *  returns a thin snapshot in ~500ms — no server round-trip, no
+       *  WordNet backfill. When "rich" (default) or omitted, the SW
+       *  prefers the full server fan-out (US/UK audio, synonyms,
+       *  Tatoeba examples). Content script fires both in parallel and
+       *  rerenders on the richer one when it arrives. */
+      mode?: "fast" | "rich";
+    }
   | { type: "TRANSLATE"; text: string; targetLang: string; sourceLang?: string }
   | { type: "SAVE"; payload: ExtensionSavePayload }
   | { type: "WHOAMI" }
   | { type: "COUNT_SAVES"; kind: "word" | "sentence"; headword: string }
+  | { type: "REMOVE_SAVES"; kind: "word" | "sentence"; headword: string }
   | { type: "REVIEW_NEXT" }
   | { type: "REVIEW_GRADE"; itemId: string; rating: "again" | "hard" | "good" | "easy" }
+  | { type: "FETCH_AUDIO"; url: string }
   // PING is a no-op handler used to wake the MV3 service worker before
   // the user needs it. We send a PING when the tab becomes visible
   // again after idle, so the SW is hot by the time the user clicks the
@@ -56,6 +68,13 @@ export type CountSavesResponse =
   | { ok: true; count: number }
   | { ok: false; error: string; status?: number };
 
+/** Response from DELETE /api/ext/saved-items/by-headword. `deleted`
+ *  is the number of rows actually removed (across all clipIds). 0
+ *  means it was already absent; treat as success. */
+export type RemoveSavesResponse =
+  | { ok: true; deleted: number }
+  | { ok: false; error: string; status?: number };
+
 /** Fetch the next due review item + its pre-built question. The
  *  Review tab in the popover shows nothing until this resolves; the
  *  tab is hidden entirely when the result's next is null. */
@@ -70,6 +89,20 @@ export type ReviewGradeResponse =
   | { ok: true; result: ReviewNextResult }
   | { ok: false; error: string; status?: number };
 
+/** Fetch a pronunciation mp3 through the background SW so the file
+ *  isn't gated by the current page's Content Security Policy (strict
+ *  sites like Wikipedia block cross-origin audio even when the audio
+ *  CDN is friendly). The SW downloads the bytes using the extension's
+ *  own CSP, returns them as a data URL the content script can hand
+ *  straight to `new Audio(dataUrl)` — data: URLs are allow-listed by
+ *  almost every site's default-src.
+ *
+ *  The SW caches per-URL for its lifetime (~5min idle) so repeat plays
+ *  of the same accent badge are instant. */
+export type FetchAudioResponse =
+  | { ok: true; dataUrl: string }
+  | { ok: false; error: string };
+
 /** Trivial response to a PING. The exact shape doesn't matter — we
  *  only care that the handler runs (which keeps the SW alive long
  *  enough for the next real message). */
@@ -81,8 +114,10 @@ export type ExtResponse =
   | SaveResponse
   | WhoamiResponse
   | CountSavesResponse
+  | RemoveSavesResponse
   | ReviewNextResponse
   | ReviewGradeResponse
+  | FetchAudioResponse
   | PingResponse;
 
 /** Re-exported for ergonomics in the SW dispatcher. */

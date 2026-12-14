@@ -198,10 +198,11 @@ function boot() {
     removeFullscreenListener = null;
   }
 
-  // Initial decision based on saved setting. Default true preserves
-  // the prior behavior for users on a fresh install.
+  // Initial decision based on saved setting. Default FALSE — the
+  // button overlapped with YouTube's own avatar/menu UI on crowded
+  // pages. Users who want it back flip it on in Options.
   void getSettings().then((s) => {
-    if (s.enableYoutubeButton !== false) attach();
+    if (s.enableYoutubeButton === true) attach();
   });
 
   // Live-update when the user toggles the setting from Options.

@@ -121,9 +121,23 @@ button {
 .fw-popover-header {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 10px;
   padding: 12px 14px 10px;
   border-bottom: 1px solid var(--fw-line);
+}
+
+/* FluentWith logo on the leading edge of the header. The PNG is a
+ * full-bleed flame icon (no built-in padding) so we size it a touch
+ * larger than the eyebrow text's line-box and nudge it down by 1px
+ * to visually align with the baseline of "FluentWith". */
+.fw-popover-logo {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  margin-top: 1px;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
 }
 
 .fw-popover-title {
@@ -221,6 +235,27 @@ button {
   gap: 10px;
   flex: 1;
   min-height: 60px;
+  /* Slim custom scrollbar so the popover's inner scroll doesn't look
+   * like a native OS artifact bolted on. Firefox uses `scrollbar-width`
+   * + `scrollbar-color`; WebKit uses the `-webkit-scrollbar` pseudo.
+   * Both target the same visual: a 6px track that fades on hover into
+   * the popover's own tone. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--fw-line) transparent;
+}
+.fw-body::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.fw-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.fw-body::-webkit-scrollbar-thumb {
+  background: var(--fw-line);
+  border-radius: 3px;
+}
+.fw-body::-webkit-scrollbar-thumb:hover {
+  background: var(--fw-mute);
 }
 
 .fw-row { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
@@ -253,53 +288,71 @@ button {
   transform: scale(0.95);
 }
 
-.fw-def { line-height: 1.5; }
+.fw-def {
+  line-height: 1.55;
+  color: var(--fw-ink);
+  /* No top margin — the parent .fw-body uses flex `gap` for rhythm
+   * between its direct children, and MeaningTab's fragment makes
+   * every section a direct child. Adding our own margin here would
+   * double the gap above the definition. */
+}
 .fw-example {
   border-left: 2px solid var(--fw-coral);
-  padding: 4px 0 4px 8px;
+  padding: 4px 0 4px 10px;
   color: var(--fw-ink-2);
   font-style: italic;
   font-size: 12px;
+  line-height: 1.5;
+}
+/* Subtle divider between consecutive examples so they don't blur
+ * together — the coral left-border is shared but a small visual gap
+ * is how a reader parses 'two examples' rather than 'one long one'.
+ * Uses margin because the two examples are siblings INSIDE a map
+ * (same flex-gap slot), not separate flex items with their own gap. */
+.fw-example + .fw-example {
+  margin-top: 6px;
 }
 
 .fw-muted { color: var(--fw-mute); font-size: 12px; }
 
 /* Inline language picker — sits inside the Translate tab's "English →"
-   label and reads as text rather than a form control. We strip the
-   native chrome (border, padding, background) so the <select> blends
-   into the surrounding muted line, then add a thin dotted underline
-   that becomes solid + ink-coloured on hover so the user spots it as
-   interactive. The chevron is the OS default so it's always
-   recognisable; no custom SVG arrow to maintain. */
+   label. Reads as a small, borderless pill-dropdown so it doesn't
+   compete with real tabs or buttons. Earlier revision used a dotted
+   underline to signal "this is interactive"; users read it as a
+   spellcheck line, so now we rely on the chevron + subtle hover
+   background to signal affordance. */
 .fw-lang-picker {
   appearance: none;
   -webkit-appearance: none;
   background: none;
   border: none;
-  padding: 0 16px 0 0;
+  padding: 2px 16px 2px 4px;
   margin: 0;
   font: inherit;
   font-size: 12px;
   line-height: inherit;
-  color: var(--fw-mute);
+  color: var(--fw-ink-2);
   cursor: pointer;
-  text-decoration: underline dotted var(--fw-mute);
-  text-underline-offset: 3px;
+  border-radius: var(--fw-radius-sm);
   /* Native chevron via background-image so the <select> still feels
      like a dropdown without the OS-shipped chrome. Inline data-URI
      keeps the icon scoped to the shadow root and avoids loading an
      extra asset from web_accessible_resources. */
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' fill='none' stroke='%238d8b86' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
   background-repeat: no-repeat;
-  background-position: right center;
+  background-position: right 4px center;
   background-size: 10px 10px;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
-.fw-lang-picker:hover,
+.fw-lang-picker:hover {
+  color: var(--fw-ink);
+  background-color: var(--fw-paper-2);
+}
 .fw-lang-picker:focus {
   color: var(--fw-ink);
-  text-decoration-style: solid;
-  text-decoration-color: var(--fw-ink);
+  background-color: var(--fw-paper-2);
   outline: none;
+  box-shadow: 0 0 0 2px var(--fw-coral-soft);
 }
 .fw-lang-picker option {
   /* Native option list: use the surface ink/paper colours so the
@@ -467,6 +520,97 @@ button {
   color: white;
 }
 
+/* Danger-styled footer button for the "Remove" action. Reads as
+ * destructive so a user doesn't delete their saves by mistake, but
+ * stays muted when idle — the primary action is still "Open deck". */
+.fw-save-btn--danger {
+  background: var(--fw-paper);
+  color: var(--fw-bad);
+  border: 1px solid color-mix(in srgb, var(--fw-bad) 50%, var(--fw-line));
+}
+.fw-save-btn--danger:not(:disabled):hover {
+  background: color-mix(in srgb, var(--fw-bad) 10%, var(--fw-paper));
+  border-color: var(--fw-bad);
+}
+
+/* ─── Already-saved footer variant ─────────────────────────────────
+ *
+ * When the user looks up a word they've already saved, the footer
+ * collapses to ONE compact row: a small ✓ Saved indicator plus two
+ * inline actions (Open deck / Remove). No full-width buttons, no
+ * stacked pill — the whole row is ~36px tall so the Meaning content
+ * above keeps its real estate.
+ */
+.fw-save-footer--saved {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  flex-wrap: wrap;
+}
+
+.fw-saved-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 7px;
+  background: color-mix(in srgb, var(--fw-good) 10%, var(--fw-paper));
+  border: 1px solid color-mix(in srgb, var(--fw-good) 35%, var(--fw-line));
+  border-radius: 999px;
+  color: var(--fw-good);
+  font-size: 11px;
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+.fw-saved-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  background: var(--fw-good);
+  color: white;
+  border-radius: 50%;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+.fw-saved-label {
+  letter-spacing: 0.01em;
+}
+
+/* Compact inline action — link or button — used inside the saved
+ * footer. Reads as text with a subtle underline-on-hover, so the row
+ * stays dense without the usual button weight. */
+.fw-saved-action {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  background: transparent;
+  border: none;
+  color: var(--fw-ink-2);
+  font-family: var(--fw-font);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: var(--fw-radius-sm);
+  text-decoration: none;
+  margin-left: auto;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.fw-saved-action + .fw-saved-action { margin-left: 0; }
+.fw-saved-action:hover {
+  background: var(--fw-paper);
+  color: var(--fw-ink);
+}
+.fw-saved-action--danger {
+  color: color-mix(in srgb, var(--fw-bad) 75%, var(--fw-ink-2));
+}
+.fw-saved-action--danger:hover {
+  background: color-mix(in srgb, var(--fw-bad) 10%, var(--fw-paper));
+  color: var(--fw-bad);
+}
+
 .fw-btn {
   display: inline-flex;
   align-items: center;
@@ -579,10 +723,11 @@ button {
   font-size: 11px;
 }
 
-/* Small-caps section header above a chip row or more-defs block. */
+/* Small-caps section header above a chip row or more-defs block.
+ * The parent `.fw-body` provides the top-gap via its flex gap; the
+ * header just needs breathing room from its own content below. */
 .fw-section-h {
-  margin-top: 12px;
-  margin-bottom: 4px;
+  margin: 0 0 6px 0;
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
@@ -590,35 +735,71 @@ button {
   color: var(--fw-mute);
 }
 
-.fw-chip-section + .fw-chip-section { margin-top: 2px; }
+/* Each chip section (Similar / Opposite) is a flex-child of
+ * `.fw-body`, so the parent gap handles the ABOVE spacing. We also
+ * explicitly set `display: block` so the <section> element doesn't
+ * accidentally inherit a flex context from anywhere (defensive; the
+ * default for <section> is already block but some site-injected
+ * styles have been seen overriding this via `* { display: flex }`).
+ * Block also means the header + row flow top-to-bottom cleanly. */
+.fw-chip-section {
+  display: block;
+  /* Bottom padding gives the rounded chip pills clear vertical space
+   * before the next flex-child (usually .fw-more-defs with its
+   * border-top). Without this, a chip that wrapped to the right edge
+   * would appear to brush against the line below. */
+  padding-bottom: 4px;
+}
 
 .fw-chip-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 6px 6px;
+  /* Line-height ONLY sets min-height of each visual row; the flex
+   * row-gap above is what separates wrapped rows. We clamp line-
+   * height to 1 here so a chip's own line-height can't extend the
+   * row box vertically. */
+  line-height: 1;
 }
 
-.fw-chip {
-  display: inline-block;
-  padding: 2px 10px;
+/* Synonym / antonym pill inside the Meaning tab.
+ *
+ * Named `.fw-syn-chip` (not `.fw-chip`) because `.fw-chip` is the
+ * selection chip's class — a `position: absolute` icon that floats
+ * over the page. Reusing that class made every synonym pill render
+ * absolutely-positioned at offset (0,0) relative to its nearest
+ * positioned ancestor, which is why early builds showed chips
+ * overlapping the popover's left edge. */
+.fw-syn-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
   background: var(--fw-paper-2);
   border: 1px solid var(--fw-line);
   border-radius: 999px;
   color: var(--fw-ink-2);
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1.3;
+  /* Single-word synonyms from WordNet; nowrap keeps the pill shape
+   * intact and prevents mid-word breaks. */
+  white-space: nowrap;
 }
 
-/* "Show simple" / "Show full" toggle under the primary definition. */
+/* "Show simple" / "Show full" toggle under the primary definition.
+ * Rendered as a subdued inline-pill, nested right below the
+ * definition text so the user grasps it belongs to that line. */
 .fw-toggle-pill {
-  margin-top: 6px;
-  padding: 3px 10px;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 3px 12px;
   background: transparent;
   border: 1px solid var(--fw-line);
   border-radius: 999px;
   color: var(--fw-ink-2);
   font-family: inherit;
   font-size: 11px;
+  font-weight: 500;
   cursor: pointer;
   transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
@@ -628,10 +809,17 @@ button {
   border-color: var(--fw-coral);
 }
 
-/* Collapsible list of additional POS-tagged definitions. */
+/* Collapsible list of additional POS-tagged definitions. Explicit
+ * top margin above the parent-flex gap so the chip pill above can
+ * never visually bleed into the summary line below — even if a
+ * site's rendering is quirky. The border-top provides the visual
+ * separator; the extra margin gives it room to breathe. */
 .fw-more-defs {
-  margin-top: 10px;
-  padding: 0;
+  display: block;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--fw-line);
+  padding-inline: 0;
 }
 .fw-more-defs > summary {
   cursor: pointer;
@@ -965,4 +1153,46 @@ button {
   color: var(--fw-ink-2);
   max-width: 260px;
   margin: 0 auto;
+}
+
+/* ─── Skeleton placeholders ───────────────────────────────────────
+ *
+ * Shown in the Meaning tab while the richer server response is still
+ * in flight AFTER a fast local-dictionary response already painted
+ * the basic card. They suggest "something more is coming" so the
+ * section pops do not read as layout jumps.
+ *
+ * Shimmer is the standard left-to-right gradient sweep; palette uses
+ * the existing tokens so dark-mode just works.
+ */
+.fw-skeleton {
+  display: inline-block;
+  background: linear-gradient(
+    90deg,
+    var(--fw-paper-2) 0%,
+    var(--fw-line) 50%,
+    var(--fw-paper-2) 100%
+  );
+  background-size: 200% 100%;
+  border-radius: 999px;
+  animation: fw-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes fw-skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.fw-skeleton--badge {
+  width: 92px;
+  height: 22px;
+  border-radius: var(--fw-radius-sm);
+  vertical-align: middle;
+}
+.fw-skeleton--chip {
+  height: 22px;
+  border-radius: 999px;
+}
+.fw-skeleton--line {
+  display: block;
+  border-radius: var(--fw-radius-sm);
 }

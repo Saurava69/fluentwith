@@ -33,7 +33,7 @@
 import type { ExtMessage, ExtResponse } from "@/lib/messages";
 import { fetchWord } from "@/lib/dictionaryApi";
 import { translate } from "@/lib/translateApi";
-import { saveItem, whoami, lookupServer, countSaves, reviewNext, reviewGrade, FluentwithApiError } from "@/lib/api";
+import { saveItem, whoami, lookupServer, countSaves, removeSavesByHeadword, reviewNext, reviewGrade, FluentwithApiError } from "@/lib/api";
 import { getSettings, prependRecentSave, setWhoamiCache } from "@/lib/storage";
 
 // Per-SW-lifetime word lookup cache. Wakes/sleeps with the SW so it's
@@ -70,8 +70,25 @@ async function handle(msg: ExtMessage): Promise<ExtResponse> {
     case "WORD_LOOKUP": {
       const key = msg.headword.trim().toLowerCase();
       if (!key) return { ok: false, error: "empty headword" };
+      const mode = msg.mode ?? "rich";
 
-      // Signed-in path: prefer the server's multi-provider fan-out
+      // `fast` mode: skip the server entirely, hit local Free Dictionary
+      // for a thin snapshot in ~300-500ms. The content script fires this
+      // in parallel with a rich request so the popover paints SOMETHING
+      // quickly even when the server's enrichment path is slow (2-10s
+      // cold). When rich lands, the popover rerenders with the fuller
+      // shape (US/UK audio, synonyms, "more definitions").
+      if (mode === "fast") {
+        let snap = wordCache.get(key);
+        if (snap === undefined) {
+          snap = await fetchWord(key);
+          wordCache.set(key, snap);
+        }
+        if (!snap) return { ok: false, error: "no entry found" };
+        return { ok: true, snapshot: snap, source: "dictionary_api" };
+      }
+
+      // `rich` mode (default): prefer the server's multi-provider fan-out
       // (Free Dictionary + WordNet + Tatoeba background enrichment).
       // Response carries the richer snapshot shape (US/UK IPA, audio
       // URLs, synonyms, antonyms, definitionsAll, definitionSimple,
@@ -187,6 +204,26 @@ async function handle(msg: ExtMessage): Promise<ExtResponse> {
       }
     }
 
+    case "REMOVE_SAVES": {
+      // Delete all saves of (kind, headword) across every clipId.
+      // Fired by the Meaning footer's "Remove" button when a user
+      // has previously-saved this word and wants to drop it from
+      // the deck entirely.
+      const settings = await getSettings();
+      if (!settings.token) return { ok: false, error: "no token", status: 0 };
+      const key = msg.headword.trim();
+      if (!key) return { ok: false, error: "empty headword" };
+      try {
+        const deleted = await removeSavesByHeadword(settings.token, msg.kind, key);
+        return { ok: true, deleted };
+      } catch (err) {
+        if (err instanceof FluentwithApiError) {
+          return { ok: false, error: err.message, status: err.status };
+        }
+        return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      }
+    }
+
     case "REVIEW_NEXT": {
       // Fetch the next due saved item + pre-built question for the
       // in-popover Review tab. Returns `{ next: null, dueCount: 0 }`
@@ -222,5 +259,97 @@ async function handle(msg: ExtMessage): Promise<ExtResponse> {
         return { ok: false, error: err instanceof Error ? err.message : String(err) };
       }
     }
+
+    case "FETCH_AUDIO": {
+      // Pronunciation mp3 fetch — routed through the SW so the file
+      // bypasses page CSP restrictions. Content script hands us a URL,
+      // we download under the extension's own CSP (the dictionary CDN
+      // is already in host_permissions), convert to a data: URL, and
+      // return it for `new Audio(dataUrl).play()` in the content
+      // script's shadow DOM. Strict-CSP pages like Wikipedia allow
+      // `data:` in default-src, so playback just works.
+      //
+      // Cached per-URL for the SW's lifetime (~5min idle before
+      // Chrome unloads the SW) — repeat US/UK clicks on the same word
+      // are instant.
+      return fetchAudioHandler(msg.url);
+    }
   }
+}
+
+// ─── FETCH_AUDIO cache + helpers ──────────────────────────────────────────
+//
+// Keyed by URL. Chrome unloads the SW after ~30s idle (or longer under
+// heavy use), so the cache is effectively bounded by memory — a mp3 is
+// ~15-40 KB raw, maybe 20-55 KB as base64. Hundreds fit comfortably;
+// thousands might start showing GC pressure. We don't need LRU for the
+// pronunciation use case.
+
+const audioCache = new Map<string, string>();
+const AUDIO_FETCH_TIMEOUT_MS = 5000;
+
+async function fetchAudioHandler(url: string): Promise<{ ok: true; dataUrl: string } | { ok: false; error: string }> {
+  if (!url || typeof url !== "string") return { ok: false, error: "empty url" };
+  // Whitelist: only allow https URLs on the dictionary CDN. Without
+  // this, a compromised content script could ask the SW to fetch
+  // arbitrary URLs under the extension's privileged origin. Keep this
+  // list narrow — add hosts only when we verify the Free Dictionary
+  // response actually uses them.
+  let host: string;
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:") return { ok: false, error: "non-https" };
+    host = u.hostname;
+  } catch {
+    return { ok: false, error: "invalid url" };
+  }
+  if (host !== "api.dictionaryapi.dev") {
+    return { ok: false, error: `host not allowed: ${host}` };
+  }
+
+  const cached = audioCache.get(url);
+  if (cached) return { ok: true, dataUrl: cached };
+
+  const ctrl = new AbortController();
+  const timeoutId = setTimeout(() => ctrl.abort(), AUDIO_FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) return { ok: false, error: `http ${res.status}` };
+    // Content-type guard: a 404 HTML page would also be ok:true;
+    // reject anything that isn't audio/*. Belt-and-braces against
+    // the dictionary CDN serving an error body with 200.
+    const contentType = res.headers.get("content-type") || "";
+    if (!contentType.toLowerCase().startsWith("audio/")) {
+      return { ok: false, error: `unexpected content-type: ${contentType}` };
+    }
+    const blob = await res.blob();
+    // Cap at 500 KB — any dictionary mp3 is well under this. If we
+    // ever see legitimate audio above, bump; otherwise this is a
+    // safety net against a misbehaving upstream shipping a massive
+    // body.
+    if (blob.size > 500 * 1024) {
+      return { ok: false, error: `audio too large: ${blob.size}` };
+    }
+    const dataUrl = await blobToDataUrl(blob);
+    audioCache.set(url, dataUrl);
+    return { ok: true, dataUrl };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (ctrl.signal.aborted) return { ok: false, error: "timeout" };
+    return { ok: false, error: msg };
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === "string") resolve(reader.result);
+      else reject(new Error("FileReader returned non-string"));
+    };
+    reader.onerror = () => reject(reader.error ?? new Error("FileReader failed"));
+    reader.readAsDataURL(blob);
+  });
 }

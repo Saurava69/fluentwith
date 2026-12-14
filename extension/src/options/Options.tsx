@@ -192,7 +192,7 @@ export function Options() {
         <label className="fw-opt-toggle">
           <input
             type="checkbox"
-            checked={s.enableYoutubeButton !== false}
+            checked={s.enableYoutubeButton === true}
             onChange={(e) => update({ enableYoutubeButton: e.target.checked })}
           />
           <span>Show the &ldquo;Practice&rdquo; button on YouTube watch pages.</span>

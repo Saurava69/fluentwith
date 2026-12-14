@@ -34,7 +34,15 @@ export interface SelectionWatcher {
 }
 
 const DEBOUNCE_MS = 180;
-const MAX_WORD_LEN = 40;
+// "word" now covers 1-6 whitespace-separated tokens AND ≤70 chars so
+// common idioms ("give up", "break the ice", "at the drop of a hat",
+// "piece of cake") hit the dictionary lookup path instead of being
+// classified as a sentence bookmark. Longer selections remain sentence.
+// The dictionary providers (Free Dict + WordNet + Wiktionary) already
+// handle multi-word entries natively; nothing else in the stack cares
+// whether a "word" is actually one token or a phrase.
+const MAX_WORD_TOKENS = 6;
+const MAX_WORD_LEN = 70;
 const MAX_SENTENCE_LEN = 600;
 
 /** Start watching. `onChange(null)` fires when the selection clears.
@@ -115,9 +123,12 @@ function read(isOwnNode: (n: Node | null) => boolean): SelectionEvent | null {
 
   const wordCount = text.split(/\s+/).length;
   let kind: SelectionKind | null = null;
-  if (wordCount === 1 && text.length <= MAX_WORD_LEN) {
+  // "word" covers single words AND short phrases (idioms, multi-word
+  // expressions). Everything longer is a sentence bookmark. See the
+  // constants above for the rationale.
+  if (wordCount <= MAX_WORD_TOKENS && text.length <= MAX_WORD_LEN) {
     kind = "word";
-  } else if (wordCount >= 2 && text.length <= MAX_SENTENCE_LEN) {
+  } else if (text.length <= MAX_SENTENCE_LEN) {
     kind = "sentence";
   }
   if (!kind) return null;

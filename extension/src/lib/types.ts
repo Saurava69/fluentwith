@@ -27,20 +27,20 @@ export type WordSnapshot = {
     example?: string;
   }>;
   definitionSimple?: string;
-  sourceWord?: "dictionary_api" | "dictionary_api+wordnet" | "wordnet";
+  sourceWord?: "dictionary_api" | "dictionary_api+wordnet" | "wordnet" | "wiktionary";
   /** Per-field provenance. Used by the Meaning tab to show a small
    *  attribution line ("examples from Tatoeba, CC BY 2.0 FR") when a
    *  non-Free-Dictionary provider contributed. */
   sources?: {
-    definition?: "dictionary_api" | "wordnet" | "tatoeba";
-    definitionsAll?: "dictionary_api" | "wordnet" | "tatoeba";
-    examples?: "dictionary_api" | "wordnet" | "tatoeba";
-    synonyms?: "dictionary_api" | "wordnet" | "tatoeba";
-    antonyms?: "dictionary_api" | "wordnet" | "tatoeba";
-    ipaUs?: "dictionary_api" | "wordnet" | "tatoeba";
-    ipaUk?: "dictionary_api" | "wordnet" | "tatoeba";
-    audioUs?: "dictionary_api" | "wordnet" | "tatoeba";
-    audioUk?: "dictionary_api" | "wordnet" | "tatoeba";
+    definition?: "dictionary_api" | "wordnet" | "tatoeba" | "wiktionary";
+    definitionsAll?: "dictionary_api" | "wordnet" | "tatoeba" | "wiktionary";
+    examples?: "dictionary_api" | "wordnet" | "tatoeba" | "wiktionary";
+    synonyms?: "dictionary_api" | "wordnet" | "tatoeba" | "wiktionary";
+    antonyms?: "dictionary_api" | "wordnet" | "tatoeba" | "wiktionary";
+    ipaUs?: "dictionary_api" | "wordnet" | "tatoeba" | "wiktionary";
+    ipaUk?: "dictionary_api" | "wordnet" | "tatoeba" | "wiktionary";
+    audioUs?: "dictionary_api" | "wordnet" | "tatoeba" | "wiktionary";
+    audioUk?: "dictionary_api" | "wordnet" | "tatoeba" | "wiktionary";
   };
 };
 
@@ -97,9 +97,10 @@ export interface ExtSettings {
   translateSourceIsEnglish: boolean;
   /** Light / Dark / Match the page (best-effort). */
   theme: "light" | "dark" | "system";
-  /** Show the floating "Practice" button on YouTube watch pages. Default
-   *  true. Set to false from Options if it gets in the way of YouTube's
-   *  own UI. */
+  /** Show the floating "Practice" button on YouTube watch pages.
+   *  Default false — the button overlapped with YouTube's own
+   *  avatar/menu UI on crowded pages (reported Dec 2026). Users
+   *  who want it back flip it on in Options. */
   enableYoutubeButton: boolean;
   /** Click any word in a YouTube caption to look it up + save it. The
    *  video pauses on click and the saved item links back to the
@@ -146,7 +147,7 @@ export const DEFAULT_SETTINGS: ExtSettings = {
   targetLanguage: "hi",
   translateSourceIsEnglish: true,
   theme: "system",
-  enableYoutubeButton: true,
+  enableYoutubeButton: false,
   enableYoutubeCaptionLookup: true,
   enableYoutubeCaptionTranslate: true,
   pronunciationAccent: "both",

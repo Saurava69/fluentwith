@@ -432,24 +432,24 @@ function injectAiIconStyle(): void {
   // page-DOM node, NOT our shadow root) so styles must use
   // `!important` to beat aggressive site CSS.
   //
-  // Why we tuck the icon INSIDE the caption box (top:4 / right:4)
-  // rather than letting it bleed outside the corner: many players
-  // (Netflix, Hotstar, Prime Video) wrap the caption in an ancestor
-  // with `overflow: hidden` to constrain the cue rendering. A
-  // top:-10/right:-10 position used to clip the icon by ~half on
-  // those sites — only the bottom-left of the logo was visible. By
-  // sitting just inside the corner instead we render a full circle
-  // every time. The trade-off is a tiny overlap with the leading
-  // edge of the caption text on cues that fill the whole box; a
-  // small backing radius and a faint divider keep the icon legible
-  // there too.
+  // Position: just past the caption box's right edge so the icon
+  // doesn't overlap the trailing caption text. Earlier the icon sat
+  // INSIDE the box (right: 4px) to avoid clipping on players with
+  // `overflow: hidden` ancestors (Netflix, Hotstar, Prime). Users
+  // reported the icon eating the last character on long cues
+  // (screenshot: "than the one I ordere🔥"). We now sit with the
+  // icon's LEFT edge at the box's right edge — the icon is still
+  // ~80% inside the overflow-safe region on strict players (22px
+  // wide, we pull it out by 10px → 12px still inside), while
+  // clearing the text on lenient players (YouTube, where
+  // overflow: visible).
   s.textContent = `
     .${AI_ICON_CLASS} {
       position: absolute !important;
-      top: 4px !important;
-      right: 4px !important;
-      width: 22px !important;
-      height: 22px !important;
+      top: 2px !important;
+      right: -10px !important;
+      width: 20px !important;
+      height: 20px !important;
       padding: 3px !important;
       margin: 0 !important;
       border: none !important;
