@@ -317,16 +317,20 @@ export async function countDueForReview(userId: string): Promise<number> {
 }
 
 /** Persist a new SRS state + bump correct/incorrect counters. Used by
- *  /api/saved-items/[id]/review. The function is intentionally narrow -
+ *  /api/saved-items/[id]/review. The function is intentionally narrow —
  *  the caller computed the new state via applyReview() and we just
- *  write it back. */
+ *  write it back. Carries the FSRS-7 memory-model fields (stability,
+ *  difficulty, state) alongside the schedule-level fields. */
 export async function applySavedItemReview(
   userId: string,
   id: string,
   patch: {
-    ease: number;
-    intervalDays: number;
+    stability: number;
+    difficulty: number;
+    state: number;
+    scheduledDays: number;
     repetitions: number;
+    lapses: number;
     dueAt: Date;
     lastReviewedAt: Date;
     correct: boolean;
@@ -335,9 +339,12 @@ export async function applySavedItemReview(
   const [row] = await db
     .update(savedItems)
     .set({
-      srsEase: patch.ease,
-      srsIntervalDays: patch.intervalDays,
+      srsStability: patch.stability,
+      srsDifficulty: patch.difficulty,
+      srsState: patch.state,
+      srsScheduledDays: patch.scheduledDays,
       srsRepetitions: patch.repetitions,
+      srsLapses: patch.lapses,
       srsDueAt: patch.dueAt,
       srsLastReviewedAt: patch.lastReviewedAt,
       srsCorrectCount: patch.correct

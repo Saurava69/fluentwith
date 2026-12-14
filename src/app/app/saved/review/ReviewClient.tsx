@@ -14,7 +14,7 @@ import { Card, CardBody } from "@/components/ui/Card";
 import { cn } from "@/lib/utils/cn";
 import type { SavedItemRow } from "@/lib/db/schema/video";
 import { buildQuestion, type ReviewQuestion } from "@/lib/srs/questions";
-import type { SrsRating } from "@/lib/srs/sm2";
+import type { SrsRating } from "@/lib/srs/fsrs";
 
 // Server hands us rows with ISO strings on the date columns. We rebuild
 // to Date locally only when the SRS-aware code paths need them - none

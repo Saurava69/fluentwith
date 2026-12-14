@@ -229,35 +229,53 @@ export const savedItems = pgTable("saved_items", {
    *  route. */
   note: text("note"),
 
-  // ─── Spaced-repetition state (SM-2) ───────────────────────────────────
-  // SM-2 fields per Anki's variant. Defaults make a freshly-saved item
-  // immediately due (intervalDays=0 + dueAt=now()) so the user sees
-  // every new save in their next review session unless they've already
-  // explicitly graded it. Ease starts at 2.5 (the SM-2 baseline) and
-  // floats inside [1.3, infinity); ease<1.3 isn't permitted by the
-  // algorithm and the helper clamps to that floor.
-  /** SM-2 ease factor. Multiplier applied to the prior interval on a
-   *  successful grade (≥3). Lower = harder card, shorter intervals. */
-  srsEase: doublePrecision("srs_ease").notNull().default(2.5),
-  /** Days until next review when this item was last graded. Stored on
-   *  the row so we can recompute due_at after a clock-skew correction
-   *  without re-running the algorithm. */
-  srsIntervalDays: integer("srs_interval_days").notNull().default(0),
-  /** Number of consecutive successful graded reviews. Resets to 0 on
-   *  a lapse (grade <3). SM-2 uses this to ramp the first few intervals
-   *  (1d → 6d → ease·6d → ease·prior). */
+  // ─── Spaced-repetition state (FSRS-7) ─────────────────────────────────
+  // FSRS-7 (Free Spaced Repetition Scheduler) via `ts-fsrs`. Replaced the
+  // earlier SM-2 implementation in Dec 2026 — FSRS predicts retention
+  // from stability + difficulty rather than SM-2's ease-factor heuristic,
+  // and empirically needs fewer reviews for the same retention rate on
+  // benchmarked review logs.
+  //
+  // Defaults match an FSRS "new" card: stability=0, difficulty=0,
+  // state="new", reps=0, lapses=0, and dueAt=now() so a freshly-saved
+  // item still appears in today's review. scheduledDays is FRACTIONAL
+  // in FSRS-7 (e.g. 4.77 days) — we keep it as doublePrecision; UI code
+  // that wants "N days" should round.
+
+  /** FSRS stability — predicted memory half-life in days. Grows after
+   *  each successful review; shrinks after a lapse. 0 for new cards. */
+  srsStability: doublePrecision("srs_stability").notNull().default(0),
+  /** FSRS difficulty — 1-10 scale approximating how hard this card is
+   *  for the user. Rises on Hard/Again, falls on Easy. 0 for new cards
+   *  (FSRS initialises on first grade). */
+  srsDifficulty: doublePrecision("srs_difficulty").notNull().default(0),
+  /** FSRS lifecycle state: 0=New, 1=Learning, 2=Review, 3=Relearning.
+   *  Drives the learning-steps flow (short re-prompts on new cards and
+   *  after lapses) that the plain scheduler-interval view hides. */
+  srsState: integer("srs_state").notNull().default(0),
+  /** Scheduled interval from the last grade, in FRACTIONAL days. The
+   *  due column is the authoritative source for "when next?" — this is
+   *  stored primarily for inspection / FSRS debug. */
+  srsScheduledDays: doublePrecision("srs_scheduled_days").notNull().default(0),
+  /** Total number of graded reviews (successful or lapsed). */
   srsRepetitions: integer("srs_repetitions").notNull().default(0),
-  /** When the next review is due. NULL means "never reviewed", which
-   *  the listDueForReview query treats as "due now". Default now()
-   *  ensures freshly-saved items show up in the user's daily review. */
+  /** Number of lapses (Again grades). Used by FSRS to penalise
+   *  difficulty on subsequent reviews. */
+  srsLapses: integer("srs_lapses").notNull().default(0),
+  /** When the next review is due. Default now() ensures freshly-saved
+   *  items show up in the user's daily review. Retains the original
+   *  column name from the SM-2 schema so the composite index
+   *  (user_id, srs_due_at) survives the migration unchanged. */
   srsDueAt: timestamp("srs_due_at").notNull().defaultNow(),
-  /** Most recent review timestamp. Used for streak displays and as the
-   *  reference point for next-due calculation in tests. */
+  /** Most recent review timestamp. Used for streak displays and as
+   *  FSRS's reference point for elapsed-days calculations. */
   srsLastReviewedAt: timestamp("srs_last_reviewed_at"),
-  /** Lifetime correct count (any grade ≥3). Used for the saved-list
-   *  mastery dot (red/yellow/green). */
+  /** Lifetime correct count (Good + Easy + Hard). Independent of FSRS
+   *  internal state; purely a stat for the saved-list mastery dot. */
   srsCorrectCount: integer("srs_correct_count").notNull().default(0),
-  /** Lifetime incorrect count (grade <3, i.e. "Again"). */
+  /** Lifetime incorrect count (Again grades — same as srsLapses but
+   *  kept as a distinct name for display purposes and resilience if we
+   *  later redefine lapse semantics). */
   srsIncorrectCount: integer("srs_incorrect_count").notNull().default(0),
 
   // ─── On-demand example sentence ────────────────────────────────────────
