@@ -36,6 +36,7 @@ import { vocabLookups } from "@/lib/db/schema";
 import type { DefinitionSnapshot } from "@/lib/db/schema/video";
 import { parseFreeDictionary, type WordDefinition } from "./freeDictionary";
 import { lookupWordNet, backfillSynonymsFromWordNet, backfillExamplesFromWordNet } from "./wordnet";
+import { lookupWiktionary } from "./wiktionary";
 import { backfillExamplesFromTatoeba } from "./tatoeba";
 
 // Re-export so existing callers (api routes, coach/actions) that
@@ -58,9 +59,18 @@ export type { WordDefinition };
  * Falls back to compromise's `normal` form (lowercased) on anything we
  * can't reduce. Never throws.
  */
-export function lemmatize(word: string): string {
+/** Lemmatize + surface the detected POS of the ORIGINAL surface
+ *  form. Caller (lookupWord) feeds the POS into parseFreeDictionary
+ *  so "premiered" (verb past-tense) surfaces the VERB sense rather
+ *  than the lexicographically-first NOUN sense of "premier". */
+export function lemmatizeWithPos(word: string): { lemma: string; pos?: string } {
   const w = word.toLowerCase().trim();
-  if (!w) return w;
+  if (!w) return { lemma: w };
+  // Multi-word selections (idioms, phrasal verbs) are looked up as-is.
+  // compromise lemmatizes the FIRST token only, which would turn
+  // "give up" → "give" and make us lose the idiom on cache key.
+  // Free Dict / WordNet / Wiktionary all take the full phrase.
+  if (/\s/.test(w)) return { lemma: w };
   try {
     const doc = nlp(w);
     const term = doc.terms().eq(0);
@@ -68,25 +78,35 @@ export function lemmatize(word: string): string {
       const j = (term.json() as { terms?: { tags?: string[]; normal?: string }[] }[])[0]?.terms?.[0];
       const tags = j?.tags ?? [];
       // compromise's TS types don't expose .verbs() / .nouns() on the
-      // term-view, but they exist at runtime on every View. Cast through
-      // `any` to silence the missing-method check without losing type
-      // safety on what we actually consume (the .text() return).
+      // term-view, but they exist at runtime on every View. Cast
+      // through `any` to silence the missing-method check.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const t = term as any;
       if (tags.includes("Verb")) {
         const inf: string = t.clone().verbs().toInfinitive().text("normal");
-        if (inf) return inf.toLowerCase();
+        if (inf) return { lemma: inf.toLowerCase(), pos: "verb" };
       }
       if (tags.includes("Plural") || tags.includes("Noun")) {
         const sing: string = t.clone().nouns().toSingular().text("normal");
-        if (sing) return sing.toLowerCase();
+        if (sing) return { lemma: sing.toLowerCase(), pos: "noun" };
       }
-      if (j?.normal) return j.normal.toLowerCase();
+      if (tags.includes("Adjective")) {
+        if (j?.normal) return { lemma: j.normal.toLowerCase(), pos: "adjective" };
+      }
+      if (tags.includes("Adverb")) {
+        if (j?.normal) return { lemma: j.normal.toLowerCase(), pos: "adverb" };
+      }
+      if (j?.normal) return { lemma: j.normal.toLowerCase() };
     }
   } catch {
     /* fall through */
   }
-  return w;
+  return { lemma: w };
+}
+
+/** Backwards-compat wrapper — most callers only want the lemma. */
+export function lemmatize(word: string): string {
+  return lemmatizeWithPos(word).lemma;
 }
 
 /**
@@ -97,7 +117,7 @@ export function lemmatize(word: string): string {
  * path went away with the LLM fallback).
  */
 export async function lookupWord(rawWord: string): Promise<WordDefinition | null> {
-  const lemma = lemmatize(rawWord);
+  const { lemma, pos: preferPos } = lemmatizeWithPos(rawWord);
   if (!lemma) return null;
 
   // 1. DB cache - persistent, cross-user.
@@ -115,11 +135,17 @@ export async function lookupWord(rawWord: string): Promise<WordDefinition | null
     if (isThinSnapshot(payload)) {
       void enrichInBackground(lemma);
     }
-    return snapshotToDefinition(payload);
+    return snapshotToDefinition(payload, preferPos);
   }
 
   // 2. Free Dictionary — synchronous, primary.
-  const fromApi = await tryFreeDictionary(lemma);
+  //    preferPos biases the parser toward senses matching the
+  //    SURFACE's POS. E.g. surface "premiered" → preferPos "verb"
+  //    → parse picks the VERB sense of "premier" (to debut) rather
+  //    than the default NOUN sense (head of government). Without
+  //    this hint users saw "prime minister" as the synonym row for
+  //    a sentence about a film premiere.
+  const fromApi = await tryFreeDictionary(lemma, preferPos);
   if (fromApi) {
     // Known-missing fields that another provider can fill. Don't block
     // the response on these — synonyms and examples are nice-to-have,
@@ -154,13 +180,34 @@ export async function lookupWord(rawWord: string): Promise<WordDefinition | null
     return stamped;
   }
 
-  // 4. Nothing found.
+  // 4. Wiktionary fallback — specifically for multi-word idioms the
+  //    other two missed ("at the drop of a hat", "piece of cake"
+  //    variants, niche figurative phrases). We SKIP it for single
+  //    words because:
+  //      (a) Free Dict + WordNet already cover ~99% of single words,
+  //      (b) Wiktionary's single-word entries are often cluttered
+  //          with archaic senses, inflection tables, and usage notes
+  //          that would make the primary definition worse, and
+  //      (c) it saves ~300ms per unknown-but-common word (we'd
+  //          hit Wiktionary's miss path, which is still slow).
+  if (lemma.includes(" ")) {
+    const fromWiktionary = await lookupWiktionary(lemma);
+    if (fromWiktionary) {
+      await persistLookup(lemma, fromWiktionary, "wiktionary");
+      return fromWiktionary;
+    }
+  }
+
+  // 5. Nothing found.
   return null;
 }
 
 // ─── Free Dictionary fetch (parse lives in freeDictionary.ts) ─────────
 
-async function tryFreeDictionary(lemma: string): Promise<WordDefinition | null> {
+async function tryFreeDictionary(
+  lemma: string,
+  preferPos?: string,
+): Promise<WordDefinition | null> {
   const url = `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(lemma)}`;
   const ctrl = new AbortController();
   const timeout = setTimeout(() => ctrl.abort(), 5_000);
@@ -168,7 +215,7 @@ async function tryFreeDictionary(lemma: string): Promise<WordDefinition | null> 
     const res = await fetch(url, { signal: ctrl.signal });
     if (!res.ok) return null;
     const data = (await res.json()) as unknown;
-    const parsed = parseFreeDictionary(data, lemma);
+    const parsed = parseFreeDictionary(data, lemma, preferPos);
     if (!parsed) return null;
     return { ...parsed, sourceWord: "dictionary_api" };
   } catch {
@@ -211,12 +258,54 @@ function isThinSnapshot(p: DefinitionSnapshot): boolean {
 /**
  * Convert a stored DefinitionSnapshot (word variant) into a
  * WordDefinition. Carries all richer-lookup fields when present.
+ *
+ * `preferPos` lets the caller re-rank at READ time. The cache row is
+ * POS-agnostic (it stores all senses in `definitionsAll`), so a user
+ * looking up "premiered" can surface the VERB sense of a cached row
+ * whose primary was NOUN. This is the same bias the Free Dict parser
+ * applies at write time — doing it again on read keeps POS-matching
+ * consistent regardless of who warmed the cache first.
  */
-function snapshotToDefinition(p: DefinitionSnapshot): WordDefinition {
+function snapshotToDefinition(p: DefinitionSnapshot, preferPos?: string): WordDefinition {
   if (p.kind !== "word") {
     // Should never happen — the caller checks kind first — but TS
     // needs the narrow and a safe fallback.
     throw new Error("snapshotToDefinition called with non-word snapshot");
+  }
+  // If the stored primary POS matches the request, return as-is.
+  // Otherwise try to find a matching entry in definitionsAll and
+  // swap it into the primary slot.
+  const target = preferPos?.toLowerCase();
+  const primaryPos = (p.partOfSpeech || "").toLowerCase();
+  if (target && target !== primaryPos && p.definitionsAll && p.definitionsAll.length > 0) {
+    const better = p.definitionsAll.find((d) => (d.partOfSpeech || "").toLowerCase() === target);
+    if (better) {
+      // Re-rank: the matching entry becomes primary; the rest keep
+      // their order.
+      const rest = p.definitionsAll.filter((d) => d !== better);
+      return {
+        headword: p.headword,
+        partOfSpeech: better.partOfSpeech,
+        ipa: p.ipa,
+        definition: better.definition,
+        examples: better.example ? [better.example, ...p.examples].slice(0, 2) : p.examples,
+        ipaUs: p.ipaUs,
+        ipaUk: p.ipaUk,
+        audioUs: p.audioUs,
+        audioUk: p.audioUk,
+        // Note: synonyms/antonyms from the cache are the original
+        // primary-POS ones. Re-fetching to get POS-matched synonyms
+        // would be a round-trip we skip for now. The quiz / chip row
+        // may be slightly off-POS; the definition and examples are
+        // right.
+        synonyms: p.synonyms,
+        antonyms: p.antonyms,
+        definitionsAll: [better, ...rest],
+        definitionSimple: p.definitionSimple,
+        sourceWord: p.sourceWord,
+        sources: p.sources,
+      };
+    }
   }
   return {
     headword: p.headword,
@@ -356,8 +445,9 @@ async function enrichInBackground(lemma: string): Promise<void> {
  *  column enum. The column tracks which path LAST wrote the row. */
 function enumSourceFrom(
   sourceWord: WordDefinition["sourceWord"],
-): "dictionary_api" | "wordnet" {
+): "dictionary_api" | "wordnet" | "wiktionary" {
   if (sourceWord === "wordnet") return "wordnet";
+  if (sourceWord === "wiktionary") return "wiktionary";
   return "dictionary_api";
 }
 
@@ -366,7 +456,7 @@ function enumSourceFrom(
 async function persistLookup(
   key: string,
   def: WordDefinition,
-  source: "dictionary_api" | "wordnet",
+  source: "dictionary_api" | "wordnet" | "wiktionary",
 ): Promise<void> {
   const payload: DefinitionSnapshot = {
     kind: "word",

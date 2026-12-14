@@ -39,7 +39,7 @@ export interface WordDefinition {
     example?: string;
   }>;
   definitionSimple?: string;
-  sourceWord?: "dictionary_api" | "dictionary_api+wordnet" | "wordnet";
+  sourceWord?: "dictionary_api" | "dictionary_api+wordnet" | "wordnet" | "wiktionary";
   /** Per-field provenance. Only the fields this parser populates are
    *  set to `"dictionary_api"`. The fan-out in dictionary.ts merges
    *  this with provenance from other providers (WordNet, Tatoeba). */
@@ -113,15 +113,33 @@ const MAX_DEF_CHARS = 400;
  * `sourceWord` is NOT set here; the caller decides whether this parse
  * is standalone (`"dictionary_api"`) or augmented with a WordNet
  * synonym backfill (`"dictionary_api+wordnet"`).
+ *
+ * `preferPos` biases which sense surfaces as the primary definition
+ * when the dictionary entry is polysemous across parts of speech.
+ * For "premier(ed)" Free Dictionary lists noun "premier (head of
+ * government)" first; a surface of "premiered" clearly points at the
+ * VERB sense. The caller derives this hint from the surface's
+ * inflection (dictionary.ts lemmatize+hint helper).
  */
 export function parseFreeDictionary(
   data: unknown,
   lemma: string,
+  preferPos?: string,
 ): WordDefinition | null {
   if (!Array.isArray(data) || data.length === 0) return null;
-  const entries = data as FreeDictEntry[];
+  const rawEntries = data as FreeDictEntry[];
+  // Reorder so entries with a meaning matching `preferPos` come first.
+  // Stable sort: entries that don't match keep their original order.
+  // Within an entry, also reorder meanings so matching POS is first.
+  const entries = preferPos
+    ? sortEntriesByPos(rawEntries, preferPos)
+    : rawEntries;
   const first = entries[0];
-  const firstMeaning = first.meanings?.[0];
+  if (!first) return null;
+  const meanings = preferPos
+    ? sortMeaningsByPos(first.meanings ?? [], preferPos)
+    : (first.meanings ?? []);
+  const firstMeaning = meanings[0];
   const firstDef = firstMeaning?.definitions?.[0];
   if (!firstDef?.definition) return null;
 
@@ -401,6 +419,50 @@ function collectRelated(
     if (out.length >= cap) break;
   }
   return out.slice(0, cap);
+}
+
+// ─── POS-aware reordering ─────────────────────────────────────────────
+//
+// When the caller passes a preferPos hint (derived from the surface's
+// inflection in dictionary.ts), we want the matching-POS senses to
+// surface as the primary definition. Free Dictionary's entry ordering
+// is lexicographic, not surface-matched, so "premiered" surfacing
+// "premier (head of government)" as the primary is the default mis-
+// behavior we're correcting.
+//
+// Both sorts are STABLE and only move matching entries to the front.
+// Non-matching entries keep their relative order. We don't drop them;
+// they still render in `definitionsAll` (the "more definitions"
+// collapsible), just not as the headline sense.
+
+/** Normalize a Free Dictionary POS string into a short canonical form
+ *  so "verb (transitive)" matches "verb" from `preferPos`. */
+function normalizePos(raw: string | undefined): string {
+  if (!raw) return "";
+  const first = raw.toLowerCase().trim().split(/\s+/)[0] ?? "";
+  // Common Free Dict POS prefixes: "noun", "verb", "adjective",
+  // "adverb", "preposition", "conjunction", "interjection".
+  return first;
+}
+
+function sortEntriesByPos(entries: FreeDictEntry[], preferPos: string): FreeDictEntry[] {
+  const target = normalizePos(preferPos);
+  if (!target) return entries;
+  return [...entries].sort((a, b) => {
+    const aMatch = (a.meanings ?? []).some((m) => normalizePos(m.partOfSpeech) === target) ? 0 : 1;
+    const bMatch = (b.meanings ?? []).some((m) => normalizePos(m.partOfSpeech) === target) ? 0 : 1;
+    return aMatch - bMatch;
+  });
+}
+
+function sortMeaningsByPos(meanings: FreeDictMeaning[], preferPos: string): FreeDictMeaning[] {
+  const target = normalizePos(preferPos);
+  if (!target) return meanings;
+  return [...meanings].sort((a, b) => {
+    const aMatch = normalizePos(a.partOfSpeech) === target ? 0 : 1;
+    const bMatch = normalizePos(b.partOfSpeech) === target ? 0 : 1;
+    return aMatch - bMatch;
+  });
 }
 
 // ─── Utility ──────────────────────────────────────────────────────────

@@ -34,7 +34,7 @@ export const OPTIONS = preflight;
 const Body = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("word"),
-    headword: z.string().trim().min(1).max(80),
+    headword: z.string().trim().min(1).max(100),
   }),
   z.object({
     kind: z.literal("sentence"),
