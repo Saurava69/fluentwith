@@ -59,7 +59,7 @@ export interface VideoCaptionsSnapshot {
  *  DefinitionSnapshot. Used by `sources` below for per-field attribution.
  *  New providers must be added here AND in the Zod enum in both save
  *  routes — the schema refuses unknown values. */
-export type SourceProvider = "dictionary_api" | "wordnet" | "tatoeba";
+export type SourceProvider = "dictionary_api" | "wordnet" | "tatoeba" | "wiktionary";
 
 /** What a `saved_items` row stores in `definition_snapshot`. The shape
  *  is discriminated by the row's `kind`. The same shape is stored in
@@ -133,7 +133,7 @@ export type DefinitionSnapshot =
      *  on next access. See `isThin()` in src/lib/vocab/dictionary.ts.
      *
      *  Aggregate tag — for per-field attribution use `sources` below. */
-    sourceWord?: "dictionary_api" | "dictionary_api+wordnet" | "wordnet";
+    sourceWord?: "dictionary_api" | "dictionary_api+wordnet" | "wordnet" | "wiktionary";
     /** Per-field provenance for the richer-lookup fields. Each key is a
      *  field of this snapshot; each value is the provider that
      *  contributed it. Only fields that were actually populated are
@@ -245,6 +245,12 @@ export const savedItems = pgTable("saved_items", {
   /** FSRS stability — predicted memory half-life in days. Grows after
    *  each successful review; shrinks after a lapse. 0 for new cards. */
   srsStability: doublePrecision("srs_stability").notNull().default(0),
+  /** FSRS fast-stability — companion to stability, tracks a faster-
+   *  decaying buffer used by the Fast Scheduling Buffer. Required by
+   *  FSRS-7 (unlike FSRS-6 which only used stability). Initialised to
+   *  the same value as stability for carry-over rows; FSRS re-derives
+   *  on first grade regardless. */
+  srsStabilityFast: doublePrecision("srs_stability_fast").notNull().default(0),
   /** FSRS difficulty — 1-10 scale approximating how hard this card is
    *  for the user. Rises on Hard/Again, falls on Easy. 0 for new cards
    *  (FSRS initialises on first grade). */

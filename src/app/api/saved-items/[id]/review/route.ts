@@ -55,6 +55,7 @@ export async function POST(
 
   const updated = await applySavedItemReview(auth.userId, id, {
     stability: next.stability,
+    stabilityFast: next.stabilityFast,
     difficulty: next.difficulty,
     state: next.state,
     scheduledDays: next.scheduledDays,

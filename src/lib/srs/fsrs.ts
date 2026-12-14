@@ -30,6 +30,10 @@ export type SrsRating = "again" | "hard" | "good" | "easy";
  *  saved_items — see src/lib/db/schema/video.ts. */
 export interface SrsState {
   stability: number;
+  /** FSRS-7's fast-stability companion to stability. Required for the
+   *  scheduler.review() call; new cards start at 0 and FSRS re-derives
+   *  on first grade. */
+  stabilityFast: number;
   difficulty: number;
   /** FSRS lifecycle: 0=New, 1=Learning, 2=Review, 3=Relearning. */
   state: number;
@@ -102,8 +106,25 @@ export async function applyReview(
   now: Date = new Date(),
 ): Promise<SrsReviewResult> {
   const scheduler = await getScheduler();
-  const card: FsrsCard = {
+
+  // Start from a scheduler-constructed "new card" shape so every
+  // field FSRS-7 insists on (cardId, scheduleStatus, learningStep,
+  // stabilityFast, etc.) is present in the right form. Then OVERRIDE
+  // the persisted fields we actually carry across sessions.
+  //
+  // Why: ts-fsrs v6's input-card schema is strict — it rejects a card
+  // missing ANY of its expected fields with SRSSchemaError. Rather
+  // than enumerate every field and add columns, we let the scheduler
+  // build a canonical shape and override only the long-term state.
+  // If ts-fsrs ever adds a new field, this code keeps working without
+  // a schema migration (new field just defaults to the scheduler's
+  // value).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const base = scheduler.newCard({ now }) as any;
+  const card = {
+    ...base,
     stability: prev.stability,
+    stabilityFast: prev.stabilityFast || prev.stability,
     difficulty: prev.difficulty,
     state: prev.state,
     dueAt: prev.dueAt,
@@ -127,6 +148,10 @@ export async function applyReview(
   return {
     state: {
       stability: next.stability,
+      // FSRS-7's output card always carries stabilityFast; default to 0
+      // if a mock/variant scheduler ever omits it so the type stays
+      // sound.
+      stabilityFast: typeof next.stabilityFast === "number" ? next.stabilityFast : 0,
       difficulty: next.difficulty,
       state: next.state,
       scheduledDays: next.scheduledDays,
@@ -144,6 +169,7 @@ export async function applyReview(
 /** Convenience: read the SRS columns off a saved_items row. */
 export function srsStateFromRow(row: {
   srsStability: number;
+  srsStabilityFast: number;
   srsDifficulty: number;
   srsState: number;
   srsScheduledDays: number;
@@ -154,6 +180,7 @@ export function srsStateFromRow(row: {
 }): SrsState {
   return {
     stability: row.srsStability,
+    stabilityFast: row.srsStabilityFast,
     difficulty: row.srsDifficulty,
     state: row.srsState,
     scheduledDays: row.srsScheduledDays,

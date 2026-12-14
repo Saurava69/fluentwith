@@ -37,7 +37,7 @@ export const dynamic = "force-dynamic";
 const DefinitionSnapshotSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("word"),
-    headword: z.string().min(1).max(80),
+    headword: z.string().min(1).max(100),
     partOfSpeech: z.string().max(40).optional(),
     ipa: z.string().max(80).optional(),
     definition: z.string().min(1).max(800),
@@ -87,7 +87,7 @@ const DefinitionSnapshotSchema = z.discriminatedUnion("kind", [
       example: z.string().max(300).optional(),
     })).max(8).optional(),
     definitionSimple: z.string().max(400).optional(),
-    sourceWord: z.enum(["dictionary_api", "dictionary_api+wordnet", "wordnet"]).optional(),
+    sourceWord: z.enum(["dictionary_api", "dictionary_api+wordnet", "wordnet", "wiktionary"]).optional(),
     // Per-field provenance. Readers that don't care about attribution
     // can ignore this; the Tatoeba integration requires it so we can
     // trace which sentences came from them. New provider values must
@@ -95,15 +95,15 @@ const DefinitionSnapshotSchema = z.discriminatedUnion("kind", [
     // src/lib/db/schema/video.ts (SourceProvider), AND in the identical
     // block inside src/app/api/ext/saved-items/route.ts.
     sources: z.object({
-      definition: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
-      definitionsAll: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
-      examples: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
-      synonyms: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
-      antonyms: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
-      ipaUs: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
-      ipaUk: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
-      audioUs: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
-      audioUk: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
+      definition: z.enum(["dictionary_api", "wordnet", "tatoeba", "wiktionary"]).optional(),
+      definitionsAll: z.enum(["dictionary_api", "wordnet", "tatoeba", "wiktionary"]).optional(),
+      examples: z.enum(["dictionary_api", "wordnet", "tatoeba", "wiktionary"]).optional(),
+      synonyms: z.enum(["dictionary_api", "wordnet", "tatoeba", "wiktionary"]).optional(),
+      antonyms: z.enum(["dictionary_api", "wordnet", "tatoeba", "wiktionary"]).optional(),
+      ipaUs: z.enum(["dictionary_api", "wordnet", "tatoeba", "wiktionary"]).optional(),
+      ipaUk: z.enum(["dictionary_api", "wordnet", "tatoeba", "wiktionary"]).optional(),
+      audioUs: z.enum(["dictionary_api", "wordnet", "tatoeba", "wiktionary"]).optional(),
+      audioUk: z.enum(["dictionary_api", "wordnet", "tatoeba", "wiktionary"]).optional(),
     }).optional(),
   }),
   z.object({
@@ -116,7 +116,7 @@ const DefinitionSnapshotSchema = z.discriminatedUnion("kind", [
 
 const PostBody = z.object({
   kind: z.enum(["word", "sentence"]),
-  headword: z.string().trim().min(1).max(80),
+  headword: z.string().trim().min(1).max(100),
   surface: z.string().trim().min(1).max(120),
   clipId: z.string().trim().min(1).max(120),
   videoExternalId: z.string().trim().min(1).max(40),

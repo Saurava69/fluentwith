@@ -73,21 +73,21 @@ export async function buildQuestion(item: SavedItemRow, opts: BuildOpts): Promis
   const type = opts.type ?? pickQuestionType(item);
   const def = item.definitionSnapshot;
 
+  // Sentence-kind items are no longer quizzed. The listDueForReview
+  // query filters them out server-side, so this branch only fires if
+  // a caller handed us a sentence item directly (e.g. a future
+  // per-item review URL). Degrade to a "read-only recall" card: the
+  // sentence IS both prompt and correct answer, with a single
+  // placeholder option. The UI's grade buttons still work — this is
+  // effectively "did I retain this sentence? press Good."
   if (item.kind === "sentence" && def.kind === "sentence") {
-    const correct = def.paraphrase || def.explanation || item.surface;
-    const distractors = opts.others
-      .filter((o) => o.id !== item.id && o.kind === "sentence")
-      .map((o) => {
-        const d = o.definitionSnapshot;
-        return d.kind === "sentence" ? (d.paraphrase || d.explanation) : "";
-      })
-      .filter(Boolean) as string[];
+    const text = item.surface || def.paraphrase || def.explanation;
     return {
       itemId: item.id,
       type: "paraphrase",
-      prompt: item.surface,
-      options: buildOptions(correct, distractors, 4),
-      correctAnswer: correct,
+      prompt: text,
+      options: [text],
+      correctAnswer: text,
     };
   }
 

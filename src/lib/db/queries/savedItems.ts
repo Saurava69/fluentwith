@@ -197,6 +197,32 @@ export async function countSavesForHeadword(
 }
 
 /**
+ * Delete EVERY saved_items row matching (userId, kind, headword) —
+ * i.e., every instance of this word the user saved, across all the
+ * pages / clips they saved it from. Used by the extension's "Remove"
+ * footer button when the user decides they don't want this word in
+ * their deck.
+ *
+ * Returns the number of rows deleted. 0 is fine; no-op if the word
+ * was already absent (another tab beat us to the delete).
+ */
+export async function removeSavesForHeadword(
+  userId: string,
+  kind: SavedItemKind,
+  headword: string,
+): Promise<number> {
+  const result = await db
+    .delete(savedItems)
+    .where(and(
+      eq(savedItems.userId, userId),
+      eq(savedItems.kind, kind),
+      eq(savedItems.headword, headword),
+    ))
+    .returning({ id: savedItems.id });
+  return result.length;
+}
+
+/**
  * Counts by source — "where did this save come from?" — for the
  * /app/saved page's tab badges. The classification mirrors the
  * client-side `rowSource()` helper in SavedListClient.tsx exactly:
@@ -294,6 +320,13 @@ export async function listDueForReview(
     .where(
       and(
         eq(savedItems.userId, userId),
+        // Sentence-kind saves are skipped by the review queue entirely.
+        // They're more bookmarks than vocab — the user already
+        // understood the sentence enough to save it, and the previous
+        // "paraphrase" quiz showed the saved text as both prompt AND
+        // correct answer (since the LLM paraphrase pipeline was
+        // removed). Word-kind SRS is the whole point.
+        eq(savedItems.kind, "word"),
         lte(savedItems.srsDueAt, new Date()),
       ),
     )
@@ -302,7 +335,8 @@ export async function listDueForReview(
 }
 
 /** Count of items currently due. Used by the "Review N due" pill on
- *  /app/saved without paying for a full row fetch. */
+ *  /app/saved without paying for a full row fetch. Skips sentence-kind
+ *  (matches listDueForReview) so the badge and the queue stay in sync. */
 export async function countDueForReview(userId: string): Promise<number> {
   const [row] = await db
     .select({ n: sql<number>`count(*)::int` })
@@ -310,6 +344,7 @@ export async function countDueForReview(userId: string): Promise<number> {
     .where(
       and(
         eq(savedItems.userId, userId),
+        eq(savedItems.kind, "word"),
         lte(savedItems.srsDueAt, new Date()),
       ),
     );
@@ -326,6 +361,7 @@ export async function applySavedItemReview(
   id: string,
   patch: {
     stability: number;
+    stabilityFast: number;
     difficulty: number;
     state: number;
     scheduledDays: number;
@@ -340,6 +376,7 @@ export async function applySavedItemReview(
     .update(savedItems)
     .set({
       srsStability: patch.stability,
+      srsStabilityFast: patch.stabilityFast,
       srsDifficulty: patch.difficulty,
       srsState: patch.state,
       srsScheduledDays: patch.scheduledDays,

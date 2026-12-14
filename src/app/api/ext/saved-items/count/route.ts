@@ -37,7 +37,7 @@ const Query = z.object({
   //   - sentence: lowercase hex of sha256(normalizedSentence), 64 chars
   // The extension's background SW computes this same form before calling.
   kind: z.enum(["word", "sentence"]),
-  headword: z.string().trim().min(1).max(80),
+  headword: z.string().trim().min(1).max(100),
 });
 
 export async function GET(req: NextRequest): Promise<Response> {

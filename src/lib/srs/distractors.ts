@@ -23,46 +23,8 @@
 // the ~10MB DB load.
 
 import type { SavedItemRow } from "@/lib/db/schema/video";
-
-/** Shape of a single synset returned by wordpos. Mirrors the ambient
- *  types in src/types/wordpos.d.ts; we re-declare locally because this
- *  module may run in client-side bundles where ambient types
- *  pollute the global scope of code that doesn't need wordpos. */
-interface WordPosSynset {
-  pos: "n" | "v" | "a" | "s" | "r";
-  def: string;
-  synonyms: string[];
-  /** Hypernym pointers; used to find sibling concepts. */
-  ptrs?: Array<{ pointerSymbol: string; pos: string; synsetOffset: string }>;
-  gloss?: string;
-}
-
-interface WordPosInstance {
-  lookup(word: string, cb: (results: WordPosSynset[]) => void): void;
-  /** Return a list of random words of the given POS. Used as the last-
-   *  resort distractor source when a word has no WordNet entry at all. */
-  randAdjective?(opts: { count: number }, cb: (words: string[]) => void): void;
-  randNoun?(opts: { count: number }, cb: (words: string[]) => void): void;
-  randVerb?(opts: { count: number }, cb: (words: string[]) => void): void;
-  randAdverb?(opts: { count: number }, cb: (words: string[]) => void): void;
-}
-
-let wpPromise: Promise<WordPosInstance> | null = null;
-function getWordPos(): Promise<WordPosInstance> {
-  if (!wpPromise) {
-    wpPromise = (async () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const mod: any = await import("wordpos");
-      type Ctor = new () => WordPosInstance;
-      const WordPOS: Ctor = (typeof mod === "function" ? mod : mod.default) as Ctor;
-      return new WordPOS();
-    })().catch((err) => {
-      wpPromise = null;
-      throw err;
-    });
-  }
-  return wpPromise;
-}
+import type { WordPosSynset } from "@/lib/vocab/wordposTypes";
+import { getWordPos } from "@/lib/vocab/wordposLoader";
 
 async function lookup(word: string): Promise<WordPosSynset[]> {
   if (!word) return [];
@@ -146,57 +108,34 @@ export async function wordDistractors(
     return out.length >= count;
   }
 
-  // Phase 1: direct synset-neighbour sweep. For each synset of the
-  // correct word, pull OTHER words in the same synset (near-synonyms
-  // — these are slightly risky because they're semantically very
-  // close, but good-hard WordNet is often the closest to meaning;
-  // using them as distractors forces the user to see fine-grained
-  // distinctions rather than just "any word that fits the vibe").
-  //
-  // We intentionally DO NOT use literal synonyms as distractors for
-  // the recall question (the user would mark 'close enough' as
-  // wrong). This phase is instead used for the `recognize` question
-  // where options are WORDS — same-synset words ARE similar in
-  // meaning, and the user has to pick the exact one they saved.
-  // For `recall` (options are definitions), we rely on phase 2+.
+  // EXCLUDE every synonym of the correct word up front. Synonyms
+  // share meaning with the correct answer — they'd all be plausibly
+  // correct, which makes the question ambiguous. For "second" (noun,
+  // "a 1/60th of a minute") WordNet's synonyms include "sec" and
+  // "instant"; both are arguably correct for the saved definition,
+  // and listing them alongside the saved word rewards guessing over
+  // comprehension.
   const correctSynsets = await lookup(correctWord);
   const keepSynsetWords = posCode === null ? correctSynsets : correctSynsets.filter((s) =>
     s.pos === posCode || (posCode === "a" && s.pos === "s"),
   );
-
-  // Collect hypernym offsets from the matching synsets.
-  const hypernymOffsets: string[] = [];
   for (const syn of keepSynsetWords) {
-    for (const p of syn.ptrs ?? []) {
-      // "@" is the hypernym pointer in WordNet notation (parent-of).
-      // We take any-POS hypernym, including adjective satellite links.
-      if (p.pointerSymbol === "@" || p.pointerSymbol === "@i") {
-        hypernymOffsets.push(p.synsetOffset);
-      }
-    }
-  }
-
-  // Phase 2: sibling sweep. For each hypernym offset, look up a word
-  // in that synset and pull ITS hyponyms. wordpos doesn't expose an
-  // offset-based lookup in its public API, so we approximate: pick
-  // the first-word of each hypernym (if we have its name) and look
-  // that up, then follow its hyponym ptrs back to concrete words.
-  //
-  // This is heuristic — WordNet's native API lets you walk offsets
-  // directly, but wordpos only exposes word-based lookup. The result
-  // is usually a good set of "cousin" words.
-  for (const syn of keepSynsetWords) {
-    // Other synonyms in the same synset — these are near-synonyms.
     for (const w of syn.synonyms) {
-      if (add(w)) return out;
+      const clean = w.replace(/_/g, " ").trim().toLowerCase();
+      if (clean) excluded.add(clean);
     }
-    if (out.length >= count) return out;
   }
 
-  // Phase 3: random-same-POS sweep. Used when WordNet returned no
-  // entry for the correct word (slang / proper nouns) or when the
-  // sibling sweep found too few distractors.
-  if (out.length < count && posCode) {
+  // Phase 1: random same-POS words (NOT synonyms of the correct one).
+  //
+  // The primary source. Distractors should be plausible-looking but
+  // UNRELATED words of the same part of speech. For "tenacious"
+  // (adj), the user sees a prompt like "holding firmly" and four
+  // adjective options: `tenacious`, `verbose`, `melancholy`,
+  // `whimsical`. None of the distractors ARE "holding firmly"; the
+  // user has to actually read and map definition→word. Using
+  // synonyms would reward picking any adjective that FEELS right.
+  if (posCode) {
     const wp = await getWordPos();
     const method = posCode === "a" || posCode === "s"
       ? wp.randAdjective
@@ -206,13 +145,35 @@ export async function wordDistractors(
     if (method) {
       const pulled = await new Promise<string[]>((resolve) => {
         try {
-          method.call(wp, { count: count * 4 }, (ws) => resolve(ws ?? []));
+          method.call(wp, { count: count * 6 }, (ws) => resolve(ws ?? []));
         } catch {
           resolve([]);
         }
       });
       for (const w of pulled) {
         if (add(w)) return out;
+      }
+    }
+  }
+
+  // Phase 2: hypernym-sibling words. For each hypernym offset, look
+  // up a word in that synset and pull ITS hyponyms. wordpos doesn't
+  // expose an offset-based lookup in its public API, so we approximate
+  // by walking the correct word's own synonym list (which shares
+  // hypernyms with it). These are CLOSE concepts, used as fillers
+  // when Phase 1 came up short (e.g. POS filter was too narrow).
+  //
+  // NOTE: we re-pull from a different pool here so we don't blow past
+  // the excluded set — the synonyms of the correct word are in
+  // excluded, but siblings-of-siblings are typically distinct.
+  if (out.length < count) {
+    for (const syn of keepSynsetWords) {
+      for (const ptr of syn.ptrs ?? []) {
+        if (ptr.pointerSymbol !== "@" && ptr.pointerSymbol !== "@i") continue;
+        // wordpos doesn't take a synsetOffset directly, so this phase
+        // only helps when a sibling word surfaced from the Phase 1
+        // pool. Left as a reminder for a future wordpos-offset upgrade.
+        void ptr;
       }
     }
   }
@@ -243,6 +204,19 @@ export async function definitionDistractors(
 ): Promise<string[]> {
   const posCode = posStringToCode(pos);
   const excluded = new Set([correctDef.trim().toLowerCase()]);
+  // Also exclude every ALTERNATIVE sense of the correct word so a
+  // polysemous word like "second" or "camera" doesn't end up quizzed
+  // with its OWN other senses. Those read as "all four are definitions
+  // of this word" and leave the user unable to pick without remembering
+  // the exact wording they saved — rote-recall, not comprehension.
+  const ownSenses = await lookup(correctWord);
+  const ownMatching = posCode === null ? ownSenses : ownSenses.filter((s) =>
+    s.pos === posCode || (posCode === "a" && s.pos === "s"),
+  );
+  for (const syn of ownMatching) {
+    if (syn.def) excluded.add(syn.def.trim().toLowerCase());
+  }
+
   const out: string[] = [];
 
   function add(def: string | undefined): boolean {
@@ -259,23 +233,49 @@ export async function definitionDistractors(
     return out.length >= count;
   }
 
-  // Phase 1: other-sense definitions of the same word. Great for
-  // polysemous words because the distractors are definitionally
-  // valid — the user's "wrong" is actually "right in another context".
-  const synsets = await lookup(correctWord);
-  const matching = posCode === null ? synsets : synsets.filter((s) =>
-    s.pos === posCode || (posCode === "a" && s.pos === "s"),
-  );
-  for (const syn of matching) {
-    if (add(syn.def)) return out;
+  // Phase 1: definitions of DIFFERENT, same-POS words.
+  //
+  // This is the right primary source. Distractors should be plausible
+  // meanings of OTHER words so the user is picking "which definition
+  // fits THIS word" — a comprehension check — rather than picking
+  // between several alternate senses of the same word (which rewards
+  // rote memorization of the exact wording they saved). We seed via
+  // wordpos's randAdjective/randNoun/etc. and read the first synset of
+  // each to get a human-readable definition.
+  if (posCode) {
+    const wp = await getWordPos();
+    const method = posCode === "a" || posCode === "s"
+      ? wp.randAdjective
+      : posCode === "n" ? wp.randNoun
+      : posCode === "v" ? wp.randVerb
+      : wp.randAdverb;
+    if (method) {
+      // Pull a wider pool than `count` so we can filter out ones that
+      // happen to share definitions with the correct word, or whose
+      // first synset is too long / short.
+      const pulled = await new Promise<string[]>((resolve) => {
+        try {
+          method.call(wp, { count: count * 6 }, (ws) => resolve(ws ?? []));
+        } catch {
+          resolve([]);
+        }
+      });
+      for (const w of pulled) {
+        if (w.toLowerCase() === correctWord.toLowerCase()) continue;
+        const synset = (await lookup(w))[0];
+        if (synset && add(synset.def)) return out;
+      }
+    }
   }
 
-  // Phase 2: sibling definitions via synonyms. Walk the sibling
-  // synonyms we'd use for word distractors, look up each, pull its
-  // first-synset definition.
+  // Phase 2: hypernym-sibling definitions. Walk the correct word's
+  // synset synonyms (which share a hypernym with it); look up each,
+  // pull its first-synset definition. These are more SEMANTICALLY
+  // RELATED than random-pos distractors — closer concepts, better
+  // comprehension check. Used as a fill-in when Phase 1 came up short.
   if (out.length < count) {
     const siblingWords: string[] = [];
-    for (const syn of matching) {
+    for (const syn of ownMatching) {
       for (const w of syn.synonyms) {
         const clean = w.replace(/_/g, " ").trim();
         if (clean && clean.toLowerCase() !== correctWord.toLowerCase() && !clean.includes(" ")) {
@@ -290,30 +290,6 @@ export async function definitionDistractors(
       const match = sibSynsets.find((s) => posCode === null || s.pos === posCode
         || (posCode === "a" && s.pos === "s"));
       if (match && add(match.def)) return out;
-    }
-  }
-
-  // Phase 3: random same-POS synsets. Pull random words of the same
-  // POS, grab the primary definition of each.
-  if (out.length < count && posCode) {
-    const wp = await getWordPos();
-    const method = posCode === "a" || posCode === "s"
-      ? wp.randAdjective
-      : posCode === "n" ? wp.randNoun
-      : posCode === "v" ? wp.randVerb
-      : wp.randAdverb;
-    if (method) {
-      const pulled = await new Promise<string[]>((resolve) => {
-        try {
-          method.call(wp, { count: count * 4 }, (ws) => resolve(ws ?? []));
-        } catch {
-          resolve([]);
-        }
-      });
-      for (const w of pulled) {
-        const synset = (await lookup(w))[0];
-        if (synset && add(synset.def)) return out;
-      }
     }
   }
 
