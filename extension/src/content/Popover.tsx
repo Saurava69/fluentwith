@@ -21,7 +21,7 @@ import type {
   SentenceSnapshot,
   ExtensionSavePayload,
 } from "@/lib/types";
-import type { ExtMessage, ExtResponse, WordLookupResponse, TranslateResponse, SaveResponse } from "@/lib/messages";
+import type { ExtMessage, ExtResponse, WordLookupResponse, TranslateResponse, SaveResponse, ReviewNextResponse, ReviewNextResult } from "@/lib/messages";
 import { sha256Hex, normalizeSentence } from "@/lib/hash";
 import { isSupported as isTtsSupported, speak } from "@/lib/tts";
 import { playPronunciation } from "@/lib/audio";
@@ -29,8 +29,9 @@ import { resolveSafeApiBase } from "@/lib/api";
 import { LANGS, labelForCode } from "@/lib/languages";
 import { setSettings, ExtensionContextInvalidatedError, hasSeenTutorial } from "@/lib/storage";
 import { Tutorial } from "./Tutorial";
+import { ReviewTab } from "./ReviewTab";
 
-type Tab = "meaning" | "translate";
+type Tab = "meaning" | "translate" | "review";
 
 /** Source-context override.
  *
@@ -193,6 +194,45 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
     })();
     return () => { cancelled = true; };
   }, [selection.kind, selection.text, settings.hasToken]);
+
+  // In-popover daily review: probe the server for the next due item
+  // once per Popover mount. The Review tab renders only when
+  // `reviewNext` is non-null (i.e. there's at least one due item);
+  // signed-out users and users with nothing due see no Review tab.
+  //
+  // We DON'T re-probe on every tab switch — the user might grade a
+  // handful of cards, pop back to Meaning for the current word, then
+  // switch back. The ReviewTab component keeps its own queue state
+  // and advances it via the REVIEW_GRADE round-trip, so a mount-time
+  // probe is sufficient. If we ever want the Review tab to stay in
+  // sync across popover re-opens (e.g. if the user grades on the
+  // webapp between selections), add a storage.onChanged listener on
+  // a "lastReviewAt" key — not worth it in v1.
+  const [reviewNext, setReviewNext] = useState<ReviewNextResult["next"]>(null);
+  const [reviewDueCount, setReviewDueCount] = useState<number>(0);
+  useEffect(() => {
+    if (!settings.hasToken) { setReviewNext(null); setReviewDueCount(0); return; }
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = (await chrome.runtime.sendMessage<ExtMessage, ExtResponse>({
+          type: "REVIEW_NEXT",
+        })) as ReviewNextResponse;
+        if (cancelled) return;
+        if (res.ok) {
+          setReviewNext(res.result.next);
+          setReviewDueCount(res.result.dueCount);
+        }
+      } catch {
+        // Silent: no Review tab on failure. Dedup/auto-save/meaning
+        // all still work; the user just doesn't see the Review tab
+        // this session.
+      }
+    })();
+    return () => { cancelled = true; };
+    // Intentionally probe once per mount (settings.hasToken only).
+    // selection.text/kind change doesn't invalidate the queue.
+  }, [settings.hasToken]);
 
   // Lazy-load translation when its tab is first opened.
   //
@@ -408,6 +448,14 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
           // don't have dictionary entries.
           <Tab value="translate" current={tab} setTab={setTab}>Translate</Tab>
         )}
+        {reviewNext && (
+          <Tab value="review" current={tab} setTab={setTab}>
+            Review
+            {reviewDueCount > 0 && (
+              <span className="fw-tab-badge">{reviewDueCount > 99 ? "99+" : reviewDueCount}</span>
+            )}
+          </Tab>
+        )}
       </div>
 
       <div className="fw-body">
@@ -452,6 +500,21 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
                 onToast,
               );
             }}
+          />
+        )}
+        {tab === "review" && reviewNext && (
+          <ReviewTab
+            initial={reviewNext}
+            initialDueCount={reviewDueCount}
+            onQueueEmpty={() => {
+              // Keep the tab mounted so the user sees the "all caught
+              // up" state; just drive the badge to 0. If the user
+              // switches back to Meaning and re-opens the popover on
+              // a new selection, the mount-time probe will refresh
+              // naturally.
+              setReviewDueCount(0);
+            }}
+            onDueCountChange={(count) => setReviewDueCount(count)}
           />
         )}
       </div>

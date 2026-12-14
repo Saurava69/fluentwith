@@ -14,6 +14,7 @@ import type {
   RecentSave,
   WordSnapshot,
 } from "./types";
+import type { ReviewQuestionPayload, ReviewNextResult } from "./api";
 
 export type ExtMessage =
   | { type: "WORD_LOOKUP"; headword: string }
@@ -21,6 +22,8 @@ export type ExtMessage =
   | { type: "SAVE"; payload: ExtensionSavePayload }
   | { type: "WHOAMI" }
   | { type: "COUNT_SAVES"; kind: "word" | "sentence"; headword: string }
+  | { type: "REVIEW_NEXT" }
+  | { type: "REVIEW_GRADE"; itemId: string; rating: "again" | "hard" | "good" | "easy" }
   // PING is a no-op handler used to wake the MV3 service worker before
   // the user needs it. We send a PING when the tab becomes visible
   // again after idle, so the SW is hot by the time the user clicks the
@@ -53,6 +56,20 @@ export type CountSavesResponse =
   | { ok: true; count: number }
   | { ok: false; error: string; status?: number };
 
+/** Fetch the next due review item + its pre-built question. The
+ *  Review tab in the popover shows nothing until this resolves; the
+ *  tab is hidden entirely when the result's next is null. */
+export type ReviewNextResponse =
+  | { ok: true; result: ReviewNextResult }
+  | { ok: false; error: string; status?: number };
+
+/** Submit one FSRS grade and get the next question back in the same
+ *  round-trip. result.next is null when the queue is empty — the
+ *  extension closes the Review tab in that case. */
+export type ReviewGradeResponse =
+  | { ok: true; result: ReviewNextResult }
+  | { ok: false; error: string; status?: number };
+
 /** Trivial response to a PING. The exact shape doesn't matter — we
  *  only care that the handler runs (which keeps the SW alive long
  *  enough for the next real message). */
@@ -64,7 +81,9 @@ export type ExtResponse =
   | SaveResponse
   | WhoamiResponse
   | CountSavesResponse
+  | ReviewNextResponse
+  | ReviewGradeResponse
   | PingResponse;
 
 /** Re-exported for ergonomics in the SW dispatcher. */
-export type { DefinitionSnapshot, ExtensionSavePayload, RecentSave };
+export type { DefinitionSnapshot, ExtensionSavePayload, RecentSave, ReviewQuestionPayload, ReviewNextResult };

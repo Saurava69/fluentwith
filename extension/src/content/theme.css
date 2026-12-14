@@ -778,3 +778,191 @@ button {
 .fw-tutorial-btn--primary:hover {
   background: #d94c2c;
 }
+
+/* ─── Review tab + badge ──────────────────────────────────────────── */
+
+/* Badge next to the "Review" tab label. Sits inline, inherits the
+ * tab's color so the active-tab underline doesn't fight it. */
+.fw-tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 5px;
+  margin-left: 6px;
+  background: var(--fw-coral);
+  color: #fff;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+.fw-review {
+  padding: 2px 0;
+}
+.fw-review-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.fw-review-prompt-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fw-mute);
+}
+.fw-review-count {
+  font-size: 11px;
+  color: var(--fw-mute);
+  font-weight: 500;
+}
+
+.fw-review-prompt {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--fw-ink);
+  padding: 10px 12px;
+  background: var(--fw-paper-2);
+  border-radius: var(--fw-radius-sm);
+  margin-bottom: 12px;
+}
+
+.fw-review-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fw-review-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 9px 12px;
+  background: transparent;
+  border: 1px solid var(--fw-line);
+  border-radius: var(--fw-radius-sm);
+  color: var(--fw-ink);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.fw-review-option:hover:not(:disabled) {
+  border-color: var(--fw-coral);
+  background: var(--fw-paper-2);
+}
+.fw-review-option:disabled {
+  cursor: default;
+}
+.fw-review-option--correct {
+  background: color-mix(in srgb, var(--fw-good) 10%, var(--fw-paper));
+  border-color: var(--fw-good);
+  color: var(--fw-good);
+  font-weight: 500;
+}
+.fw-review-option--wrong {
+  background: color-mix(in srgb, var(--fw-bad) 10%, var(--fw-paper));
+  border-color: var(--fw-bad);
+  color: var(--fw-bad);
+}
+.fw-review-option--muted {
+  opacity: 0.55;
+}
+
+.fw-review-feedback {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: var(--fw-radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+}
+.fw-review-feedback--ok {
+  background: color-mix(in srgb, var(--fw-good) 10%, var(--fw-paper));
+  color: var(--fw-good);
+}
+.fw-review-feedback--bad {
+  background: color-mix(in srgb, var(--fw-bad) 10%, var(--fw-paper));
+  color: var(--fw-bad);
+}
+
+.fw-review-grades {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+.fw-review-grade {
+  padding: 8px 4px;
+  border: 1px solid var(--fw-line);
+  border-radius: var(--fw-radius-sm);
+  background: var(--fw-paper);
+  color: var(--fw-ink);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.08s ease;
+}
+.fw-review-grade:hover:not(:disabled) {
+  border-color: var(--fw-coral);
+  color: var(--fw-coral);
+}
+.fw-review-grade:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.fw-review-grade:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* Semantic tints so the four grades are visually differentiated at a
+ * glance — matches Anki's convention: red / orange / green / blue. */
+.fw-review-grade--again { color: var(--fw-bad); }
+.fw-review-grade--hard  { color: #b97e1d; }
+.fw-review-grade--good  { color: var(--fw-good); }
+.fw-review-grade--easy  { color: #2063b4; }
+
+.fw-review-grade-err {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: var(--fw-radius-sm);
+  background: color-mix(in srgb, var(--fw-bad) 10%, var(--fw-paper));
+  color: var(--fw-bad);
+  font-size: 11px;
+}
+
+.fw-review-done {
+  padding: 20px 10px;
+  text-align: center;
+}
+.fw-review-done-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 10px;
+  background: color-mix(in srgb, var(--fw-good) 14%, var(--fw-paper));
+  color: var(--fw-good);
+  border-radius: 50%;
+  font-size: 20px;
+  font-weight: 700;
+}
+.fw-review-done-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--fw-ink);
+  margin-bottom: 4px;
+}
+.fw-review-done-body {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--fw-ink-2);
+  max-width: 260px;
+  margin: 0 auto;
+}

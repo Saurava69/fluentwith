@@ -33,7 +33,7 @@
 import type { ExtMessage, ExtResponse } from "@/lib/messages";
 import { fetchWord } from "@/lib/dictionaryApi";
 import { translate } from "@/lib/translateApi";
-import { saveItem, whoami, lookupServer, countSaves, FluentwithApiError } from "@/lib/api";
+import { saveItem, whoami, lookupServer, countSaves, reviewNext, reviewGrade, FluentwithApiError } from "@/lib/api";
 import { getSettings, prependRecentSave, setWhoamiCache } from "@/lib/storage";
 
 // Per-SW-lifetime word lookup cache. Wakes/sleeps with the SW so it's
@@ -179,6 +179,42 @@ async function handle(msg: ExtMessage): Promise<ExtResponse> {
       try {
         const count = await countSaves(settings.token, msg.kind, key);
         return { ok: true, count };
+      } catch (err) {
+        if (err instanceof FluentwithApiError) {
+          return { ok: false, error: err.message, status: err.status };
+        }
+        return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      }
+    }
+
+    case "REVIEW_NEXT": {
+      // Fetch the next due saved item + pre-built question for the
+      // in-popover Review tab. Returns `{ next: null, dueCount: 0 }`
+      // on no-token and on 204 (nothing due) — both paths produce
+      // the same UI outcome (tab hidden).
+      const settings = await getSettings();
+      if (!settings.token) return { ok: true, result: { next: null, dueCount: 0 } };
+      try {
+        const result = await reviewNext(settings.token);
+        return { ok: true, result };
+      } catch (err) {
+        if (err instanceof FluentwithApiError) {
+          return { ok: false, error: err.message, status: err.status };
+        }
+        return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      }
+    }
+
+    case "REVIEW_GRADE": {
+      // Submit one FSRS grade + receive the next question. The
+      // extension loops through the due queue without any further
+      // round-trips — each grade's response carries both the new
+      // state (ignored here; server owns it) and the next question.
+      const settings = await getSettings();
+      if (!settings.token) return { ok: false, error: "no token", status: 0 };
+      try {
+        const result = await reviewGrade(settings.token, msg.itemId, msg.rating);
+        return { ok: true, result };
       } catch (err) {
         if (err instanceof FluentwithApiError) {
           return { ok: false, error: err.message, status: err.status };

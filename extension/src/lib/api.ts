@@ -223,3 +223,84 @@ export async function countSaves(
   const body = (await readBoundedJson(res)) as { count: number };
   return typeof body.count === "number" ? body.count : 0;
 }
+
+/** Shape of ONE review question handed to the extension by
+ *  /api/ext/review/next and /api/ext/review/[id]/grade. Kept in sync
+ *  manually with src/lib/srs/questions.ts's ReviewQuestion type.
+ *  The extension never builds questions itself — the server runs the
+ *  WordNet distractor generator and hands the finished payload here. */
+export interface ReviewQuestionPayload {
+  itemId: string;
+  type: "recall" | "recognize" | "cloze" | "paraphrase";
+  prompt: string;
+  options: string[];
+  correctAnswer: string;
+}
+
+export interface ReviewNextResult {
+  /** Null when nothing is due; the extension hides the Review tab. */
+  next: {
+    item: { id: string; kind: "word" | "sentence"; surface: string; headword: string };
+    question: ReviewQuestionPayload;
+  } | null;
+  /** Total currently-due count (BEFORE this grade, for review/next;
+   *  AFTER this grade, for review/grade). Used by the tab badge. */
+  dueCount: number;
+}
+
+/** Fetch the next due item + its pre-built question. Returns
+ *  `{ next: null, dueCount: 0 }` when nothing is due. Any failure
+ *  throws — callers show the Review tab only on success. */
+export async function reviewNext(token: string): Promise<ReviewNextResult> {
+  const base = await apiBase();
+  const res = await fetch(`${base}/api/ext/review/next`, {
+    method: "GET",
+    headers: { "Authorization": `Bearer ${token}` },
+  });
+  if (res.status === 204) {
+    // 204 means nothing's due. The server packs the count into a
+    // header so we don't need a second round-trip.
+    const header = res.headers.get("x-fw-due-count");
+    const dueCount = header ? parseInt(header, 10) || 0 : 0;
+    return { next: null, dueCount };
+  }
+  if (!res.ok) throw new FluentwithApiError(res.status, await readError(res));
+  const body = (await readBoundedJson(res)) as {
+    item: ReviewNextResult["next"] extends { item: infer T } ? T : never;
+    question: ReviewQuestionPayload;
+    dueCount: number;
+  };
+  return {
+    next: { item: body.item, question: body.question },
+    dueCount: typeof body.dueCount === "number" ? body.dueCount : 0,
+  };
+}
+
+/** Submit a grade for one review item. Returns the next question (or
+ *  null when the queue is empty) plus the updated due count — the UI
+ *  can advance without a second round-trip. */
+export async function reviewGrade(
+  token: string,
+  itemId: string,
+  rating: "again" | "hard" | "good" | "easy",
+): Promise<ReviewNextResult> {
+  const base = await apiBase();
+  const res = await fetch(`${base}/api/ext/review/${encodeURIComponent(itemId)}/grade`, {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ rating }),
+  });
+  if (!res.ok) throw new FluentwithApiError(res.status, await readError(res));
+  const body = (await readBoundedJson(res)) as {
+    ok: true;
+    next: ReviewNextResult["next"];
+    dueCount: number;
+  };
+  return {
+    next: body.next,
+    dueCount: typeof body.dueCount === "number" ? body.dueCount : 0,
+  };
+}
