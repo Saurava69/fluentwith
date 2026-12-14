@@ -1,9 +1,10 @@
 // Toolbar-action popup.
 //
-// Job: tell the user whether they're connected, show the most recent
-// saves, and offer two CTAs (Open Options, Open my saves). Doesn't
-// gate behavior - even with no token the lookup chip still works on
-// any page.
+// Job: show the user whether they're connected, give a quick glance
+// at what they've been saving, and route them to the two next actions
+// (Options for setup, FluentWith webapp for review). The chip itself
+// works on any page whether this popup is open or not — the popup is
+// signage, not a required entry point.
 
 import { useEffect, useState } from "react";
 import { getRecentSaves, getSettings, getWhoamiCache } from "@/lib/storage";
@@ -29,12 +30,12 @@ export function Popup() {
     chrome.runtime.openOptionsPage();
   }
 
-  function openSaves() {
+  function openUrl(path: string) {
     // resolveSafeApiBase strips a poisoned override (anything other than
     // https://… or http://localhost). Without this, a chrome.tabs.create
     // call would happily open `javascript:` / `http://evil.com`.
     const base = resolveSafeApiBase(settings?.apiBaseOverride);
-    chrome.tabs.create({ url: `${base}/account/extension` });
+    chrome.tabs.create({ url: `${base}${path}` });
   }
 
   if (!settings) {
@@ -42,58 +43,101 @@ export function Popup() {
   }
 
   const hasToken = !!settings.token;
+  const connectedName = who?.name || who?.email || (hasToken ? "Signed in" : "Not connected");
 
   return (
     <div className="fw-pop">
       <header className="fw-pop-header">
-        <img className="fw-pop-mark fw-pop-mark--img" src={chrome.runtime.getURL("icons/48.png")} alt="" aria-hidden="true" />
-        <div style={{ display: "flex", flexDirection: "column" }}>
+        <img
+          className="fw-pop-mark"
+          src={chrome.runtime.getURL("icons/48.png")}
+          alt=""
+          aria-hidden="true"
+        />
+        <div className="fw-pop-identity">
           <span className="fw-pop-brand">FluentWith</span>
-          <span className="fw-pop-email">
-            {hasToken
-              ? who?.email
-                ? who.email
-                : "Connected — click Verify in Options"
-              : "Not connected"}
+          <span className={"fw-pop-conn" + (hasToken ? " fw-pop-conn--on" : "")}>
+            <span className="fw-pop-conn-dot" aria-hidden="true" />
+            <span className="fw-pop-conn-text">{connectedName}</span>
           </span>
         </div>
       </header>
 
       {!hasToken && (
         <div className="fw-pop-banner">
-          <span>Add your token to enable saving.</span>
-          <button onClick={openOptions}>Open Options</button>
+          <div className="fw-pop-banner-text">
+            <strong>Sign in to save words.</strong>
+            <span>Lookups work either way; your deck needs an account.</span>
+          </div>
+          <button className="fw-pop-banner-btn" onClick={openOptions}>Set up</button>
+        </div>
+      )}
+
+      {hasToken && (
+        <div className="fw-pop-section fw-pop-cta-row">
+          <button
+            className="fw-pop-stat-btn"
+            onClick={() => openUrl("/app/saved")}
+            disabled={recents.length === 0}
+          >
+            <span className="fw-pop-stat-value">{recents.length}</span>
+            <span className="fw-pop-stat-label">recent saves</span>
+          </button>
+          <button
+            className="fw-pop-stat-btn"
+            onClick={() => openUrl("/app/saved/review")}
+          >
+            <span className="fw-pop-stat-value">↗</span>
+            <span className="fw-pop-stat-label">review on web</span>
+          </button>
         </div>
       )}
 
       <div className="fw-pop-section">
-        <h2>How to use</h2>
-        <p style={{ margin: 0, color: "var(--fw-ink-2)" }}>
-          Select any word or sentence on a webpage, then click the coral chip that appears.
-        </p>
+        <div className="fw-pop-section-header">
+          <h2>Recently saved</h2>
+          {recents.length > 0 && (
+            <button
+              className="fw-pop-section-link"
+              onClick={() => openUrl("/app/saved")}
+            >
+              See all
+            </button>
+          )}
+        </div>
+        {recents.length === 0 ? (
+          <p className="fw-pop-empty-prose">
+            Select any word on a webpage, then click the coral chip. Your saves land here.
+          </p>
+        ) : (
+          <ul className="fw-pop-recents">
+            {recents.slice(0, 6).map((r) => (
+              <li key={r.id} className="fw-pop-recent">
+                <button
+                  className="fw-pop-recent-btn"
+                  onClick={() => r.sourceUrl && chrome.tabs.create({ url: r.sourceUrl })}
+                  disabled={!r.sourceUrl}
+                  title={r.sourceUrl ? `Open ${r.sourceUrl}` : undefined}
+                >
+                  <span className="fw-pop-recent-surface">{r.surface}</span>
+                  <span className="fw-pop-recent-meta">
+                    {r.kind === "word" ? "Word" : "Sentence"} · {timeAgo(r.createdAt)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
-
-      <div className="fw-pop-section" style={{ paddingBottom: 0 }}>
-        <h2>Recently saved</h2>
-      </div>
-      {recents.length === 0 ? (
-        <div className="fw-pop-empty">Nothing saved yet.</div>
-      ) : (
-        <ul className="fw-pop-recents">
-          {recents.slice(0, 6).map((r) => (
-            <li key={r.id} className="fw-pop-recent">
-              <span className="fw-pop-recent-surface">{r.surface}</span>
-              <span className="fw-pop-recent-meta">
-                {r.kind === "word" ? "Word" : "Sentence"} · {timeAgo(r.createdAt)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
 
       <footer className="fw-pop-footer">
-        <button className="fw-pop-btn" onClick={openOptions}>Options</button>
-        <button className="fw-pop-btn primary" onClick={openSaves}>Open FluentWith</button>
+        <button className="fw-pop-btn" onClick={openOptions}>Settings</button>
+        <button
+          className="fw-pop-btn primary"
+          onClick={() => openUrl("/app/saved")}
+        >
+          Open FluentWith →
+        </button>
       </footer>
     </div>
   );

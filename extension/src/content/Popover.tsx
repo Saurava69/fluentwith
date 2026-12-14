@@ -385,14 +385,12 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
     <div className="fw-popover" style={popoverStyle} role="dialog" aria-label="FluentWith lookup">
       <div className="fw-popover-header">
         <div className="fw-popover-title">
-          {/* Brand-first header. The earlier "Word · foo" / "Sentence ·
-              foo" prefix told the user what they had selected, but
-              they could already see that on the page — leading with
-              the brand instead reinforces who's doing the lookup. The
-              selected text follows in normal weight so the user still
-              has confirmation of what's being looked up. */}
-          FluentWith ·{" "}
-          <span style={{ fontWeight: 500 }}>{truncate(selection.text, 30)}</span>
+          {/* Lead with the user's own selected text — it's what they
+              just acted on and gives the clearest confirmation. A small
+              FluentWith wordmark sits above to establish origin
+              without eating the primary line. */}
+          <span className="fw-popover-eyebrow">FluentWith</span>
+          <span className="fw-popover-selection">{truncate(selection.text, 30)}</span>
         </div>
         <button className="fw-popover-close" onClick={onClose} aria-label="Close">×</button>
       </div>

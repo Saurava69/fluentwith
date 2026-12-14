@@ -1,9 +1,11 @@
 // Options page.
 //
-// Three sections:
-//   1. Personal access token - paste + Verify (calls /api/ext/whoami).
-//   2. Behavior - autoshow toggle, Translate target language, theme.
-//   3. Privacy - what leaves the device, link to README.
+// Four sections, each in its own card:
+//   1. Account        — token paste + verify. Status badge beside H1.
+//   2. Lookup         — chip autoshow, pronunciation, simple def, auto-save.
+//   3. YouTube        — three per-feature toggles.
+//   4. Appearance     — theme.
+//   (Privacy copy lives at the bottom as a card too.)
 
 import { useEffect, useState } from "react";
 import { getSettings, setSettings, setWhoamiCache } from "@/lib/storage";
@@ -60,15 +62,24 @@ export function Options() {
   const safeBase = resolveSafeApiBase(s.apiBaseOverride);
   const tokensUrl = `${safeBase}/account/extension`;
   const privacyUrl = `${safeBase}/privacy`;
+  const connectedBadge = !!s.token;
 
   return (
     <div className="fw-opt-wrap">
-      <h1 className="fw-opt-h1">FluentWith - Options</h1>
-      <p className="fw-opt-sub">Connect to your account, and tune how the lookup chip behaves.</p>
+      <div className="fw-opt-hero">
+        <div>
+          <h1 className="fw-opt-h1">Settings</h1>
+          <p className="fw-opt-sub">Shape how FluentWith works on every page.</p>
+        </div>
+        <span className={"fw-opt-conn-pill" + (connectedBadge ? " fw-opt-conn-pill--on" : "")}>
+          <span className="fw-opt-conn-dot" aria-hidden="true" />
+          {connectedBadge ? "Connected" : "Not connected"}
+        </span>
+      </div>
 
-      {/* Section 1: Token */}
+      {/* Section 1: Account */}
       <section className="fw-opt-card">
-        <h2>Personal access token</h2>
+        <h2>Account</h2>
         <p>
           Tokens are generated on{" "}
           <a className="fw-opt-link" href={tokensUrl} target="_blank" rel="noopener">
@@ -104,9 +115,10 @@ export function Options() {
         </div>
       </section>
 
-      {/* Section 2: Behavior */}
+      {/* Section 2: Lookup */}
       <section className="fw-opt-card">
-        <h2>Behavior</h2>
+        <h2>Lookup</h2>
+
         <label className="fw-opt-toggle">
           <input
             type="checkbox"
@@ -116,73 +128,38 @@ export function Options() {
           <span>Show the lookup chip immediately when I select text.</span>
         </label>
 
-        <label className="fw-opt-toggle" style={{ marginTop: 8 }}>
-          <input
-            type="checkbox"
-            checked={s.enableYoutubeButton !== false}
-            onChange={(e) => update({ enableYoutubeButton: e.target.checked })}
-          />
-          <span>Show the &ldquo;Practice&rdquo; button on YouTube watch pages.</span>
-        </label>
-
-        <label className="fw-opt-toggle" style={{ marginTop: 8 }}>
-          <input
-            type="checkbox"
-            checked={s.enableYoutubeCaptionLookup !== false}
-            onChange={(e) => update({ enableYoutubeCaptionLookup: e.target.checked })}
-          />
-          <span>
-            Click any word in a YouTube caption to look it up. The video pauses
-            on click and saved words link back to the moment.
-          </span>
-        </label>
-
-        <label className="fw-opt-toggle" style={{ marginTop: 8 }}>
-          <input
-            type="checkbox"
-            checked={s.enableYoutubeCaptionTranslate !== false}
-            onChange={(e) => update({ enableYoutubeCaptionTranslate: e.target.checked })}
-          />
-          <span>
-            Show a small icon at the corner of YouTube captions. One click
-            pauses the video and opens the caption in the Translate tab.
-          </span>
-        </label>
-
-        <div style={{ marginTop: 12 }}>
-          <label className="fw-opt-toggle" style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }}>
-            <span>Translate to</span>
-            <select
-              className="fw-opt-select"
-              value={s.targetLanguage}
-              onChange={(e) => update({ targetLanguage: e.target.value })}
-            >
-              {LANGS.map((l) => (
-                <option key={l.code} value={l.code}>{l.label}</option>
-              ))}
-            </select>
-          </label>
+        <div className="fw-opt-field">
+          <label className="fw-opt-field-label" htmlFor="opt-lang">Translate to</label>
+          <select
+            id="opt-lang"
+            className="fw-opt-select"
+            value={s.targetLanguage}
+            onChange={(e) => update({ targetLanguage: e.target.value })}
+          >
+            {LANGS.map((l) => (
+              <option key={l.code} value={l.code}>{l.label}</option>
+            ))}
+          </select>
         </div>
 
-        <div style={{ marginTop: 12 }}>
-          <label className="fw-opt-toggle" style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }}>
-            <span>Pronunciation accent</span>
-            <select
-              className="fw-opt-select"
-              value={s.pronunciationAccent}
-              onChange={(e) => update({ pronunciationAccent: e.target.value as ExtSettings["pronunciationAccent"] })}
-            >
-              <option value="both">US + UK (both)</option>
-              <option value="us">US only</option>
-              <option value="uk">UK only</option>
-            </select>
-            <span style={{ fontSize: 12, color: "var(--fw-mute)", fontWeight: 400 }}>
-              Controls which pronunciation badges appear on the Meaning tab. Words with only one accent in the dictionary render only the available badge regardless of this setting.
-            </span>
-          </label>
+        <div className="fw-opt-field">
+          <label className="fw-opt-field-label" htmlFor="opt-accent">Pronunciation accent</label>
+          <select
+            id="opt-accent"
+            className="fw-opt-select"
+            value={s.pronunciationAccent}
+            onChange={(e) => update({ pronunciationAccent: e.target.value as ExtSettings["pronunciationAccent"] })}
+          >
+            <option value="both">US + UK (both)</option>
+            <option value="us">US only</option>
+            <option value="uk">UK only</option>
+          </select>
+          <p className="fw-opt-field-hint">
+            Words with only one accent in the dictionary render only that badge regardless of this setting.
+          </p>
         </div>
 
-        <label className="fw-opt-toggle" style={{ marginTop: 12 }}>
+        <label className="fw-opt-toggle">
           <input
             type="checkbox"
             checked={s.showSimpleDefinition}
@@ -193,34 +170,72 @@ export function Options() {
           </span>
         </label>
 
-        <label className="fw-opt-toggle" style={{ marginTop: 12, alignItems: "flex-start" }}>
+        <label className="fw-opt-toggle">
           <input
             type="checkbox"
             checked={s.autoSaveOnLookup}
             onChange={(e) => update({ autoSaveOnLookup: e.target.checked })}
-            style={{ marginTop: 2 }}
           />
           <span>
             <strong>Auto-save words I look up.</strong>
-            <span style={{ display: "block", fontSize: 12, color: "var(--fw-mute)", marginTop: 2, fontWeight: 400 }}>
-              Every word you look up is saved to your deck automatically about a second later. Close the popover first if you looked up the wrong word — nothing saves until the delay elapses.
+            <span className="fw-opt-toggle-hint">
+              Every word is saved to your deck about a second after you look it up. Close the popover first if the selection was wrong — nothing saves until the delay elapses.
             </span>
           </span>
         </label>
+      </section>
 
-        <div style={{ marginTop: 12 }}>
-          <label className="fw-opt-toggle" style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }}>
-            <span>Theme</span>
-            <select
-              className="fw-opt-select"
-              value={s.theme}
-              onChange={(e) => update({ theme: e.target.value as ExtSettings["theme"] })}
-            >
-              <option value="system">Match the page</option>
-              <option value="light">Light</option>
-              <option value="dark">Dark</option>
-            </select>
-          </label>
+      {/* Section 3: YouTube */}
+      <section className="fw-opt-card">
+        <h2>YouTube</h2>
+
+        <label className="fw-opt-toggle">
+          <input
+            type="checkbox"
+            checked={s.enableYoutubeButton !== false}
+            onChange={(e) => update({ enableYoutubeButton: e.target.checked })}
+          />
+          <span>Show the &ldquo;Practice&rdquo; button on YouTube watch pages.</span>
+        </label>
+
+        <label className="fw-opt-toggle">
+          <input
+            type="checkbox"
+            checked={s.enableYoutubeCaptionLookup !== false}
+            onChange={(e) => update({ enableYoutubeCaptionLookup: e.target.checked })}
+          />
+          <span>
+            Click any word in a YouTube caption to look it up. The video pauses on click and saved words link back to the moment.
+          </span>
+        </label>
+
+        <label className="fw-opt-toggle">
+          <input
+            type="checkbox"
+            checked={s.enableYoutubeCaptionTranslate !== false}
+            onChange={(e) => update({ enableYoutubeCaptionTranslate: e.target.checked })}
+          />
+          <span>
+            Show a small icon at the corner of YouTube captions. One click pauses the video and opens the caption in the Translate tab.
+          </span>
+        </label>
+      </section>
+
+      {/* Section 4: Appearance */}
+      <section className="fw-opt-card">
+        <h2>Appearance</h2>
+        <div className="fw-opt-field">
+          <label className="fw-opt-field-label" htmlFor="opt-theme">Theme</label>
+          <select
+            id="opt-theme"
+            className="fw-opt-select"
+            value={s.theme}
+            onChange={(e) => update({ theme: e.target.value as ExtSettings["theme"] })}
+          >
+            <option value="system">Match the page</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
         </div>
       </section>
 

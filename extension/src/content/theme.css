@@ -120,29 +120,50 @@ button {
 
 .fw-popover-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
-  padding: 10px 12px 8px;
+  padding: 12px 14px 10px;
   border-bottom: 1px solid var(--fw-line);
 }
 
 .fw-popover-title {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fw-popover-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fw-mute);
+  line-height: 1.2;
+  margin-bottom: 1px;
+}
+
+.fw-popover-selection {
   font-weight: 600;
-  font-size: 14px;
+  font-size: 15px;
+  color: var(--fw-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  letter-spacing: -0.005em;
 }
 
 .fw-popover-close {
   background: transparent;
   border: none;
   color: var(--fw-mute);
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1;
-  padding: 2px 6px;
+  padding: 2px 8px;
   border-radius: var(--fw-radius-sm);
+  cursor: pointer;
+  margin-top: -2px;
+  transition: background 0.12s ease, color 0.12s ease;
 }
 .fw-popover-close:hover {
   background: var(--fw-paper-2);
@@ -151,29 +172,45 @@ button {
 
 .fw-tabs {
   display: flex;
-  gap: 2px;
-  padding: 6px 8px;
+  gap: 0;
+  padding: 0 12px;
   border-bottom: 1px solid var(--fw-line);
-  background: var(--fw-paper-2);
+  background: var(--fw-paper);
 }
 
 .fw-tab {
-  flex: 1;
+  flex: 0 0 auto;
   background: transparent;
   border: none;
-  padding: 6px 8px;
+  padding: 10px 14px 10px;
   font-size: 12px;
   font-weight: 500;
   color: var(--fw-mute);
-  border-radius: var(--fw-radius-sm);
+  position: relative;
+  cursor: pointer;
+  font-family: inherit;
+  transition: color 0.14s ease;
+}
+.fw-tab::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  width: 0;
+  height: 2px;
+  background: var(--fw-coral);
+  border-radius: 2px 2px 0 0;
+  transform: translateX(-50%);
+  transition: width 0.18s ease;
 }
 .fw-tab[aria-selected="true"] {
-  background: var(--fw-paper);
   color: var(--fw-ink);
-  box-shadow: var(--fw-shadow-sm);
+}
+.fw-tab[aria-selected="true"]::after {
+  width: calc(100% - 20px);
 }
 .fw-tab:hover:not([aria-selected="true"]) {
-  color: var(--fw-ink);
+  color: var(--fw-ink-2);
 }
 
 .fw-body {
