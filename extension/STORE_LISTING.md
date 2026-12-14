@@ -78,7 +78,7 @@ PRIVACY-FORWARD
   • Audio pronunciation files are proxied through the extension's own service worker — the extension fetches the MP3 from the Free Dictionary's media host and plays it locally. This is a technical workaround for strict-CSP pages that would otherwise block the audio; the request still goes only to the dictionary host, no third party is involved.
   • Only the Save, Review, and Look-up-for-signed-in-users actions talk to fluentwith.com. Save and Review require the user's personal access token. Signed-in users additionally get server-enhanced look-ups (richer synonyms, cached definitions); signed-out users get the public-API path only.
   • Authentication uses a personal access token you generate at fluentwith.com/account/extension. Stored locally in chrome.storage.local; never synced. Revocable any time.
-  • No analytics. No tracking. No remote code. The bundle on the Chrome Web Store is built reproducibly from the public source repository at https://github.com/Saurava69/FluentWithExtension (MIT licence).
+  • No analytics. No tracking. No remote code.
 
 REQUIREMENTS
   • Chrome 120+. All features work on this version or later.
@@ -88,9 +88,6 @@ KNOWN LIMITATIONS
   • Google Docs renders text in a <canvas>, so the browser's selection API can't read it. The icon won't appear there.
   • Embedded iframes (e.g., the Gmail compose window) aren't covered in v1.
   • Streaming services that render captions inside a <video> shadow root (Disney+ Hotstar, Coursera, Udemy, and similar) are silent for now — the cue text is not visible to extensions in that mode. YouTube is fully supported.
-
-LICENCE & SOURCE
-The extension's source code is publicly readable on GitHub at https://github.com/Saurava69/FluentWithExtension under the MIT licence. Reproducible builds — the Chrome Web Store bundle is built from this exact source.
 
 SUPPORT
 support@fluentwith.com

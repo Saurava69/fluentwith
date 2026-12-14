@@ -167,16 +167,7 @@ export default function PrivacyPage() {
             <b>What the extension does NOT do</b>: it does not read page content unless you select text or
             click a caption word; it does not send anything to our servers automatically; it does not track
             which pages you visit; it does not contain any analytics or telemetry; it does not load remote
-            code. The bundle that ships on the Chrome Web Store is the same bundle you can build locally
-            from{" "}
-            <a
-              href="https://github.com/Saurava69/FluentWithExtension"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              the public repository at github.com/Saurava69/FluentWithExtension
-            </a>
-            {" "}(MIT licence).
+            code.
           </p>
         </Section>
 

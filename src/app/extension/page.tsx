@@ -40,10 +40,6 @@ import { CHROME_STORE_URL } from "@/lib/extension/storeUrl";
 
 const APP_URL = process.env.APP_URL || "https://fluentwith.com";
 const STORE_URL = CHROME_STORE_URL;
-// Public source repository for the extension. The bundle on the Chrome
-// Web Store is built reproducibly from this exact source. Reviewers and
-// privacy-conscious users can audit the code before installing.
-const SOURCE_URL = "https://github.com/Saurava69/FluentWithExtension";
 
 export const metadata: Metadata = {
   title: "Translate Any Sentence on the Web — FluentWith Chrome Extension",
@@ -129,7 +125,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "What data does the extension send?",
-    a: "Translation requests carry only the selected text plus a target-language code; they go directly from your browser to MyMemory. Look-ups go directly to the Free Dictionary API. Explain runs on-device when your browser supports it (Chrome 138+); when it doesn't and you're signed into FluentWith, the selected text is sent to our server-side model — that's the only path where Explain text leaves your device, and it requires you to be signed in. Save sends the selection, the surrounding sentence, the page URL, and the page title (plus the timestamped video URL when saved from a YouTube caption). No analytics, no tracking, no remote code. The source is publicly readable on GitHub at github.com/Saurava69/FluentWithExtension.",
+    a: "Translation requests carry only the selected text plus a target-language code; they go directly from your browser to MyMemory. Look-ups go directly to the Free Dictionary API. Explain runs on-device when your browser supports it (Chrome 138+); when it doesn't and you're signed into FluentWith, the selected text is sent to our server-side model — that's the only path where Explain text leaves your device, and it requires you to be signed in. Save sends the selection, the surrounding sentence, the page URL, and the page title (plus the timestamped video URL when saved from a YouTube caption). No analytics, no tracking, no remote code.",
   },
   {
     q: "Does it work on Google Docs, Gmail, or Netflix?",
@@ -267,16 +263,7 @@ export default function ExtensionLandingPage() {
           your browser supports it, nothing leaves your computer; otherwise, if you&apos;re signed
           into FluentWith, Explain falls back to our server. Only the Save action and the Explain
           fallback ever talk to FluentWith, and only when you ask for them. No analytics, no
-          tracking, no remote code. Source is publicly readable on{" "}
-          <a
-            href={SOURCE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline hover:text-[var(--color-ink)]"
-          >
-            GitHub
-          </a>
-          {" "}(MIT licence).
+          tracking, no remote code.
         </p>
       </section>
 
@@ -367,17 +354,7 @@ export default function ExtensionLandingPage() {
           device, and it requires you to be signed in. The optional Save action sends only what
           you&apos;d expect: the word, the surrounding sentence, the page URL, the page title,
           and (on YouTube) the timestamped video URL. No background reading. No analytics. No
-          tracking.
-          No remote code. The bundle on the Chrome Web Store is built reproducibly from{" "}
-          <a
-            href={SOURCE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline hover:text-[var(--color-ink)]"
-          >
-            our publicly readable source repository on GitHub
-          </a>
-          {" "}under an MIT licence.
+          tracking. No remote code.
         </p>
         <p className="text-base leading-relaxed text-[var(--color-ink-2)]">
           Free. The extension is free, FluentWith is free to sign up, and the speaking practice
@@ -537,17 +514,7 @@ export default function ExtensionLandingPage() {
         <p className="text-xs text-[var(--color-mute)]">
           We don&apos;t modify these sources&apos; content beyond
           display-level trimming (length caps, HTML-tag stripping). Where
-          a license requires share-alike or attribution, we comply. The
-          extension&apos;s source is{" "}
-          <a
-            href="https://github.com/Saurava69/FluentWithExtension"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline underline-offset-4"
-          >
-            publicly readable on GitHub
-          </a>
-          .
+          a license requires share-alike or attribution, we comply.
         </p>
       </section>
 
