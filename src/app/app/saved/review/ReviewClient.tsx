@@ -5,21 +5,25 @@
 // Renders one question at a time, calls /api/saved-items/[id]/review on
 // each answer, advances to the next item. At the end shows a small
 // summary screen with "Done" + "Review more" buttons.
+//
+// Questions are pre-built server-side (see ../page.tsx) because the
+// WordNet-backed distractor generator pulls a ~10MB dictionary bundle
+// that can't ship to the client. The client just advances through the
+// list and submits grades.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, X, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody } from "@/components/ui/Card";
 import { cn } from "@/lib/utils/cn";
 import type { SavedItemRow } from "@/lib/db/schema/video";
-import { buildQuestion, type ReviewQuestion } from "@/lib/srs/questions";
+import type { ReviewQuestion } from "@/lib/srs/questions";
 import type { SrsRating } from "@/lib/srs/fsrs";
 
-// Server hands us rows with ISO strings on the date columns. We rebuild
-// to Date locally only when the SRS-aware code paths need them - none
-// inside this component do (we just pass the row to buildQuestion which
-// reads non-date fields).
+// Server hands us rows with ISO strings on the date columns. The
+// client only needs the IDs + display fields; FSRS state lives on the
+// server, so we don't need Date-typed access here.
 type ClientRow = Omit<SavedItemRow, "createdAt" | "srsDueAt" | "srsLastReviewedAt"> & {
   createdAt: string;
   srsDueAt: string;
@@ -28,7 +32,10 @@ type ClientRow = Omit<SavedItemRow, "createdAt" | "srsDueAt" | "srsLastReviewedA
 
 interface Props {
   initialQueue: ClientRow[];
-  distractors: ClientRow[];
+  /** Pre-built questions, one per queue item, same order as initialQueue.
+   *  Built server-side in page.tsx so WordNet stays out of the client
+   *  bundle. */
+  questions: ReviewQuestion[];
 }
 
 interface AnsweredRecord {
@@ -38,7 +45,7 @@ interface AnsweredRecord {
   correct: boolean;
 }
 
-export function ReviewClient({ initialQueue, distractors }: Props) {
+export function ReviewClient({ initialQueue, questions }: Props) {
   const [queue] = useState<ClientRow[]>(initialQueue);
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -47,18 +54,10 @@ export function ReviewClient({ initialQueue, distractors }: Props) {
   const [done, setDone] = useState(false);
 
   const current = queue[idx];
+  const question = questions[idx] ?? null;
 
-  // Rebuild question when the index advances. Memoized so a re-render
-  // (e.g. picked changes) doesn't reshuffle the options under the user.
-  const question = useMemo<ReviewQuestion | null>(() => {
-    if (!current) return null;
-    return buildQuestion(current as unknown as SavedItemRow, {
-      others: distractors as unknown as SavedItemRow[],
-    });
-  }, [current, distractors]);
-
-  // Shuffle option order once per question. Stored separately from the
-  // question so we don't fight the memo above.
+  // Shuffle option order once per question. Stored separately so a
+  // re-render (e.g. picked changes) doesn't reshuffle under the user.
   const [shuffled, setShuffled] = useState<string[]>([]);
   useEffect(() => {
     if (!question) return;

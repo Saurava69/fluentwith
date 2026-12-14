@@ -1,11 +1,10 @@
 // Build a review question for a saved item.
 //
-// Pure logic. The route handler / drill UI passes in:
-//   - the item being reviewed
-//   - a small pool of "other" items (used as distractors for
-//     multiple-choice options)
-//   - the question type to build
-// and gets back a structured question. No LLM, no DB.
+// Pure of DB access; MAY touch WordNet (via distractors.ts → wordpos)
+// to source semantically-plausible wrong answers. The route handler
+// calls this with the item being reviewed plus a small pool of other
+// saves (which we now use mostly as a fallback — WordNet is the
+// primary distractor source).
 //
 // Question types per kind:
 //
@@ -20,8 +19,17 @@
 //   sentence kind (1 type):
 //     "paraphrase" - prompt: the sentence. Options: paraphrases (correct
 //                   + 3 distractors from other saved sentences).
+//
+// Why WordNet for distractors (new Dec 2026): the pre-upgrade generator
+// pulled every distractor from the user's other saved words. On a deck
+// of 20 that's 3 same-POS candidates at best, and the user recognizes
+// their own saves by vibe — elimination beats comprehension. WordNet
+// gives us "plausible-but-wrong" words (same part of speech, same
+// hypernym) that force the user to actually read the question. See
+// src/lib/srs/distractors.ts for the sourcing details.
 
 import type { SavedItemRow } from "@/lib/db/schema/video";
+import { wordDistractors, definitionDistractors, posOf } from "./distractors";
 
 export type QuestionType = "recall" | "recognize" | "cloze" | "paraphrase";
 
@@ -39,8 +47,8 @@ export interface ReviewQuestion {
 }
 
 /** Cycle through the three word-kind question types based on the
- *  current SM-2 repetitions count. A user reviewing the same word
- *  multiple times in a row gets a different angle each time. */
+ *  current repetitions count. A user reviewing the same word multiple
+ *  times in a row gets a different angle each time. */
 export function pickQuestionType(item: SavedItemRow): QuestionType {
   if (item.kind === "sentence") return "paraphrase";
   const types: QuestionType[] = ["recall", "recognize", "cloze"];
@@ -50,17 +58,18 @@ export function pickQuestionType(item: SavedItemRow): QuestionType {
 }
 
 interface BuildOpts {
-  /** A pool of OTHER saved items belonging to the same user. Used to
-   *  draw distractors. We pull from saves rather than a generic
-   *  vocabulary list because user-saved words are by definition the
-   *  ones in their head, making distractors realistic. */
+  /** A pool of OTHER saved items belonging to the same user. Used as
+   *  a FALLBACK when WordNet can't produce enough distractors (slang,
+   *  proper nouns, very rare words). Also the primary source for the
+   *  sentence paraphrase type — WordNet has no meaningful contribution
+   *  to sentence-level distractors. */
   others: SavedItemRow[];
   /** Override - useful in tests. Defaults to the type pickQuestionType
    *  would return for this repetitions count. */
   type?: QuestionType;
 }
 
-export function buildQuestion(item: SavedItemRow, opts: BuildOpts): ReviewQuestion {
+export async function buildQuestion(item: SavedItemRow, opts: BuildOpts): Promise<ReviewQuestion> {
   const type = opts.type ?? pickQuestionType(item);
   const def = item.definitionSnapshot;
 
@@ -83,12 +92,29 @@ export function buildQuestion(item: SavedItemRow, opts: BuildOpts): ReviewQuesti
   }
 
   if (item.kind === "word" && def.kind === "word") {
+    const pos = posOf(item);
+
     if (type === "recall") {
+      // Prompt is the word; options are definitions. Distractors
+      // should be alternative DEFINITIONS that could plausibly fit the
+      // word's shape but mean something else. WordNet's polysemous
+      // senses (other definitions of the same word) and sibling-word
+      // definitions produce a stronger pool than other saved
+      // definitions.
       const correct = def.definition;
-      const distractors = opts.others
-        .filter((o) => o.id !== item.id && o.kind === "word")
-        .map((o) => (o.definitionSnapshot.kind === "word" ? o.definitionSnapshot.definition : ""))
-        .filter(Boolean) as string[];
+      const distractors = await definitionDistractors(item.headword, correct, pos, 3);
+      // Belt-and-braces: if WordNet returned nothing, backfill from
+      // the user's other saves (preserves pre-upgrade behavior for
+      // slang / proper-noun saves).
+      if (distractors.length < 3) {
+        for (const o of opts.others) {
+          if (o.id === item.id || o.kind !== "word") continue;
+          const d = o.definitionSnapshot;
+          if (d.kind !== "word" || !d.definition) continue;
+          if (!distractors.includes(d.definition)) distractors.push(d.definition);
+          if (distractors.length >= 3) break;
+        }
+      }
       return {
         itemId: item.id,
         type,
@@ -97,11 +123,20 @@ export function buildQuestion(item: SavedItemRow, opts: BuildOpts): ReviewQuesti
         correctAnswer: correct,
       };
     }
+
     if (type === "recognize") {
+      // Prompt is the definition; options are words. Distractors
+      // should be same-POS words that are plausible but not
+      // synonyms. wordDistractors handles that.
       const correct = item.surface;
-      const distractors = opts.others
-        .filter((o) => o.id !== item.id && o.kind === "word")
-        .map((o) => o.surface);
+      const distractors = await wordDistractors(item.headword, pos, 3, [item.surface]);
+      if (distractors.length < 3) {
+        for (const o of opts.others) {
+          if (o.id === item.id || o.kind !== "word") continue;
+          if (!distractors.includes(o.surface)) distractors.push(o.surface);
+          if (distractors.length >= 3) break;
+        }
+      }
       return {
         itemId: item.id,
         type,
@@ -110,6 +145,7 @@ export function buildQuestion(item: SavedItemRow, opts: BuildOpts): ReviewQuesti
         correctAnswer: correct,
       };
     }
+
     if (type === "cloze") {
       // Hide the surface form anywhere it appears in the cue text.
       // Case-insensitive replace, word-boundary so "go" doesn't blank
@@ -118,13 +154,20 @@ export function buildQuestion(item: SavedItemRow, opts: BuildOpts): ReviewQuesti
       // fall back to "recall".
       const re = new RegExp(`\\b${escapeRe(item.surface)}\\b`, "gi");
       if (!re.test(item.cueText)) {
-        return buildQuestion(item, { others: opts.others, type: "recall" });
+        return await buildQuestion(item, { others: opts.others, type: "recall" });
       }
       const blanked = item.cueText.replace(re, "_____");
       const correct = item.surface;
-      const distractors = opts.others
-        .filter((o) => o.id !== item.id && o.kind === "word")
-        .map((o) => o.surface);
+      // Cloze distractors should also be same-POS. Reuse the word
+      // generator; its output already filters to single-word entries.
+      const distractors = await wordDistractors(item.headword, pos, 3, [item.surface]);
+      if (distractors.length < 3) {
+        for (const o of opts.others) {
+          if (o.id === item.id || o.kind !== "word") continue;
+          if (!distractors.includes(o.surface)) distractors.push(o.surface);
+          if (distractors.length >= 3) break;
+        }
+      }
       return {
         itemId: item.id,
         type,

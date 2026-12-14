@@ -6,7 +6,10 @@
 //   (default)      Same as ?mode=daily.
 //
 // Server component fetches the initial item set + a pool of "other"
-// items used for distractors, then hands off to the client island.
+// items used for distractors, pre-builds each question (WordNet
+// distractors run server-side; they can't ship to the client because
+// wordpos pulls a ~10MB dictionary bundle), then hands off to the
+// client island with the question list already resolved.
 
 import { redirect } from "next/navigation";
 import { requireAuth } from "@/lib/requireAuth";
@@ -15,6 +18,7 @@ import { savedItems } from "@/lib/db/schema";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { listDueForReview } from "@/lib/db/queries/savedItems";
 import type { SavedItemRow } from "@/lib/db/schema/video";
+import { buildQuestion, type ReviewQuestion } from "@/lib/srs/questions";
 import { ReviewClient } from "./ReviewClient";
 
 export const dynamic = "force-dynamic";
@@ -61,8 +65,9 @@ export default async function ReviewPage({ searchParams }: Props) {
     redirect("/app/saved");
   }
 
-  // Distractor pool: a sampling of OTHER saves. Cap to 50 so a user
-  // with 1000 saves doesn't ship a giant payload to the client.
+  // Distractor pool: a sampling of OTHER saves. Kept as a fallback for
+  // slang / proper-noun saves that WordNet can't give good siblings
+  // for; capped so a user with 1000 saves doesn't ship a giant payload.
   const queueIds = queue.map((q) => q.id);
   const distractors = await db
     .select()
@@ -75,6 +80,17 @@ export default async function ReviewPage({ searchParams }: Props) {
     )
     .limit(50);
 
+  // Pre-build questions server-side. buildQuestion is async because it
+  // reaches into WordNet; running it here keeps that dependency off
+  // the client bundle. Build in parallel — WordNet lookups don't touch
+  // DB or share mutable state. Latency budget: ~50-200ms per question
+  // (dominated by the first wordpos index-load in this process; later
+  // requests resolve nearly instantly thanks to the module-scoped
+  // promise cache in src/lib/vocab/wordnet.ts).
+  const questions: ReviewQuestion[] = await Promise.all(
+    queue.map((item) => buildQuestion(item, { others: distractors })),
+  );
+
   // Strip Date objects for client serialization.
   const toClient = (r: SavedItemRow) => ({
     ...r,
@@ -86,7 +102,7 @@ export default async function ReviewPage({ searchParams }: Props) {
   return (
     <ReviewClient
       initialQueue={queue.map(toClient)}
-      distractors={distractors.map(toClient)}
+      questions={questions}
     />
   );
 }
