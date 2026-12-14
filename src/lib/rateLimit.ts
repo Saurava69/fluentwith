@@ -82,9 +82,16 @@ const PRESETS = {
   // a real user navigating the app stays well under it.
   read_user_user: { perWindow: 120, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
   read_user_ip: { perWindow: 600, windowMs: 60_000, bucketMs: 10_000 } satisfies Limit,
+
+  // 10/hour/ip - anonymous uninstall-feedback submissions. The real
+  // uninstall flow fires at most once. Anything beyond is noise or a
+  // bored actor filling the table. No per-user preset — the endpoint
+  // is unauthenticated (the user just uninstalled; we have no token).
+  ext_feedback_user: { perWindow: 999, windowMs: 3600_000, bucketMs: 600_000 } satisfies Limit,
+  ext_feedback_ip: { perWindow: 10, windowMs: 3600_000, bucketMs: 600_000 } satisfies Limit,
 } as const;
 
-export type LimitKind = "chat" | "sessions" | "transcribe" | "export" | "vocab" | "vocab_ext" | "coach" | "read_user";
+export type LimitKind = "chat" | "sessions" | "transcribe" | "export" | "vocab" | "vocab_ext" | "coach" | "read_user" | "ext_feedback";
 
 export interface LimitResult {
   allowed: boolean;

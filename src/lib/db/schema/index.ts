@@ -12,3 +12,4 @@ export * from "./rateLimits";
 export * from "./reading";
 export * from "./video";
 export * from "./extensionTokens";
+export * from "./extensionFeedback";

@@ -120,6 +120,13 @@
       "when": 1797247565369,
       "tag": "0016_fsrs_stability_fast",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797254500000,
+      "tag": "0017_extension_feedback",
+      "breakpoints": true
     }
   ]
 }
