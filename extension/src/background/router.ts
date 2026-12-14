@@ -70,6 +70,35 @@ async function handle(msg: ExtMessage): Promise<ExtResponse> {
     case "WORD_LOOKUP": {
       const key = msg.headword.trim().toLowerCase();
       if (!key) return { ok: false, error: "empty headword" };
+
+      // Signed-in path: prefer the server's multi-provider fan-out
+      // (Free Dictionary + WordNet + Tatoeba background enrichment).
+      // Response carries the richer snapshot shape (US/UK IPA, audio
+      // URLs, synonyms, antonyms, definitionsAll, definitionSimple,
+      // sources map). 404 falls through to the local Free-Dict path
+      // so an unknown word on the server can still try the Free Dict
+      // direct call — one last chance before showing "no entry".
+      const settings = await getSettings();
+      if (settings.token) {
+        try {
+          const snap = await lookupServer(settings.token, { kind: "word", headword: key });
+          if (snap && snap.kind === "word") {
+            return { ok: true, snapshot: snap, source: "server" };
+          }
+          // snap is null on 404 or !== "word" on an unexpected shape.
+          // In either case fall through to the local path.
+        } catch (err) {
+          // 401/410 on the server → fall through so the extension stays
+          // usable while the user reverifies in Options. Other errors
+          // are logged and we still fall through — the local Free Dict
+          // path is a reasonable degraded experience.
+          console.warn("[fluentwith][bg] server lookup failed, falling back:", err);
+        }
+      }
+
+      // Unsigned-in or server-miss fallback: direct Free Dictionary.
+      // Thin snapshot (no US/UK split, no synonyms, no "Show simple").
+      // The popover's MeaningTab handles the thin shape gracefully.
       let snap = wordCache.get(key);
       if (snap === undefined) {
         snap = await fetchWord(key);
@@ -151,7 +180,13 @@ async function handle(msg: ExtMessage): Promise<ExtResponse> {
           // contextSentence via msg.text, so this works as-is.
           ? await lookupServer(settings.token, { kind: "sentence", text: text.slice(0, 600) })
           : await lookupServer(settings.token, { kind: "sentence", text: text.slice(0, 600) });
-        if (snap.kind !== "sentence") return { ok: false, error: "unexpected response" };
+        // lookupServer returns null only on the word-kind 404 path;
+        // sentence lookups always throw or return a SentenceSnapshot.
+        // Guard anyway so a future lookupServer signature change doesn't
+        // silently regress this handler.
+        if (!snap || snap.kind !== "sentence") {
+          return { ok: false, error: "unexpected response" };
+        }
         return { ok: true, explanation: snap.explanation };
       } catch (err) {
         if (err instanceof FluentwithApiError) {

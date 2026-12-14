@@ -167,6 +167,35 @@ export function Options() {
 
         <div style={{ marginTop: 12 }}>
           <label className="fw-opt-toggle" style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }}>
+            <span>Pronunciation accent</span>
+            <select
+              className="fw-opt-select"
+              value={s.pronunciationAccent}
+              onChange={(e) => update({ pronunciationAccent: e.target.value as ExtSettings["pronunciationAccent"] })}
+            >
+              <option value="both">US + UK (both)</option>
+              <option value="us">US only</option>
+              <option value="uk">UK only</option>
+            </select>
+            <span style={{ fontSize: 12, color: "var(--fw-mute)", fontWeight: 400 }}>
+              Controls which pronunciation badges appear on the Meaning tab. Words with only one accent in the dictionary render only the available badge regardless of this setting.
+            </span>
+          </label>
+        </div>
+
+        <label className="fw-opt-toggle" style={{ marginTop: 12 }}>
+          <input
+            type="checkbox"
+            checked={s.showSimpleDefinition}
+            onChange={(e) => update({ showSimpleDefinition: e.target.checked })}
+          />
+          <span>
+            Show a <strong>Simple</strong> toggle when a shorter, less-complex definition is available.
+          </span>
+        </label>
+
+        <div style={{ marginTop: 12 }}>
+          <label className="fw-opt-toggle" style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }}>
             <span>Theme</span>
             <select
               className="fw-opt-select"

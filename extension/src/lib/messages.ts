@@ -29,7 +29,7 @@ export type ExtMessage =
   | { type: "PING" };
 
 export type WordLookupResponse =
-  | { ok: true; snapshot: WordSnapshot; source: "dictionary_api" }
+  | { ok: true; snapshot: WordSnapshot; source: "dictionary_api" | "server" }
   | { ok: false; error: string };
 
 export type TranslateResponse =

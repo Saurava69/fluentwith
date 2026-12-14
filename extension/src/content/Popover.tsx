@@ -22,6 +22,7 @@ import type { ExtMessage, ExtResponse, WordLookupResponse, TranslateResponse, Sa
 import { explainSimplyAvailable, explainSimplyStream } from "@/lib/promptApi";
 import { sha256Hex, normalizeSentence } from "@/lib/hash";
 import { isSupported as isTtsSupported, speak } from "@/lib/tts";
+import { playPronunciation } from "@/lib/audio";
 import { LANGS, labelForCode } from "@/lib/languages";
 import { setSettings, ExtensionContextInvalidatedError } from "@/lib/storage";
 
@@ -449,7 +450,14 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
 
       <div className="fw-body">
         {tab === "meaning" && selection.kind === "word" && (
-          <MeaningTab kind={selection.kind} text={selection.text} snap={wordSnap} explainAvail={explainTabVisible} />
+          <MeaningTab
+            kind={selection.kind}
+            text={selection.text}
+            snap={wordSnap}
+            explainAvail={explainTabVisible}
+            pronunciationAccent={settings.pronunciationAccent}
+            showSimpleDefinition={settings.showSimpleDefinition}
+          />
         )}
         {tab === "translate" && (
           <TranslateTab
@@ -549,7 +557,7 @@ function SpeakButton({ text, ariaLabel }: { text: string; ariaLabel: string }) {
 }
 
 function MeaningTab({
-  kind, text, snap, explainAvail,
+  kind, text, snap, explainAvail, pronunciationAccent, showSimpleDefinition,
 }: {
   kind: "word" | "sentence";
   text: string;
@@ -557,7 +565,16 @@ function MeaningTab({
   /** True when an Explain path (browser AI or server fallback) is
    *  reachable. Drives small UI hints in this tab. */
   explainAvail: boolean;
+  /** User's preferred accent(s) for the pronunciation row. */
+  pronunciationAccent: ContentSettings["pronunciationAccent"];
+  /** User's toggle for the "Show simple" definition flip. */
+  showSimpleDefinition: ContentSettings["showSimpleDefinition"];
 }) {
+  // Locally-held state for the "Show simple" flip. Resets whenever the
+  // underlying snapshot changes (new word looked up).
+  const [showSimple, setShowSimple] = useState(false);
+  useEffect(() => { setShowSimple(false); }, [snap?.headword]);
+
   if (kind === "sentence") {
     return (
       <div>
@@ -581,19 +598,174 @@ function MeaningTab({
       </p>
     );
   }
+
+  // Which accent badges to render. The response may carry only one; we
+  // respect pronunciationAccent as a FILTER, not a requirement — if the
+  // user asked for "UK only" but the response only has US, show US
+  // (something > nothing).
+  const hasUs = !!(snap.ipaUs || snap.audioUs);
+  const hasUk = !!(snap.ipaUk || snap.audioUk);
+  const showUs = hasUs && pronunciationAccent !== "uk";
+  const showUk = hasUk && pronunciationAccent !== "us";
+  // Fallback: when neither accent is identifiable (e.g. "privacy" has
+  // only legacy `ipa`, no US/UK split), render the legacy row with the
+  // scalar `ipa` field and a TTS-only speak button.
+  const showLegacyIpa = !hasUs && !hasUk && !!snap.ipa;
+
+  // Primary definition — the "Show simple" toggle swaps in the simpler
+  // picked definition when the user clicks it.
+  const primaryDef =
+    showSimple && snap.definitionSimple ? snap.definitionSimple : snap.definition;
+
+  // Extra definitions beyond the primary. definitionsAll[0] is always
+  // the same text as `snap.definition`, so skip it.
+  const extraDefs = snap.definitionsAll?.slice(1) ?? [];
+
+  // Attribution: when examples came from Tatoeba, we show a one-line
+  // credit per the license. Other provider mixes don't require UI
+  // attribution.
+  const examplesFromTatoeba = snap.sources?.examples === "tatoeba";
+
   return (
     <>
       <div className="fw-row">
         <span className="fw-headword">{snap.headword}</span>
-        <SpeakButton text={snap.headword} ariaLabel={`Pronounce "${snap.headword}"`} />
+        {!hasUs && !hasUk && (
+          <SpeakButton text={snap.headword} ariaLabel={`Pronounce "${snap.headword}"`} />
+        )}
         {snap.partOfSpeech && <span className="fw-pos">{snap.partOfSpeech}</span>}
-        {snap.ipa && <span className="fw-ipa">{snap.ipa}</span>}
+        {showLegacyIpa && <span className="fw-ipa">{snap.ipa}</span>}
       </div>
-      <div className="fw-def">{snap.definition}</div>
+
+      {(showUs || showUk) && (
+        <div className="fw-accent-row">
+          {showUs && (
+            <AccentBadge
+              accent="us"
+              ipa={snap.ipaUs}
+              audioUrl={snap.audioUs}
+              fallbackText={snap.headword}
+            />
+          )}
+          {showUk && (
+            <AccentBadge
+              accent="uk"
+              ipa={snap.ipaUk}
+              audioUrl={snap.audioUk}
+              fallbackText={snap.headword}
+            />
+          )}
+        </div>
+      )}
+
+      <div className="fw-def">{primaryDef}</div>
+      {snap.definitionSimple && showSimpleDefinition && (
+        <button
+          type="button"
+          className="fw-toggle-pill"
+          onClick={() => setShowSimple((v) => !v)}
+          onMouseDown={(e) => e.preventDefault()}
+          aria-pressed={showSimple}
+        >
+          {showSimple ? "Show full" : "Show simple"}
+        </button>
+      )}
+
       {snap.examples.slice(0, 2).map((ex, i) => (
         <div key={i} className="fw-example">{ex}</div>
       ))}
+      {examplesFromTatoeba && (
+        <div className="fw-muted" style={{ fontSize: 11, marginTop: 2 }}>
+          Examples via{" "}
+          <a href="https://tatoeba.org/" target="_blank" rel="noreferrer noopener" className="fw-attr-link">
+            Tatoeba
+          </a>
+          {" "}(CC BY 2.0 FR)
+        </div>
+      )}
+
+      {snap.synonyms && snap.synonyms.length > 0 && (
+        <section className="fw-chip-section">
+          <div className="fw-section-h">Similar</div>
+          <div className="fw-chip-row">
+            {snap.synonyms.map((s) => (
+              <span key={s} className="fw-chip">{s}</span>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {snap.antonyms && snap.antonyms.length > 0 && (
+        <section className="fw-chip-section">
+          <div className="fw-section-h">Opposite</div>
+          <div className="fw-chip-row">
+            {snap.antonyms.map((s) => (
+              <span key={s} className="fw-chip">{s}</span>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {extraDefs.length > 0 && (
+        <details className="fw-more-defs">
+          <summary>{extraDefs.length} more {extraDefs.length === 1 ? "definition" : "definitions"}</summary>
+          {extraDefs.map((d, i) => (
+            <div key={i} className="fw-more-def-row">
+              {d.partOfSpeech && <span className="fw-pos">{d.partOfSpeech}</span>}
+              <span>{d.definition}</span>
+            </div>
+          ))}
+        </details>
+      )}
     </>
+  );
+}
+
+/** Pronunciation badge: label + play button (mp3 with TTS fallback) + IPA.
+ *  One per accent. Clicking plays `audioUrl` via playPronunciation(),
+ *  which falls through to SpeechSynthesis when the mp3 is unavailable. */
+function AccentBadge({
+  accent, ipa, audioUrl, fallbackText,
+}: {
+  accent: "us" | "uk";
+  ipa?: string;
+  audioUrl?: string;
+  fallbackText: string;
+}) {
+  const [busy, setBusy] = useState(false);
+  const label = accent === "us" ? "US" : "UK";
+  const lang: "en-US" | "en-GB" = accent === "us" ? "en-US" : "en-GB";
+  const canPlay = !!audioUrl || isTtsSupported();
+
+  async function onClick(e: React.MouseEvent) {
+    e.stopPropagation();
+    if (!canPlay || busy) return;
+    setBusy(true);
+    try {
+      await playPronunciation(audioUrl, fallbackText, lang);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      className="fw-accent-badge"
+      data-accent={accent}
+      onClick={onClick}
+      onMouseDown={(e) => e.preventDefault()}
+      disabled={!canPlay}
+      aria-label={`Play ${label} pronunciation of "${fallbackText}"`}
+      title={audioUrl ? `${label} — audio` : `${label} — voice fallback`}
+    >
+      <span className="fw-accent-label">{label}</span>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ opacity: busy ? 0.5 : 1 }}>
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+      </svg>
+      {ipa && <span className="fw-ipa">{ipa}</span>}
+    </button>
   );
 }
 

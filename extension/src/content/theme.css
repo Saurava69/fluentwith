@@ -460,3 +460,147 @@ button {
   font-size: 13px;
   line-height: 1.4;
 }
+
+/* ─── Richer-lookup Meaning tab ──────────────────────────────────────
+ *
+ * Dual-accent pronunciation row, synonym/antonym chip rows, section
+ * headers, "Show simple" toggle pill, and the collapsible "more
+ * definitions" details block. All consume existing tokens from :host;
+ * no new color or radius tokens. See plan §3f.
+ */
+
+.fw-accent-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.fw-accent-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  background: var(--fw-paper-2);
+  border: 1px solid var(--fw-line);
+  border-radius: var(--fw-radius-sm);
+  color: var(--fw-ink);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.fw-accent-badge:hover:not(:disabled) {
+  background: var(--fw-paper);
+  border-color: var(--fw-coral);
+}
+.fw-accent-badge:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.fw-accent-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--fw-mute);
+  background: var(--fw-paper);
+  padding: 1px 5px;
+  border-radius: 999px;
+  border: 1px solid var(--fw-line);
+}
+.fw-accent-badge .fw-ipa {
+  font-size: 11px;
+}
+
+/* Small-caps section header above a chip row or more-defs block. */
+.fw-section-h {
+  margin-top: 12px;
+  margin-bottom: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fw-mute);
+}
+
+.fw-chip-section + .fw-chip-section { margin-top: 2px; }
+
+.fw-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fw-chip {
+  display: inline-block;
+  padding: 2px 10px;
+  background: var(--fw-paper-2);
+  border: 1px solid var(--fw-line);
+  border-radius: 999px;
+  color: var(--fw-ink-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* "Show simple" / "Show full" toggle under the primary definition. */
+.fw-toggle-pill {
+  margin-top: 6px;
+  padding: 3px 10px;
+  background: transparent;
+  border: 1px solid var(--fw-line);
+  border-radius: 999px;
+  color: var(--fw-ink-2);
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.fw-toggle-pill:hover {
+  background: var(--fw-paper-2);
+  color: var(--fw-coral);
+  border-color: var(--fw-coral);
+}
+
+/* Collapsible list of additional POS-tagged definitions. */
+.fw-more-defs {
+  margin-top: 10px;
+  padding: 0;
+}
+.fw-more-defs > summary {
+  cursor: pointer;
+  padding: 2px 0;
+  font-size: 11px;
+  color: var(--fw-mute);
+  list-style: none;
+  user-select: none;
+}
+.fw-more-defs > summary::-webkit-details-marker { display: none; }
+.fw-more-defs > summary::before {
+  content: "▸ ";
+  color: var(--fw-mute);
+  transition: transform 0.12s ease;
+  display: inline-block;
+}
+.fw-more-defs[open] > summary::before {
+  content: "▾ ";
+}
+.fw-more-defs > summary:hover { color: var(--fw-coral); }
+.fw-more-def-row {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 4px 0;
+  color: var(--fw-ink-2);
+  font-size: 13px;
+  line-height: 1.4;
+  border-top: 1px dashed var(--fw-line);
+}
+.fw-more-def-row:first-of-type { margin-top: 4px; }
+
+/* Attribution link in the examples footer (Tatoeba credit). */
+.fw-attr-link {
+  color: var(--fw-mute);
+  text-decoration: underline;
+  text-decoration-color: var(--fw-line);
+}
+.fw-attr-link:hover { color: var(--fw-coral); }

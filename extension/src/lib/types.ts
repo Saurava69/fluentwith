@@ -11,6 +11,37 @@ export type WordSnapshot = {
   ipa?: string;
   definition: string;
   examples: string[];
+  // ─── Richer-lookup fields (mirrored from server's DefinitionSnapshot) ─
+  // Keep in lock-step with src/lib/db/schema/video.ts on the webapp side.
+  // Every field optional — older server deployments and unsigned-in
+  // (Free-Dictionary-direct) fallback populate only the base fields.
+  ipaUs?: string;
+  ipaUk?: string;
+  audioUs?: string;
+  audioUk?: string;
+  synonyms?: string[];
+  antonyms?: string[];
+  definitionsAll?: Array<{
+    partOfSpeech?: string;
+    definition: string;
+    example?: string;
+  }>;
+  definitionSimple?: string;
+  sourceWord?: "dictionary_api" | "dictionary_api+wordnet" | "wordnet";
+  /** Per-field provenance. Used by the Meaning tab to show a small
+   *  attribution line ("examples from Tatoeba, CC BY 2.0 FR") when a
+   *  non-Free-Dictionary provider contributed. */
+  sources?: {
+    definition?: "dictionary_api" | "wordnet" | "tatoeba";
+    definitionsAll?: "dictionary_api" | "wordnet" | "tatoeba";
+    examples?: "dictionary_api" | "wordnet" | "tatoeba";
+    synonyms?: "dictionary_api" | "wordnet" | "tatoeba";
+    antonyms?: "dictionary_api" | "wordnet" | "tatoeba";
+    ipaUs?: "dictionary_api" | "wordnet" | "tatoeba";
+    ipaUk?: "dictionary_api" | "wordnet" | "tatoeba";
+    audioUs?: "dictionary_api" | "wordnet" | "tatoeba";
+    audioUk?: "dictionary_api" | "wordnet" | "tatoeba";
+  };
 };
 
 export type SentenceSnapshot = {
@@ -83,6 +114,16 @@ export interface ExtSettings {
    *  click-to-lookup setting so users can keep one and skip the
    *  other. Default true. */
   enableYoutubeCaptionExplain: boolean;
+  /** Which accent(s) to render in the Meaning tab's pronunciation row.
+   *  "both" shows the US badge first then UK (when both are available);
+   *  "us" or "uk" hides the other. Words with only one accent in the
+   *  Free Dictionary response (e.g. "bank") render one badge regardless
+   *  of this setting. Default "both". */
+  pronunciationAccent: "us" | "uk" | "both";
+  /** Show the "Show simple" toggle when a simpler definition is
+   *  available for the current word. Set to false to always render the
+   *  primary dictionary definition. Default true. */
+  showSimpleDefinition: boolean;
 }
 
 export const DEFAULT_SETTINGS: ExtSettings = {
@@ -95,6 +136,8 @@ export const DEFAULT_SETTINGS: ExtSettings = {
   enableYoutubeButton: true,
   enableYoutubeCaptionLookup: true,
   enableYoutubeCaptionExplain: true,
+  pronunciationAccent: "both",
+  showSimpleDefinition: true,
 };
 
 /**

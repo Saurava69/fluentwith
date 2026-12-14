@@ -160,13 +160,25 @@ export async function whoami(
   return { email: data.email, name: data.name, mymemoryDe: data.mymemoryDe };
 }
 
-/** Optional: server-side lookup. We don't currently use it (the extension
- *  prefers Free Dictionary directly), but keeping the wrapper here makes
- *  it a one-line swap if we ever want server caching for word lookups. */
+/** Server-side word lookup via the richer multi-provider fan-out at
+ *  /api/ext/lookup. Returns the richer snapshot shape (including US/UK
+ *  audio, synonyms, antonyms, definitionsAll, etc) when the server
+ *  response carries those fields.
+ *
+ *  Maps HTTP 404 to `null` so the background SW can transparently fall
+ *  through to the local Free Dictionary path for unsigned-in users
+ *  (install-and-use-immediately parity). All other HTTP errors throw
+ *  FluentwithApiError so the Options "verify" flow can surface them.
+ *
+ *  Sentence lookups (kind="sentence") still throw on 404 — the caller
+ *  there is the Explain-fallback flow, which doesn't have a local
+ *  fallback, so a null from a transient 404 would be worse than an
+ *  error. Sentence LLM path is out of scope for the richer-lookup
+ *  refactor; it keeps its existing behavior. */
 export async function lookupServer(
   token: string,
   body: { kind: "word"; headword: string } | { kind: "sentence"; text: string },
-): Promise<DefinitionSnapshot> {
+): Promise<DefinitionSnapshot | null> {
   const base = await apiBase();
   const res = await fetch(`${base}/api/ext/lookup`, {
     method: "POST",
@@ -176,6 +188,7 @@ export async function lookupServer(
     },
     body: JSON.stringify(body),
   });
+  if (res.status === 404 && body.kind === "word") return null;
   if (!res.ok) throw new FluentwithApiError(res.status, await readError(res));
   return (await readBoundedJson(res)) as DefinitionSnapshot;
 }
