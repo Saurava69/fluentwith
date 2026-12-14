@@ -27,8 +27,15 @@ import { isSupported as isTtsSupported, speak } from "@/lib/tts";
 import { playPronunciation } from "@/lib/audio";
 import { resolveSafeApiBase } from "@/lib/api";
 import { LANGS, labelForCode } from "@/lib/languages";
-import { setSettings, ExtensionContextInvalidatedError, hasSeenTutorial } from "@/lib/storage";
+import {
+  setSettings,
+  ExtensionContextInvalidatedError,
+  hasSeenTutorial,
+  hasSeenFirstSaveNudge,
+  markFirstSaveNudgeShown,
+} from "@/lib/storage";
 import { Tutorial } from "./Tutorial";
+import { FirstSaveNudge } from "./FirstSaveNudge";
 import { ReviewTab } from "./ReviewTab";
 
 type Tab = "meaning" | "translate" | "review";
@@ -128,6 +135,19 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
     const id = window.setTimeout(() => setSavedFlash(null), 2500);
     return () => window.clearTimeout(id);
   }, [savedFlash]);
+
+  // First-save celebration nudge. Fires exactly once per install,
+  // immediately after the user's very first successful Save. Shows a
+  // small card over the popover with "nice — your saved words become
+  // flashcards, review them in the Review tab anytime". Dismissed via
+  // click or Esc. Distinct from the first-use Tutorial overlay (which
+  // fires on the first LOOKUP, not the first save).
+  const [firstSaveNudge, setFirstSaveNudge] = useState<boolean>(false);
+  async function maybeShowFirstSaveNudge() {
+    if (await hasSeenFirstSaveNudge()) return;
+    setFirstSaveNudge(true);
+    void markFirstSaveNudgeShown();
+  }
 
   // Progressive loading flag: true when a richer response is still
   // in-flight AFTER a fast-path paint. MeaningTab uses this to render
@@ -479,6 +499,15 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
         // drops priorSaveCount to 0, the effect sees 0, and auto-
         // save re-fires what the user just removed.
         autoSaveFiredRef.current = true;
+        // First-save celebration. Only fires on a genuinely NEW save
+        // (res.existed=false means we actually created a row), and
+        // only if the user hasn't already seen the nudge. Auto-saves
+        // still trigger it — the user did click the floating icon,
+        // and seeing "nice, this word is now in your deck" after
+        // auto-save is the signal that the feature actually ran.
+        if (!res.existed) {
+          void maybeShowFirstSaveNudge();
+        }
         // No auto-close — the user asked for the "Saved" footer to
         // appear in place. Closing the popover under them hid the
         // confirmation and lost the deck-open / remove affordances.
@@ -653,6 +682,14 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
 
       {showTutorial && (
         <Tutorial onClose={() => setShowTutorial(false)} />
+      )}
+
+      {firstSaveNudge && (
+        <FirstSaveNudge
+          onClose={() => setFirstSaveNudge(false)}
+          deckUrl={`${resolveSafeApiBase(settings.apiBaseOverride)}/app/saved`}
+          guideUrl={`${resolveSafeApiBase(settings.apiBaseOverride)}/extension/guide`}
+        />
       )}
     </div>
   );

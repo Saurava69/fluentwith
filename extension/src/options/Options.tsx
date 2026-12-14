@@ -21,10 +21,25 @@ export function Options() {
     | { kind: "ok"; email: string }
     | { kind: "err"; message: string }
   >({ kind: "idle" });
+  // Welcome banner: shown once after a fresh install. The SW's
+  // onInstalled handler sets chrome.storage.local.justInstalled=true;
+  // we read it on mount and clear it when the user dismisses the
+  // banner. If chrome.storage is unreachable (e.g. the options page
+  // is opened in a weird context) we default to hidden rather than
+  // showing it to returning users on every mount.
+  const [justInstalled, setJustInstalled] = useState<boolean>(false);
 
   useEffect(() => {
     void getSettings().then(setS);
+    chrome.storage.local.get(["justInstalled"], (r) => {
+      if (r?.justInstalled === true) setJustInstalled(true);
+    });
   }, []);
+
+  function dismissWelcome() {
+    setJustInstalled(false);
+    void chrome.storage.local.remove("justInstalled");
+  }
 
   async function update(patch: Partial<ExtSettings>) {
     if (!s) return;
@@ -76,6 +91,52 @@ export function Options() {
           {connectedBadge ? "Connected" : "Not connected"}
         </span>
       </div>
+
+      {justInstalled && (
+        <section className="fw-opt-welcome" aria-label="Welcome">
+          <div className="fw-opt-welcome-head">
+            <h2 className="fw-opt-welcome-title">Welcome to FluentWith</h2>
+            <button
+              type="button"
+              className="fw-opt-welcome-dismiss"
+              onClick={dismissWelcome}
+              aria-label="Dismiss welcome message"
+            >
+              ×
+            </button>
+          </div>
+          <p className="fw-opt-welcome-body">
+            You&apos;re all set. Here&apos;s what to try next:
+          </p>
+          <ol className="fw-opt-welcome-steps">
+            <li>
+              Open any article or YouTube video and <strong>select a word or sentence</strong>.
+              A small icon appears next to your selection — click it.
+            </li>
+            <li>
+              Choose <strong>Meaning</strong> for a definition with US/UK pronunciation audio,
+              or <strong>Translate</strong> for your native language.
+            </li>
+            <li>
+              Click <strong>Save</strong> to add the word to your vocabulary library. Daily
+              review shows up in the popover&apos;s <strong>Review</strong> tab.
+            </li>
+          </ol>
+          <div className="fw-opt-welcome-cta">
+            <a
+              className="fw-opt-welcome-link"
+              href={`${safeBase}/extension/guide`}
+              target="_blank"
+              rel="noopener"
+            >
+              Open the full guide →
+            </a>
+            <span className="fw-opt-welcome-hint">
+              Scroll down to connect your account and unlock Save + Review.
+            </span>
+          </div>
+        </section>
+      )}
 
       {/* Section 1: Account */}
       <section className="fw-opt-card">
@@ -244,14 +305,16 @@ export function Options() {
         <h2>Privacy</h2>
         <p>
           The extension only does anything when you select text. It does not read page content
-          otherwise. Look-up and Translate go directly from your browser to the dictionary /
-          translation service &mdash; we never see them. Explain runs entirely on your device via
-          Chrome&apos;s on-device AI.
+          otherwise. Translate goes directly from your browser to MyMemory. The public Look-up
+          path goes directly to the Free Dictionary API. We never see either call.
         </p>
         <p>
-          The <strong>Save</strong> action is the only call that touches our servers. It sends the
-          selected text, the surrounding sentence, the page URL, and the page title to your
-          FluentWith account. Nothing else.
+          When you&apos;re signed into FluentWith, three actions talk to our server: <strong>Save</strong>{" "}
+          (sends your selection, the surrounding sentence, page URL, and page title),{" "}
+          <strong>Review</strong> (fetches cards due today and submits your grade), and the{" "}
+          server-enhanced Look-up (richer synonyms and phrase support, same selected text as the
+          public lookup). When you&apos;re signed out, only Translate and the public Look-up run,
+          and nothing touches our server.
         </p>
         <p>
           Your access token is stored in <code>chrome.storage.local</code> on this device only

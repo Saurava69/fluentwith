@@ -32,6 +32,7 @@ const SETTINGS_KEY = "settings";
 const RECENTS_KEY = "recentSaves";
 const WHOAMI_KEY = "whoami";
 const TUTORIAL_KEY = "tutorialSeen";
+const FIRST_SAVE_NUDGE_KEY = "firstSaveNudgeShown";
 const RECENTS_CAP = 20;
 
 /**
@@ -193,5 +194,23 @@ export async function hasSeenTutorial(): Promise<boolean> {
 export async function markTutorialSeen(): Promise<void> {
   await safeWrite(() => chrome.storage.local.set({ [TUTORIAL_KEY]: true })).catch(() => {
     // Non-fatal — worst case the tutorial fires again next time.
+  });
+}
+
+/** Whether the "congrats on your first save" nudge has already been
+ *  shown. Distinct from the tutorial: the tutorial fires on the first
+ *  lookup (so the user knows HOW to look up); this nudge fires on the
+ *  first save (so the user knows that saved words become flashcards
+ *  and that the Review tab is where they come back). One-shot — once
+ *  the user dismisses it we never show it again, even if they clear
+ *  their saved items. */
+export async function hasSeenFirstSaveNudge(): Promise<boolean> {
+  const got = await safeRead(() => chrome.storage.local.get(FIRST_SAVE_NUDGE_KEY), {} as Record<string, unknown>);
+  return got[FIRST_SAVE_NUDGE_KEY] === true;
+}
+
+export async function markFirstSaveNudgeShown(): Promise<void> {
+  await safeWrite(() => chrome.storage.local.set({ [FIRST_SAVE_NUDGE_KEY]: true })).catch(() => {
+    // Non-fatal — worst case the nudge fires again next time.
   });
 }

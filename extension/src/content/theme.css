@@ -1196,3 +1196,104 @@ button {
   display: block;
   border-radius: var(--fw-radius-sm);
 }
+
+/* ─── First-save celebration nudge ───────────────────────────────── */
+/*
+ * Reuses the tutorial overlay's dimmed-backdrop pattern (positioned
+ * absolutely inside the popover's shadow root), but visually warmer
+ * — coral accent on the icon + CTA, celebratory copy. Fires ONCE
+ * per install after the user's first successful Save.
+ */
+.fw-firstsave-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 11; /* above tutorial (10) just in case they ever coexist */
+  background: rgba(22, 20, 18, 0.55);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  border-radius: var(--fw-radius);
+  animation: fw-firstsave-fade 0.18s ease-out;
+}
+@keyframes fw-firstsave-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.fw-firstsave-card {
+  background: var(--fw-paper);
+  border: 1px solid color-mix(in srgb, var(--fw-coral) 30%, var(--fw-line));
+  border-radius: var(--fw-radius);
+  padding: 20px 20px 16px;
+  box-shadow: var(--fw-shadow);
+  max-width: 320px;
+  animation: fw-firstsave-pop 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes fw-firstsave-pop {
+  from { transform: scale(0.94); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.fw-firstsave-icon {
+  font-size: 28px;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+.fw-firstsave-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--fw-ink);
+}
+.fw-firstsave-body {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--fw-ink-2);
+}
+.fw-firstsave-body strong {
+  color: var(--fw-ink);
+  font-weight: 600;
+}
+.fw-firstsave-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.fw-firstsave-primary {
+  background: var(--fw-coral);
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: var(--fw-radius-sm);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  transition: opacity 0.15s;
+}
+.fw-firstsave-primary:hover { opacity: 0.9; }
+.fw-firstsave-secondary {
+  color: var(--fw-ink-2);
+  padding: 8px 10px;
+  text-decoration: none;
+  font-size: 13px;
+  border-radius: var(--fw-radius-sm);
+  transition: background 0.15s, color 0.15s;
+}
+.fw-firstsave-secondary:hover {
+  background: color-mix(in srgb, var(--fw-ink) 6%, transparent);
+  color: var(--fw-ink);
+}
+.fw-firstsave-dismiss {
+  margin-left: auto;
+  background: transparent;
+  border: 0;
+  color: var(--fw-mute);
+  font-size: 13px;
+  padding: 8px 6px;
+  cursor: pointer;
+  border-radius: var(--fw-radius-sm);
+  transition: color 0.15s;
+}
+.fw-firstsave-dismiss:hover { color: var(--fw-ink); }

@@ -84,6 +84,91 @@ html, body { margin: 0; padding: 0; background: var(--fw-paper); color: var(--fw
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--fw-good) 20%, transparent);
 }
 
+/* ─── First-install welcome banner ────────────────────────────────── */
+.fw-opt-welcome {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--fw-coral) 10%, var(--fw-paper)),
+    color-mix(in srgb, var(--fw-coral) 4%, var(--fw-paper))
+  );
+  border: 1px solid color-mix(in srgb, var(--fw-coral) 30%, var(--fw-line));
+  border-radius: var(--fw-radius);
+  padding: 20px 22px;
+  margin-bottom: 14px;
+  box-shadow: var(--fw-shadow-sm);
+  animation: fw-opt-welcome-in 0.3s ease-out;
+}
+@keyframes fw-opt-welcome-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fw-opt-welcome-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.fw-opt-welcome-title {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--fw-ink);
+}
+.fw-opt-welcome-dismiss {
+  background: transparent;
+  border: 0;
+  color: var(--fw-mute);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 8px;
+  border-radius: 6px;
+  transition: background 0.15s, color 0.15s;
+}
+.fw-opt-welcome-dismiss:hover {
+  background: color-mix(in srgb, var(--fw-ink) 8%, transparent);
+  color: var(--fw-ink);
+}
+.fw-opt-welcome-body {
+  margin: 0 0 10px;
+  color: var(--fw-ink-2);
+  line-height: 1.5;
+}
+.fw-opt-welcome-steps {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  color: var(--fw-ink-2);
+  line-height: 1.6;
+}
+.fw-opt-welcome-steps li {
+  margin-bottom: 6px;
+}
+.fw-opt-welcome-steps strong {
+  color: var(--fw-ink);
+}
+.fw-opt-welcome-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.fw-opt-welcome-link {
+  display: inline-block;
+  background: var(--fw-coral);
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: var(--fw-radius-sm);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  transition: opacity 0.15s;
+}
+.fw-opt-welcome-link:hover { opacity: 0.9; }
+.fw-opt-welcome-hint {
+  font-size: 12px;
+  color: var(--fw-mute);
+}
+
 /* ─── Section card ────────────────────────────────────────────────── */
 .fw-opt-card {
   background: var(--fw-paper);
