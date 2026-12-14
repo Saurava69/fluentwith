@@ -165,6 +165,38 @@ export async function listSavedHeadwordsForClip(
 }
 
 /**
+ * Count how many times the user has saved the same (kind, headword)
+ * across ALL pages / clips. Used by the extension's pre-save dedup
+ * surface: the Meaning tab footer shows "Already saved N times" with
+ * a link to review the item, instead of just a plain "Save" button.
+ *
+ * Returns 0 for no matches. Uses the existing composite PK index
+ * (userId, kind, headword, clipId) for the lookup, so this is an O(log n)
+ * count even on large decks.
+ *
+ * `headword` MUST be in the normalized form the save path writes —
+ * lowercase for words, sha256-hex of normalized cue for sentences.
+ * The extension's background SW computes the same form before calling,
+ * so symmetry is preserved.
+ */
+export async function countSavesForHeadword(
+  userId: string,
+  kind: SavedItemKind,
+  headword: string,
+): Promise<number> {
+  const rows = await db
+    .select({ id: savedItems.id })
+    .from(savedItems)
+    .where(and(
+      eq(savedItems.userId, userId),
+      eq(savedItems.kind, kind),
+      eq(savedItems.headword, headword),
+    ))
+    .limit(100); // 100 is already far past what the UI will ever show
+  return rows.length;
+}
+
+/**
  * Counts by source — "where did this save come from?" — for the
  * /app/saved page's tab badges. The classification mirrors the
  * client-side `rowSource()` helper in SavedListClient.tsx exactly:

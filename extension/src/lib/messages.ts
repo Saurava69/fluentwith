@@ -20,6 +20,7 @@ export type ExtMessage =
   | { type: "TRANSLATE"; text: string; targetLang: string; sourceLang?: string }
   | { type: "SAVE"; payload: ExtensionSavePayload }
   | { type: "WHOAMI" }
+  | { type: "COUNT_SAVES"; kind: "word" | "sentence"; headword: string }
   // PING is a no-op handler used to wake the MV3 service worker before
   // the user needs it. We send a PING when the tab becomes visible
   // again after idle, so the SW is hot by the time the user clicks the
@@ -43,6 +44,15 @@ export type WhoamiResponse =
   | { ok: true; email: string; name: string | null }
   | { ok: false; error: string; status?: number };
 
+/** Dedup pre-check — "how many times has the user already saved this
+ *  (kind, headword) across all pages?" The popover uses this to switch
+ *  the Save footer from "Save word" to "Already saved N times" with a
+ *  link to review. Failures are silent: the popover falls back to the
+ *  plain Save flow. */
+export type CountSavesResponse =
+  | { ok: true; count: number }
+  | { ok: false; error: string; status?: number };
+
 /** Trivial response to a PING. The exact shape doesn't matter — we
  *  only care that the handler runs (which keeps the SW alive long
  *  enough for the next real message). */
@@ -53,6 +63,7 @@ export type ExtResponse =
   | TranslateResponse
   | SaveResponse
   | WhoamiResponse
+  | CountSavesResponse
   | PingResponse;
 
 /** Re-exported for ergonomics in the SW dispatcher. */

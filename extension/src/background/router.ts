@@ -33,7 +33,7 @@
 import type { ExtMessage, ExtResponse } from "@/lib/messages";
 import { fetchWord } from "@/lib/dictionaryApi";
 import { translate } from "@/lib/translateApi";
-import { saveItem, whoami, lookupServer, FluentwithApiError } from "@/lib/api";
+import { saveItem, whoami, lookupServer, countSaves, FluentwithApiError } from "@/lib/api";
 import { getSettings, prependRecentSave, setWhoamiCache } from "@/lib/storage";
 
 // Per-SW-lifetime word lookup cache. Wakes/sleeps with the SW so it's
@@ -155,6 +155,31 @@ async function handle(msg: ExtMessage): Promise<ExtResponse> {
         if (err instanceof FluentwithApiError && (err.status === 401 || err.status === 410)) {
           await setWhoamiCache(null);
         }
+        if (err instanceof FluentwithApiError) {
+          return { ok: false, error: err.message, status: err.status };
+        }
+        return { ok: false, error: err instanceof Error ? err.message : String(err) };
+      }
+    }
+
+    case "COUNT_SAVES": {
+      // Dedup pre-check for the Meaning tab footer. The popover fires
+      // this in parallel with WORD_LOOKUP; a response of count:N > 0
+      // flips the Save button copy to "Already saved N times" and
+      // surfaces a link to review.
+      //
+      // Silent-fail on no token: unsigned-in users don't have a backend
+      // to query, so count:0 is the right default — they get the plain
+      // Save flow. Same for any transient network error; a legit dedup
+      // UI is a nicety, not a correctness requirement.
+      const settings = await getSettings();
+      if (!settings.token) return { ok: true, count: 0 };
+      const key = msg.headword.trim();
+      if (!key) return { ok: true, count: 0 };
+      try {
+        const count = await countSaves(settings.token, msg.kind, key);
+        return { ok: true, count };
+      } catch (err) {
         if (err instanceof FluentwithApiError) {
           return { ok: false, error: err.message, status: err.status };
         }

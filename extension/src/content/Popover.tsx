@@ -25,6 +25,7 @@ import type { ExtMessage, ExtResponse, WordLookupResponse, TranslateResponse, Sa
 import { sha256Hex, normalizeSentence } from "@/lib/hash";
 import { isSupported as isTtsSupported, speak } from "@/lib/tts";
 import { playPronunciation } from "@/lib/audio";
+import { resolveSafeApiBase } from "@/lib/api";
 import { LANGS, labelForCode } from "@/lib/languages";
 import { setSettings, ExtensionContextInvalidatedError } from "@/lib/storage";
 
@@ -127,6 +128,44 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
       setWordSnap(null);
     }
   }, [selection.kind, selection.text]);
+
+  // Dedup pre-check: fire COUNT_SAVES in parallel with WORD_LOOKUP so
+  // the Meaning footer can switch to "Already saved N times" when the
+  // user has saved this word before (on any page). Unsigned-in users
+  // or any transient failure resolves to null → the Save button
+  // renders normally.
+  //
+  // The headword normalization mirrors what the save path writes
+  // (lowercase for words; sha256 of normalized cue for sentences).
+  // Without that symmetry a word saved as "reluctant" but queried as
+  // "Reluctant" would miss.
+  const [priorSaveCount, setPriorSaveCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (!settings.hasToken) { setPriorSaveCount(null); return; }
+    let cancelled = false;
+    (async () => {
+      const key = selection.kind === "word"
+        ? selection.text.trim().toLowerCase()
+        : await sha256Hex(normalizeSentence(selection.text));
+      if (!key) return;
+      try {
+        const res = await chrome.runtime.sendMessage<ExtMessage, ExtResponse>({
+          type: "COUNT_SAVES",
+          kind: selection.kind,
+          headword: key,
+        });
+        if (cancelled) return;
+        if (res && "count" in res && res.ok) {
+          setPriorSaveCount(res.count);
+        } else {
+          setPriorSaveCount(null);
+        }
+      } catch {
+        if (!cancelled) setPriorSaveCount(null);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [selection.kind, selection.text, settings.hasToken]);
 
   // Lazy-load translation when its tab is first opened.
   //
@@ -352,6 +391,8 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
         savedFlash={savedFlash}
         snapReady={!!snapshotForSave}
         onSave={onSave}
+        priorSaveCount={priorSaveCount}
+        apiBase={settings.apiBaseOverride}
       />
     </div>
   );
@@ -720,7 +761,7 @@ function LanguagePicker({ code, onChange }: { code: string; onChange: (code: str
 //   - savedFlash=dup  → "Already saved"    → disabled
 //   - default         → "Save word/sentence" → enabled
 function SaveFooter({
-  kind, hasToken, canSave, saving, savedFlash, snapReady, onSave,
+  kind, hasToken, canSave, saving, savedFlash, snapReady, onSave, priorSaveCount, apiBase,
 }: {
   kind: "word" | "sentence";
   hasToken: boolean;
@@ -729,8 +770,20 @@ function SaveFooter({
   savedFlash: "saved" | "existed" | null;
   snapReady: boolean;
   onSave: () => void;
+  /** Count of existing saves of the same (kind, headword) across all
+   *  pages for this user. null = unknown (unsigned-in or request failed).
+   *  0+ = the real count. The footer renders a muted dedup line when > 0. */
+  priorSaveCount: number | null;
+  /** Current apiBaseOverride from settings — forwarded so we can build
+   *  the "/app/saved" link to the user's saved-items page without
+   *  reaching for the live storage again. Validated via
+   *  resolveSafeApiBase so a malicious override can't produce a
+   *  `javascript:` href. */
+  apiBase: string;
 }) {
   const openOptions = () => chrome.runtime.openOptionsPage();
+  const safeBase = resolveSafeApiBase(apiBase);
+  const savedListUrl = `${safeBase}/app/saved`;
 
   if (!hasToken) {
     return (
@@ -751,10 +804,34 @@ function SaveFooter({
   else if (savedFlash === "existed") label = <>Already saved</>;
   else if (saving) label = "Saving…";
   else if (blockedForWord) label = "Looking up…";
-  else label = `Save ${kind}`;
+  else if (priorSaveCount && priorSaveCount > 0) {
+    // User has saved this before. Keep the button functional (saving
+    // again from a different page creates a separate row — that's the
+    // multi-context feature) but make it clear what's about to happen.
+    label = `Save again`;
+  } else label = `Save ${kind}`;
+
+  // Dedup hint — one short line above the button when the user has
+  // saved this (kind, headword) before. Click opens the webapp's saved
+  // list in a new tab; a future revision could jump straight to the
+  // specific row via query param.
+  const showDedupHint = !savedFlash && !saving && priorSaveCount != null && priorSaveCount > 0;
 
   return (
     <div className="fw-save-footer">
+      {showDedupHint && (
+        <a
+          className="fw-dedup-hint"
+          href={savedListUrl}
+          target="_blank"
+          rel="noreferrer noopener"
+        >
+          {priorSaveCount === 1
+            ? "You've saved this before"
+            : `You've saved this ${priorSaveCount} times`}
+          <span className="fw-dedup-arrow" aria-hidden="true"> →</span>
+        </a>
+      )}
       <button
         className={
           "fw-save-btn fw-save-btn--coral" +

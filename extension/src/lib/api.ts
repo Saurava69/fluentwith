@@ -193,3 +193,33 @@ export async function lookupServer(
   if (!res.ok) throw new FluentwithApiError(res.status, await readError(res));
   return (await readBoundedJson(res)) as DefinitionSnapshot;
 }
+
+/** Query how many times the user has already saved a given
+ *  (kind, headword) across all pages. Powers the Meaning tab's dedup
+ *  footer: when the count is > 0 the UI shows "Already saved N times"
+ *  instead of a plain "Save word" button.
+ *
+ *  `headword` must be in the normalized form the save path writes —
+ *  lowercase for words. The caller (background SW) applies this
+ *  normalization before sending.
+ *
+ *  Any auth / network error throws; the popover's dedup UI renders
+ *  only when this resolves successfully, so a transient failure
+ *  silently degrades to the plain save button. */
+export async function countSaves(
+  token: string,
+  kind: "word" | "sentence",
+  headword: string,
+): Promise<number> {
+  const base = await apiBase();
+  const url = new URL(`${base}/api/ext/saved-items/count`);
+  url.searchParams.set("kind", kind);
+  url.searchParams.set("headword", headword);
+  const res = await fetch(url.toString(), {
+    method: "GET",
+    headers: { "Authorization": `Bearer ${token}` },
+  });
+  if (!res.ok) throw new FluentwithApiError(res.status, await readError(res));
+  const body = (await readBoundedJson(res)) as { count: number };
+  return typeof body.count === "number" ? body.count : 0;
+}

@@ -356,6 +356,36 @@ button {
   padding: 10px 12px;
   border-top: 1px solid var(--fw-line);
   background: var(--fw-paper-2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Dedup hint — rendered above the save button when the user has
+ * already saved this (kind, headword) elsewhere. Reads as a subtle
+ * link, not a warning. */
+.fw-dedup-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--fw-ink-2);
+  font-size: 11px;
+  text-decoration: none;
+  padding: 2px 2px;
+  border-radius: var(--fw-radius-sm);
+  transition: color 0.12s ease, background 0.12s ease;
+}
+.fw-dedup-hint:hover {
+  color: var(--fw-coral);
+  background: var(--fw-paper);
+}
+.fw-dedup-arrow {
+  color: var(--fw-mute);
+  transition: transform 0.12s ease;
+}
+.fw-dedup-hint:hover .fw-dedup-arrow {
+  transform: translateX(2px);
+  color: var(--fw-coral);
 }
 
 .fw-save-btn {
