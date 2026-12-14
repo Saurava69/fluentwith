@@ -12,7 +12,7 @@
 // to it. We clamp to the viewport so a selection near the bottom-right
 // corner doesn't overflow off-screen.
 
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { SelectionEvent } from "./Selection";
 import type {
   ContentSettings,
@@ -246,8 +246,54 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
 
   const canSave = !!snapshotForSave && !saving && settings.hasToken;
 
-  async function onSave() {
+  // Auto-save (opt-in). When the user has toggled this on in Options,
+  // every lookup fires a SAVE automatically ~1 second after the snapshot
+  // is ready. The server is idempotent on (userId, kind, headword,
+  // clipId) — clipId being a hash of the page URL — so auto-saving the
+  // same word from the same page any number of times still writes one
+  // row. A 1s debounce makes "I selected the wrong text" recoverable:
+  // close the popover before the second expires and nothing saves.
+  //
+  // Gated on:
+  //   - settings.autoSaveOnLookup           user turned it on
+  //   - settings.hasToken                   signed-in only
+  //   - snapshotForSave                     we actually have data
+  //   - !savedFlash && !saving              manual save hasn't already fired
+  //   - priorSaveCount === 0                skip if already saved somewhere
+  //                                         — new page via idempotent clipId
+  //                                         still works; this just avoids
+  //                                         re-firing when the server will
+  //                                         no-op anyway.
+  // The save result's `existed` flag suppresses the toast noise — see onSave.
+  const autoSaveFiredRef = useRef(false);
+  useEffect(() => {
+    if (!settings.autoSaveOnLookup) return;
+    if (!settings.hasToken) return;
     if (!snapshotForSave) return;
+    if (saving || savedFlash) return;
+    if (autoSaveFiredRef.current) return;
+    // priorSaveCount === null means "still checking" — don't fire yet.
+    // The dedup effect usually resolves within ~200ms so the 1s debounce
+    // below gives it plenty of head start.
+    if (priorSaveCount === null) return;
+    if (priorSaveCount > 0) return;
+    const id = window.setTimeout(() => {
+      autoSaveFiredRef.current = true;
+      void onSave({ auto: true });
+    }, 1000);
+    return () => window.clearTimeout(id);
+  }, [
+    settings.autoSaveOnLookup,
+    settings.hasToken,
+    !!snapshotForSave,
+    saving,
+    savedFlash,
+    priorSaveCount,
+  ]);
+
+  async function onSave(opts?: { auto?: boolean }) {
+    if (!snapshotForSave) return;
+    const isAuto = opts?.auto === true;
     setSaving(true);
     try {
       const headword = selection.kind === "word"
@@ -282,20 +328,27 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
         payload,
       })) as SaveResponse;
       if (res.ok) {
-        // Show in-button confirmation, then auto-close so the user sees
-        // the feedback before the popover disappears. The window-level
-        // toast is suppressed for the success path to avoid double UI.
+        // Manual save: show in-button confirmation, then auto-close so
+        // the user sees the feedback before the popover disappears.
+        // Auto save: show the flash so the user knows what happened,
+        // but DO NOT auto-close — they didn't ask the popover to go
+        // away. The flash clears itself after 2.5s via the existing
+        // savedFlash useEffect.
         setSavedFlash(res.existed ? "existed" : "saved");
-        window.setTimeout(() => onClose(), 1100);
+        if (!isAuto) {
+          window.setTimeout(() => onClose(), 1100);
+        }
       } else if (res.status === 0 || res.error === "no token") {
-        onToast("No token — open Options");
+        if (!isAuto) onToast("No token — open Options");
       } else if (res.status === 401 || res.status === 410) {
-        onToast("Token invalid — reverify in Options");
+        if (!isAuto) onToast("Token invalid — reverify in Options");
       } else {
-        onToast(`Save failed: ${res.error}`);
+        // Auto-save failures stay silent — a background best-effort
+        // save shouldn't yell at the user mid-reading.
+        if (!isAuto) onToast(`Save failed: ${res.error}`);
       }
     } catch (err) {
-      onToast(`Save failed: ${humaniseChromeError(err)}`);
+      if (!isAuto) onToast(`Save failed: ${humaniseChromeError(err)}`);
     } finally {
       setSaving(false);
     }

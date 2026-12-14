@@ -129,6 +129,14 @@ export interface ExtSettings {
    *  available for the current word. Set to false to always render the
    *  primary dictionary definition. Default true. */
   showSimpleDefinition: boolean;
+  /** Save every looked-up word automatically ~1 second after the
+   *  Meaning tab loads, with no click required. Skipped on the same
+   *  page when the dedup pre-check says the word is already saved
+   *  from this URL (prevents piling up duplicates when the user
+   *  re-selects). Default false — the feature is opt-in because an
+   *  accidental selection on a hard-to-highlight page would otherwise
+   *  save garbage. */
+  autoSaveOnLookup: boolean;
 }
 
 export const DEFAULT_SETTINGS: ExtSettings = {
@@ -143,6 +151,7 @@ export const DEFAULT_SETTINGS: ExtSettings = {
   enableYoutubeCaptionTranslate: true,
   pronunciationAccent: "both",
   showSimpleDefinition: true,
+  autoSaveOnLookup: false,
 };
 
 /**

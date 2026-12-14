@@ -193,6 +193,21 @@ export function Options() {
           </span>
         </label>
 
+        <label className="fw-opt-toggle" style={{ marginTop: 12, alignItems: "flex-start" }}>
+          <input
+            type="checkbox"
+            checked={s.autoSaveOnLookup}
+            onChange={(e) => update({ autoSaveOnLookup: e.target.checked })}
+            style={{ marginTop: 2 }}
+          />
+          <span>
+            <strong>Auto-save words I look up.</strong>
+            <span style={{ display: "block", fontSize: 12, color: "var(--fw-mute)", marginTop: 2, fontWeight: 400 }}>
+              Every word you look up is saved to your deck automatically about a second later. Close the popover first if you looked up the wrong word — nothing saves until the delay elapses.
+            </span>
+          </span>
+        </label>
+
         <div style={{ marginTop: 12 }}>
           <label className="fw-opt-toggle" style={{ flexDirection: "column", alignItems: "stretch", gap: 6 }}>
             <span>Theme</span>
