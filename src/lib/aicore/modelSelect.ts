@@ -1,17 +1,30 @@
-// Choose which Claude variant to use per task.
+// Choose which model to use per task.
 //
-// Casual / quick-reply chat modes prefer Haiku (cheaper, faster) IF a Haiku
-// deployment exists in the tenant. Modes that benefit from deeper reasoning
-// (interview, debate) always use Sonnet. The analyze pipeline always uses
-// Sonnet - schema fidelity + nuance both matter.
+// This file is SAP-provider-aware: its candidate lists are Anthropic/
+// OpenAI model aliases that exist as SAP AI Core deployments. When the
+// active provider is Google (AI_PROVIDER=google), every function here
+// returns `undefined` so the Google provider falls back to its own
+// GOOGLE_MODEL_SIMPLE / GOOGLE_MODEL_TOOLS envs. That keeps modelSelect
+// a no-op for providers that handle their own model routing — which
+// is most of them.
 //
-// All cheap background tasks (mistake classification, exercise generation,
-// brief composition, memory-note summarization, attempt scoring) ALSO want
-// Haiku when available. They use `pickCheapModel()` which returns the same
-// memoized Haiku string, falling back to Sonnet (default) when not deployed.
+// Historical rationale (SAP path): casual / quick-reply chat modes
+// prefer Haiku (cheaper, faster) IF a Haiku deployment exists in the
+// tenant. Reasoning-heavy modes (interview, debate) always use Sonnet.
+// All cheap background tasks use `pickCheapModel()` which returns the
+// same memoized Haiku string, falling back to the provider default
+// when not deployed.
 
 import { pickFirstAvailableModel } from "./provider";
+import { getProvider } from "./providers/factory";
 import type { ModeId } from "@/lib/modes";
+
+/** True when this process is backed by a provider where SAP's model
+ *  naming makes sense. SAP uses `anthropic--claude-*` / `gpt-*` aliases
+ *  that match deployments; other providers have their own naming. */
+function isSapActive(): boolean {
+  return getProvider().name === "sap";
+}
 
 // Haiku candidate names - the tenant's exact name varies; we substring-match.
 const HAIKU_CANDIDATES = [
@@ -55,8 +68,15 @@ async function getHaikuModel(): Promise<string | null> {
  * Resolve the model to use for a chat turn given its mode. Sonnet for
  * reasoning-heavy modes (interview, debate), Haiku-when-available for casual
  * modes, Sonnet fallback if Haiku isn't deployed.
+ *
+ * On non-SAP providers this returns an empty string so the caller (which
+ * typically passes the result as opts.model) ends up passing nothing,
+ * letting the provider's resolveModel pick GOOGLE_MODEL_TOOLS. We return
+ * "" rather than undefined to preserve the sync Promise<string> signature
+ * the chat route expects. Streaming code treats both equivalently.
  */
 export async function pickChatModel(mode: ModeId): Promise<string> {
+  if (!isSapActive()) return "";
   if (SONNET_MODES.has(mode)) return SONNET_DEFAULT;
   if (HAIKU_MODES.has(mode)) {
     const haiku = await getHaikuModel();
@@ -69,15 +89,13 @@ export async function pickChatModel(mode: ModeId): Promise<string> {
  * Resolve the model for a "cheap" background task - mistake classification,
  * exercise generation, brief composition, memory-note summarization, attempt
  * scoring. Returns the Haiku model name when deployed, or `undefined` to let
- * the provider fall back to SAP_MODEL (Sonnet by default).
+ * the provider fall back to its default.
  *
- * Returning `undefined` instead of the Sonnet string means callers can pass
- * `model: undefined` to streamAI/callAI without forcing a model name - the
- * provider's existing fallback logic kicks in. This is intentional: if you
- * change SAP_MODEL to a different Sonnet variant later, these tasks pick
- * that up automatically.
+ * Non-SAP providers return undefined so the Google provider's
+ * GOOGLE_MODEL_SIMPLE kicks in for all cheap background tasks.
  */
 export async function pickCheapModel(): Promise<string | undefined> {
+  if (!isSapActive()) return undefined;
   const haiku = await getHaikuModel();
   return haiku ?? undefined;
 }
@@ -98,17 +116,6 @@ export function _resetModelSelectCacheForTests(): void {
 // at ~80 tokens (the browser-extension Explain server fallback), the
 // cheapest production-proven model in the tenant wins. Quality difference
 // vs Sonnet is invisible at this output length.
-//
-// Priority order (current SAP tenant deployments):
-//   1. gpt-4o-mini   - $0.60 / 1M output, 4 deployments → most capacity
-//   2. gpt-5-nano    - ~$0.40 / 1M output, brand new (Sept 2025)
-//   3. gemini-2.0-flash - cheap, single deployment
-//   4. gpt-3.5-turbo - older, ~$1.50 / 1M output
-//   5. SAP_MODEL fallback (Sonnet) if none of the above are deployed
-//
-// We probe the names via the same `pickFirstAvailableModel` substring
-// matcher used for Haiku, so minor naming variants (e.g. "gpt-4o-mini-2024")
-// also resolve. Memoized for the process lifetime.
 
 const EXPLAIN_CANDIDATES = [
   "gpt-4o-mini",
@@ -122,9 +129,10 @@ let explainChoice: { resolved: boolean; model: string | null } = { resolved: fal
 /**
  * Resolve the model for short, low-cost explanations. Returns a model name
  * if one of the candidates is deployed, or `undefined` to let the provider
- * fall back to SAP_MODEL.
+ * fall back to its default. Non-SAP providers short-circuit to undefined.
  */
 export async function pickCheapestExplainModel(): Promise<string | undefined> {
+  if (!isSapActive()) return undefined;
   if (explainChoice.resolved) return explainChoice.model ?? undefined;
   try {
     const found = await pickFirstAvailableModel(EXPLAIN_CANDIDATES);
@@ -132,47 +140,19 @@ export async function pickCheapestExplainModel(): Promise<string | undefined> {
     if (found) {
       console.log(`[modelSelect] Cheap explain model: ${found}`);
     } else {
-      console.log("[modelSelect] no cheap explain candidates deployed - using SAP_MODEL fallback");
+      console.log("[modelSelect] no cheap explain candidates deployed - using provider fallback");
     }
   } catch (e) {
-    console.warn("[modelSelect] explain probe failed, falling back to SAP_MODEL:", e);
+    console.warn("[modelSelect] explain probe failed, falling back to provider default:", e);
     explainChoice = { resolved: true, model: null };
   }
   return explainChoice.model ?? undefined;
 }
 
 // ─── Coach chat model ───────────────────────────────────────────────────────
-//
-// Empirically, gpt-4o-mini wasn't smart enough for the coach surface —
-// it failed to maintain context across turns, generated stiff
-// scripted-sounding replies, and produced thin quizzes. We've switched
-// to Claude 4.6 Sonnet via SAP AI Core's bedrock endpoint, which is
-// the right tier for a "personal coach that remembers everything"
-// product story. The streaming experience is also notably smoother
-// on the bedrock /invoke-with-response-stream path than on the OpenAI
-// chat-completions wrapper.
-//
-// Cost shape: ~$3/M input + $15/M output. A typical 60-turn coach
-// session at ~2.5K input + 200 output per turn = ~$0.10-0.20/session.
-// That's 5-10x what gpt-4o-mini cost; for a flagship daily-use surface
-// this is the right trade.
-//
-// Same Sonnet model used for:
-//   - chat turns (this function)
-//   - memory note summarization (src/lib/coach/memoryNote.ts)
-//   - quiz / flashcard / progress generation (src/lib/coach/actions.ts)
-//   - persistent fact extraction (src/lib/coach/factExtractor.ts)
-// One model end-to-end keeps reasoning consistent across surfaces.
-//
-// If a future tenant deploys a cheaper-but-equally-good model and we
-// want to flip back, change just this constant — every coach call
-// path goes through pickCoachChatModel().
 
 const COACH_MODEL_CANDIDATES = [
   "anthropic--claude-4.6-sonnet",
-  // Fallback chain — only used if the primary isn't deployed in this
-  // tenant. Order is: newer Sonnet → older Sonnet → Opus (overkill but
-  // works) → SAP_MODEL via undefined return.
   "anthropic--claude-4.5-sonnet",
   "anthropic--claude-4-sonnet",
   "anthropic--claude-4.6-opus",
@@ -181,6 +161,7 @@ const COACH_MODEL_CANDIDATES = [
 let coachModelChoice: { resolved: boolean; model: string | null } = { resolved: false, model: null };
 
 export async function pickCoachChatModel(): Promise<string | undefined> {
+  if (!isSapActive()) return undefined;
   if (coachModelChoice.resolved) return coachModelChoice.model ?? undefined;
   try {
     const found = await pickFirstAvailableModel(COACH_MODEL_CANDIDATES);
@@ -188,10 +169,10 @@ export async function pickCoachChatModel(): Promise<string | undefined> {
     if (found) {
       console.log(`[modelSelect] Coach model: ${found}`);
     } else {
-      console.log("[modelSelect] no coach candidates deployed - falling back to SAP_MODEL");
+      console.log("[modelSelect] no coach candidates deployed - falling back to provider default");
     }
   } catch (e) {
-    console.warn("[modelSelect] coach probe failed, falling back to SAP_MODEL:", e);
+    console.warn("[modelSelect] coach probe failed, falling back to provider default:", e);
     coachModelChoice = { resolved: true, model: null };
   }
   return coachModelChoice.model ?? undefined;
