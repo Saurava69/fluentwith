@@ -4,11 +4,12 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run build:wordpos-index && next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "build:icons": "node ./scripts/build-site-icons.mjs",
+    "build:wordpos-index": "node node_modules/wordpos/tools/stat.js --no-stats index.adv index.adj index.verb index.noun 2>/dev/null || true",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",

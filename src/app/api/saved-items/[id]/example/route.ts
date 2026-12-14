@@ -21,7 +21,15 @@ export const dynamic = "force-dynamic";
 
 const SYSTEM = "You write one short, natural English example sentence " +
   "(8-15 words) using the given word. Plain text, no preamble, no quotes.";
-const MAX_TOKENS = 60;
+// 150 tokens is enough for an 8-15 word sentence (~25 output tokens)
+// PLUS the <thinking> preamble that reasoning models like Groq's
+// gpt-oss-20b emit before the visible answer. The old 60-token cap
+// consumed the whole budget on reasoning tokens and returned empty
+// content (finish_reason=length, content=""), which this route then
+// rejected as "empty generation" → HTTP 502. See the Groq simple
+// provider for the broader reasoning_effort="low" fix that lets other
+// callers keep tighter budgets.
+const MAX_TOKENS = 150;
 
 export async function POST(
   _req: NextRequest,

@@ -93,10 +93,31 @@ export const groqProvider: AIProvider = {
     const fallbackModel = rawEnv("GROQ_MODEL_FALLBACK") || "openai/gpt-oss-120b";
     const maxTokens = opts.maxTokens ?? 1024;
 
+    // reasoning_effort: "low" is critical for the simple-path. Groq's
+    // openai/gpt-oss-* models are reasoning models; by default they
+    // emit a <thinking> preamble before the visible answer. At tight
+    // token budgets (25-150, typical for our simple callers — thread
+    // titler, example sentence generator, memory-note summarizer)
+    // the thinking tokens eat the entire budget and the response
+    // finishes with content="" + finish_reason="length". Our callers
+    // treat empty content as a hard failure → HTTP 502 in prod.
+    //
+    // Setting effort=low tells the model to spend minimal (or zero)
+    // tokens on reasoning before answering. For the one-line
+    // paraphrase / example / title tasks this path handles, the
+    // quality is indistinguishable from effort=medium. See the Groq
+    // probe log in commit for timing: effort=low cuts total latency
+    // ~40% AND produces real content at 60 tokens where the default
+    // produced empty.
+    //
+    // Tool-use callers go through the Coach LangChain adapter
+    // (langchainAdapter.groq.ts), not through here, so this change
+    // doesn't affect agent planning quality.
     const openStream = (model: string) => client.chat.completions.create({
       model,
       messages: toGroqMessages(messages, systemPrompt),
       max_completion_tokens: maxTokens,
+      reasoning_effort: "low",
       stream: true,
     });
 

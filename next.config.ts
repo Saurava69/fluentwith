@@ -93,6 +93,16 @@ const nextConfig: NextConfig = {
   // Redis, Fastify, etc. We don't use any of those - telling webpack to leave
   // them external silences the "Critical dependency" warnings without losing
   // the error-capture functionality.
+  //
+  // wordpos + wordnet-db: our WordNet-backed distractor generator (used by
+  // the SRS review page's question builder) imports wordpos via a
+  // Function-constructor require trick (see src/lib/vocab/wordposLoader.ts)
+  // specifically because webpack's CJS interop breaks wordpos's internal
+  // self-reference. Keeping these packages external AND making sure the
+  // runtime node_modules includes them (Next's file tracer can't see the
+  // dynamic require) is the only way the review page's server component
+  // survives on Vercel — otherwise it throws MODULE_NOT_FOUND inside a
+  // Server Component which the client surfaces as React error #441.
   serverExternalPackages: [
     "@sentry/nextjs",
     "@sentry/node",
@@ -100,7 +110,34 @@ const nextConfig: NextConfig = {
     "@prisma/instrumentation",
     "require-in-the-middle",
     "pg-native",
+    "wordpos",
+    "wordnet-db",
   ],
+
+  // Force Next's output-file-trace to include the wordpos + wordnet-db
+  // packages (including the large index.* dictionary files the wordpos
+  // constructor reads at runtime). Without these includes, Vercel's
+  // Lambda ships without those files and the review page's server
+  // component crashes with MODULE_NOT_FOUND → React #441 on the client.
+  //
+  // The `.json` globs cover the fast-index files our `build:wordpos-index`
+  // script writes into node_modules/wordnet-db/dict/ at build time.
+  outputFileTracingIncludes: {
+    "/app/saved/review": [
+      "./node_modules/wordpos/**/*",
+      "./node_modules/wordnet-db/**/*",
+    ],
+    // Vocab routes also reach into WordNet (via the dictionary fan-out
+    // in src/lib/vocab/dictionary.ts). Same trace-include fix applies.
+    "/api/vocab/lookup": [
+      "./node_modules/wordpos/**/*",
+      "./node_modules/wordnet-db/**/*",
+    ],
+    "/api/ext/lookup": [
+      "./node_modules/wordpos/**/*",
+      "./node_modules/wordnet-db/**/*",
+    ],
+  },
 
   async headers() {
     return [
