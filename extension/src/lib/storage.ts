@@ -118,7 +118,27 @@ async function safeWrite<T>(fn: () => Promise<T>): Promise<T> {
 
 export async function getSettings(): Promise<ExtSettings> {
   const got = await safeRead(() => chrome.storage.local.get(SETTINGS_KEY), {} as Record<string, unknown>);
-  const stored = got[SETTINGS_KEY] as Partial<ExtSettings> | undefined;
+  const stored = got[SETTINGS_KEY] as Partial<ExtSettings> & Record<string, unknown> | undefined;
+  // Field renames need a one-shot copy from the old key to the new one
+  // so existing users keep their preference. Each migration runs idempotent:
+  // if the new key is already set, leave it; otherwise copy the old value.
+  //
+  //   enableYoutubeCaptionExplain → enableYoutubeCaptionTranslate
+  //     The YouTube caption icon used to open the Explain (LLM) tab;
+  //     after the Explain tab was removed it now opens Translate.
+  //     Dropping the old key silently on every call keeps storage tidy.
+  if (stored && Object.prototype.hasOwnProperty.call(stored, "enableYoutubeCaptionExplain")) {
+    if (!Object.prototype.hasOwnProperty.call(stored, "enableYoutubeCaptionTranslate")) {
+      stored.enableYoutubeCaptionTranslate = stored.enableYoutubeCaptionExplain as boolean;
+    }
+    delete stored.enableYoutubeCaptionExplain;
+    // Write the migrated form back so the next read doesn't re-migrate
+    // (and so users see the new key in chrome.storage inspectors).
+    await safeWrite(() => chrome.storage.local.set({ [SETTINGS_KEY]: stored })).catch(() => {
+      // Non-fatal: the merge over DEFAULT_SETTINGS below still uses the
+      // migrated value for this session; we'll retry on next read.
+    });
+  }
   // Merge over defaults so adding a field doesn't break old installs.
   return { ...DEFAULT_SETTINGS, ...(stored ?? {}) };
 }

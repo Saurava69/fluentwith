@@ -107,13 +107,18 @@ export interface ExtSettings {
    *  click interception conflicts with another extension you use on
    *  YouTube. */
   enableYoutubeCaptionLookup: boolean;
-  /** Show a small "Explain caption" pill above the caption bar on
-   *  YouTube watch pages. One click pauses the video and asks
-   *  Chrome's on-device AI (or the server fallback) to explain the
-   *  current caption in plain English. Independent of the per-word
-   *  click-to-lookup setting so users can keep one and skip the
-   *  other. Default true. */
-  enableYoutubeCaptionExplain: boolean;
+  /** Show the small Translate icon that appears on YouTube captions
+   *  (and other supported players). One click pauses the video and
+   *  opens the popover's Translate tab with the current caption as
+   *  the selection. Independent of `enableYoutubeCaptionLookup` so
+   *  users can keep one and skip the other. Default true.
+   *
+   *  Renamed Dec 2026 — this was previously `enableYoutubeCaptionExplain`
+   *  back when the icon opened the Explain tab. The Explain tab was
+   *  removed when the extension dropped all LLM dependencies; the icon
+   *  stayed but now opens Translate. `getSettings()` migrates the old
+   *  key automatically so existing users keep their preference. */
+  enableYoutubeCaptionTranslate: boolean;
   /** Which accent(s) to render in the Meaning tab's pronunciation row.
    *  "both" shows the US badge first then UK (when both are available);
    *  "us" or "uk" hides the other. Words with only one accent in the
@@ -135,7 +140,7 @@ export const DEFAULT_SETTINGS: ExtSettings = {
   theme: "system",
   enableYoutubeButton: true,
   enableYoutubeCaptionLookup: true,
-  enableYoutubeCaptionExplain: true,
+  enableYoutubeCaptionTranslate: true,
   pronunciationAccent: "both",
   showSimpleDefinition: true,
 };

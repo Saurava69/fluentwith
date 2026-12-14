@@ -74,7 +74,7 @@ interface CaptionClick {
   /** Forced initial tab. "meaning" for word clicks; "translate" for
    *  cue-level (gap-click + AI icon) so the user sees translation
    *  first. Unset = popover uses its kind-based default. */
-  defaultTab?: "meaning" | "translate" | "explain";
+  defaultTab?: "meaning" | "translate";
 }
 
 interface CaptionsCarrier {
@@ -614,7 +614,7 @@ function boot(): void {
       removeCaptionCursorStyle();
     }
 
-    if (lastSettings.enableYoutubeCaptionExplain !== false) {
+    if (lastSettings.enableYoutubeCaptionTranslate !== false) {
       // If the adapter changed we rebuild the icon manager so the
       // observer attaches to the right player container and uses the
       // right caption-window selector.
@@ -658,7 +658,7 @@ function boot(): void {
 
   void getSettings().then((s) => {
     lastSettings = toContentSettings(s);
-    if (lastSettings.enableYoutubeCaptionLookup !== false || lastSettings.enableYoutubeCaptionExplain !== false) {
+    if (lastSettings.enableYoutubeCaptionLookup !== false || lastSettings.enableYoutubeCaptionTranslate !== false) {
       attach();
     }
   });
@@ -673,7 +673,7 @@ function boot(): void {
     lastSettings = toContentSettings(merged);
     const anyEnabled =
       lastSettings.enableYoutubeCaptionLookup !== false ||
-      lastSettings.enableYoutubeCaptionExplain !== false;
+      lastSettings.enableYoutubeCaptionTranslate !== false;
     if (!anyEnabled) {
       detach();
     } else if (pickAdapter()) {

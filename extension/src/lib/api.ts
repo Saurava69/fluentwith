@@ -170,14 +170,15 @@ export async function whoami(
  *  (install-and-use-immediately parity). All other HTTP errors throw
  *  FluentwithApiError so the Options "verify" flow can surface them.
  *
- *  Sentence lookups (kind="sentence") still throw on 404 — the caller
- *  there is the Explain-fallback flow, which doesn't have a local
- *  fallback, so a null from a transient 404 would be worse than an
- *  error. Sentence LLM path is out of scope for the richer-lookup
- *  refactor; it keeps its existing behavior. */
+ *  This client only exposes the word-lookup path. The sentence-lookup
+ *  path existed when the extension had an Explain tab backed by the
+ *  server's cheap-model endpoint; that tab was removed (Dec 2026) when
+ *  the extension dropped all LLM dependencies. The route still accepts
+ *  kind="sentence" for the webapp's video popover, but the extension
+ *  no longer calls it. */
 export async function lookupServer(
   token: string,
-  body: { kind: "word"; headword: string } | { kind: "sentence"; text: string },
+  body: { kind: "word"; headword: string },
 ): Promise<DefinitionSnapshot | null> {
   const base = await apiBase();
   const res = await fetch(`${base}/api/ext/lookup`, {
@@ -188,7 +189,7 @@ export async function lookupServer(
     },
     body: JSON.stringify(body),
   });
-  if (res.status === 404 && body.kind === "word") return null;
+  if (res.status === 404) return null;
   if (!res.ok) throw new FluentwithApiError(res.status, await readError(res));
   return (await readBoundedJson(res)) as DefinitionSnapshot;
 }

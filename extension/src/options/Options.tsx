@@ -140,13 +140,12 @@ export function Options() {
         <label className="fw-opt-toggle" style={{ marginTop: 8 }}>
           <input
             type="checkbox"
-            checked={s.enableYoutubeCaptionExplain !== false}
-            onChange={(e) => update({ enableYoutubeCaptionExplain: e.target.checked })}
+            checked={s.enableYoutubeCaptionTranslate !== false}
+            onChange={(e) => update({ enableYoutubeCaptionTranslate: e.target.checked })}
           />
           <span>
-            Show a small AI icon at the corner of YouTube captions. One click
-            pauses the video and translates the caption (Translate tab opens
-            first; Explain is one tap away).
+            Show a small icon at the corner of YouTube captions. One click
+            pauses the video and opens the caption in the Translate tab.
           </span>
         </label>
 

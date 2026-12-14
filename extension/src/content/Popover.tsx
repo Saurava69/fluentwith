@@ -1,7 +1,10 @@
 // The popover that opens when the user clicks the chip.
 //
 // Owns:
-//   - Tab state (Meaning / Translate / Explain / Save)
+//   - Tab state (Meaning / Translate — Explain removed Dec 2026 when
+//     the richer-lookup refactor made word-kind meanings rich enough
+//     on their own and dropped all LLM dependencies from the extension
+//     surface, per plan .claude/plans/refactored-noodling-mitten.md.)
 //   - Per-tab data fetches (lazily on first view)
 //   - Save flow (only enabled once we have a definitionSnapshot)
 //
@@ -9,7 +12,7 @@
 // to it. We clamp to the viewport so a selection near the bottom-right
 // corner doesn't overflow off-screen.
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import type { SelectionEvent } from "./Selection";
 import type {
   ContentSettings,
@@ -19,14 +22,13 @@ import type {
   ExtensionSavePayload,
 } from "@/lib/types";
 import type { ExtMessage, ExtResponse, WordLookupResponse, TranslateResponse, SaveResponse } from "@/lib/messages";
-import { explainSimplyAvailable, explainSimplyStream } from "@/lib/promptApi";
 import { sha256Hex, normalizeSentence } from "@/lib/hash";
 import { isSupported as isTtsSupported, speak } from "@/lib/tts";
 import { playPronunciation } from "@/lib/audio";
 import { LANGS, labelForCode } from "@/lib/languages";
 import { setSettings, ExtensionContextInvalidatedError } from "@/lib/storage";
 
-type Tab = "meaning" | "translate" | "explain";
+type Tab = "meaning" | "translate";
 
 /** Source-context override.
  *
@@ -48,10 +50,10 @@ export interface PopoverSourceOverride {
   url: string;
   /** Replaces `document.title`. */
   title: string;
-  /** Replaces `selection.contextSentence` for save AND for the Explain
-   *  prompt. The captions script captures the cue text at click-time
-   *  and keeps it frozen in this prop, so cue-replacement after the
-   *  click can't desync the popover. */
+  /** Replaces `selection.contextSentence` at save time. The captions
+   *  script captures the cue text at click-time and keeps it frozen in
+   *  this prop, so cue-replacement after the click can't desync the
+   *  save payload. */
   contextSentence: string;
   /** Forwarded to the save payload. Server stores this in the existing
    *  `note` JSON blob so the saved-item card can later render a "Jump
@@ -72,9 +74,7 @@ interface Props {
    *  flow always has. */
   sourceOverride?: PopoverSourceOverride;
   /** Force a specific initial tab instead of the kind-based default
-   *  (`word` → meaning, `sentence` → translate). Used by the YouTube
-   *  "Explain this caption" pill which synthesises a sentence-kind
-   *  selection but wants Explain open immediately. */
+   *  (`word` → meaning, `sentence` → translate). */
   defaultTab?: Tab;
 }
 
@@ -83,26 +83,18 @@ const POPOVER_MAX_H = 480;
 
 export function Popover({ selection, settings, onClose, onToast, sourceOverride, defaultTab }: Props) {
   // Default tab depends on selection kind:
-  //   word     → Meaning (dictionary entry is the headline action; Free
-  //              Dictionary is a cheap HTTP GET, not an LLM call)
-  //   sentence → Translate (also cheap, no LLM cost). Explain is the
-  //              second tab and only runs the LLM when the user
-  //              explicitly opens it. Avoids burning tokens on every
-  //              popover open while still making Explain one tap away.
-  // The `defaultTab` prop (when set) wins; that's how the captions-pill
-  // flow forces Explain open without changing the kind-based default
-  // for everyone else.
+  //   word     → Meaning (rich dictionary entry — no LLM cost)
+  //   sentence → Translate (also cheap, no LLM cost)
+  // Both tabs are free of any LLM path. The old Explain tab was
+  // removed when the richer-lookup refactor made Meaning self-sufficient
+  // and we dropped all AI dependencies from the extension surface.
   const kindDefaultTab: Tab = selection.kind === "word" ? "meaning" : "translate";
   const [tab, setTab] = useState<Tab>(defaultTab ?? kindDefaultTab);
-  const [explainAvail, setExplainAvail] = useState<boolean | null>(null);
 
   // Tab data - all start undefined (not yet fetched).
   const [wordSnap, setWordSnap] = useState<WordSnapshot | null | undefined>(undefined);
   const [translation, setTranslation] = useState<{ text: string; lang: string } | null | undefined>(undefined);
   const [translationErr, setTranslationErr] = useState<string | null>(null);
-  const [explainText, setExplainText] = useState<string>("");
-  const [explainLoading, setExplainLoading] = useState(false);
-  const [explainErr, setExplainErr] = useState<string | null>(null);
 
   const [saving, setSaving] = useState(false);
   // Brief "Saved ✓" / "Already saved" success badge in the sticky footer
@@ -116,17 +108,9 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
     return () => window.clearTimeout(id);
   }, [savedFlash]);
 
-  // Detect Prompt API availability ONCE; the result feeds the tab list.
-  useEffect(() => {
-    let cancel = false;
-    explainSimplyAvailable().then((ok) => {
-      if (!cancel) setExplainAvail(ok);
-    });
-    return () => { cancel = true; };
-  }, []);
-
-  // First-load: word lookup for word-kind, OR auto-trigger Explain stream
-  // for sentence-kind (no dictionary path for sentences).
+  // First-load: word lookup for word-kind. Sentence-kind leaves wordSnap
+  // null; the sentence path now only renders Translate (Explain was
+  // removed when the LLM paths left the extension).
   useEffect(() => {
     if (selection.kind === "word") {
       void chrome.runtime
@@ -140,7 +124,6 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
         })
         .catch(() => setWordSnap(null));
     } else {
-      // Sentence kind: prep an Explain stream lazily when the tab is shown.
       setWordSnap(null);
     }
   }, [selection.kind, selection.text]);
@@ -158,16 +141,7 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
   // the (text, sourceLang, targetLang) tuple changes. The effect is
   // self-cancelling: if the user picks a different language while a
   // request is in flight, the cleanup sets `cancelled` and the prior
-  // run's response handlers become no-ops. Without that, a previous-
-  // language response could arrive AFTER the new-language one and
-  // clobber it on screen.
-  //
-  // We do NOT gate on the `translation` value — gating on translation
-  // (e.g. "skip if already loaded") creates a stuck-loading bug after
-  // any user action that resets translation to undefined, because the
-  // effect would either no-op or fight the picker handler. Letting the
-  // effect always run on dep changes is safer; the cancellation is
-  // what prevents stale writes.
+  // run's response handlers become no-ops.
   useEffect(() => {
     if (tab !== "translate") return;
     let cancelled = false;
@@ -198,118 +172,6 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
     };
   }, [tab, selection.text, sourceLang, targetLang]);
 
-  // Lazy-load Explain when its tab is first opened.
-  //
-  // Strategy: prefer the on-device Chrome Prompt API (free, fast, private).
-  // If unavailable (most browsers today), fall back to the server's
-  // /api/ext/lookup which uses the cheapest deployed model with an
-  // 80-token cap. The fallback requires a token; the tab is hidden when
-  // BOTH paths are unavailable (see `explainTabVisible` below).
-  //
-  // Idempotency note: `explainText` and `explainLoading` are written by
-  // this effect, so they MUST NOT be in its deps - including them caused
-  // a re-fire→cancel loop where setExplainLoading(true) re-evaluated the
-  // deps, the cleanup ran, `cancelled` flipped true, and when the slow
-  // server response (11s) finally arrived every "if (cancelled) return"
-  // skipped the state update, leaving the popover in a permanent
-  // loading state. Use a ref to track "have I already kicked off a
-  // fetch for this tab session" instead.
-  const explainStartedRef = useRef(false);
-  useEffect(() => {
-    if (tab !== "explain") return;
-    if (explainAvail === null) return; // still detecting browser AI
-    if (explainStartedRef.current) return;
-    explainStartedRef.current = true;
-
-    setExplainLoading(true);
-    setExplainErr(null);
-    let cancelled = false;
-
-    (async () => {
-      // Resolve the context sentence used as Explain input. For
-      // caption-sourced popovers we want the frozen cue text, NOT the
-      // selection's own contextSentence (which on YouTube was extracted
-      // from a now-stale text node).
-      const explainContext = sourceOverride?.contextSentence ?? selection.contextSentence;
-
-      // Path A: on-device streaming.
-      if (explainAvail === true) {
-        try {
-          for await (const chunk of explainSimplyStream({
-            text: selection.text,
-            contextSentence: explainContext,
-            kind: selection.kind,
-          })) {
-            if (cancelled) return;
-            setExplainText((prev) => prev + chunk);
-          }
-          return; // success
-        } catch (err) {
-          // On-device path failed mid-stream. If the user has a token,
-          // fall through to the server path; otherwise surface the error.
-          if (!settings.hasToken) {
-            if (!cancelled) setExplainErr(err instanceof Error ? err.message : String(err));
-            return;
-          }
-          // Reset partial text before falling through.
-          if (!cancelled) setExplainText("");
-        }
-      }
-
-      // Path B: server fallback. Token is required (the tab visibility
-      // check upstream guarantees we have one in this branch).
-      if (!settings.hasToken) {
-        if (!cancelled) {
-          setExplainErr("Add an access token in Options to enable Explain.");
-        }
-        return;
-      }
-      try {
-        const res = (await chrome.runtime.sendMessage<ExtMessage, ExtResponse>({
-          type: "EXPLAIN_FALLBACK",
-          text: selection.kind === "word" ? explainContext : selection.text,
-          kind: selection.kind,
-        })) as { ok: true; explanation: string } | { ok: false; error: string; status?: number };
-        if (cancelled) return;
-        if (res.ok) {
-          setExplainText(res.explanation);
-        } else if (res.status === 401 || res.status === 410) {
-          setExplainErr("Token invalid — reverify in Options.");
-        } else {
-          setExplainErr(res.error || "Explain failed.");
-        }
-      } catch (err) {
-        if (!cancelled) setExplainErr(humaniseChromeError(err));
-      }
-    })().finally(() => {
-      if (!cancelled) setExplainLoading(false);
-    });
-
-    return () => {
-      cancelled = true;
-      // If the user closes the popover before the fetch finishes, allow
-      // the next open to retry rather than seeing stale empty state.
-      // The Popover component itself unmounts on close, so this only
-      // matters for tab-switch round-trips within the same session.
-      explainStartedRef.current = false;
-    };
-  }, [
-    tab,
-    explainAvail,
-    selection.text,
-    selection.contextSentence,
-    selection.kind,
-    settings.hasToken,
-    sourceOverride?.contextSentence,
-  ]);
-
-  // Explain tab is visible when EITHER the on-device API is available OR
-  // the user has a token (which means we can hit the server fallback).
-  // Hidden silently when neither path is reachable - the user still has
-  // Meaning, Translate, and Save.
-  const explainTabVisible =
-    explainAvail === true || (explainAvail === false && settings.hasToken);
-
   const popoverStyle: CSSProperties = useMemo(
     () => placePopover(selection),
     [selection],
@@ -321,37 +183,27 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
   // we'd save a kind:"word" row with no definition, which makes the
   // saved-list useless for that entry.
   //
-  // Sentences: an Explain run is NOT required. The user should be able
-  // to save a sentence the moment they select it, without paying for an
-  // LLM call they didn't ask for. If Explain happened to run (because
-  // they opened that tab), use its output. Otherwise fall back to the
-  // surface text itself as both `explanation` and `paraphrase` - the
-  // saved-list still has something to render and a future "generate
-  // explanation" pass can fill in richer fields.
+  // Sentences: save the surface text as both `explanation` and
+  // `paraphrase`. No LLM runs in the extension anymore (Explain tab
+  // removed), so there's no richer source available at save time. The
+  // saved-list still has something to render; a future server-side
+  // "generate explanation on demand" pass can fill in richer fields.
   const snapshotForSave: DefinitionSnapshot | null = useMemo(() => {
     if (selection.kind === "word") {
       if (!wordSnap) return null;
       return wordSnap;
     }
-    const explanation = explainText.trim();
     const surface = selection.text.slice(0, 600);
-    const sentenceSnap: SentenceSnapshot = explanation
-      ? {
-          kind: "sentence",
-          explanation: explanation.slice(0, 800),
-          paraphrase: explanation.slice(0, 600),
-        }
-      : {
-          kind: "sentence",
-          // Surface text as the placeholder explanation. The /api/ext
-          // route's Zod schema requires both fields to be non-empty
-          // (min 1 char) so we always send something - the user can
-          // generate a proper explanation later from the saved page.
-          explanation: surface,
-          paraphrase: surface,
-        };
+    const sentenceSnap: SentenceSnapshot = {
+      kind: "sentence",
+      // Surface text as the placeholder explanation. The /api/ext
+      // route's Zod schema requires both fields to be non-empty
+      // (min 1 char) so we always send something.
+      explanation: surface,
+      paraphrase: surface,
+    };
     return sentenceSnap;
-  }, [selection.kind, selection.text, wordSnap, explainText]);
+  }, [selection.kind, selection.text, wordSnap]);
 
   const canSave = !!snapshotForSave && !saving && settings.hasToken;
 
@@ -431,20 +283,13 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
           <>
             <Tab value="meaning" current={tab} setTab={setTab}>Meaning</Tab>
             <Tab value="translate" current={tab} setTab={setTab}>Translate</Tab>
-            {explainTabVisible && (
-              <Tab value="explain" current={tab} setTab={setTab}>Explain</Tab>
-            )}
           </>
         ) : (
-          // Sentence: Translate first (cheap, no LLM), Explain second
-          // (LLM-backed, only runs when the user opens the tab). The
-          // old Meaning tab on sentences was a dead state.
-          <>
-            <Tab value="translate" current={tab} setTab={setTab}>Translate</Tab>
-            {explainTabVisible && (
-              <Tab value="explain" current={tab} setTab={setTab}>Explain</Tab>
-            )}
-          </>
+          // Sentence: only Translate remains. The old Explain tab (LLM
+          // paraphrase) was removed Dec 2026 when the extension became
+          // AI-free; the Meaning tab is also skipped since sentences
+          // don't have dictionary entries.
+          <Tab value="translate" current={tab} setTab={setTab}>Translate</Tab>
         )}
       </div>
 
@@ -454,7 +299,6 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
             kind={selection.kind}
             text={selection.text}
             snap={wordSnap}
-            explainAvail={explainTabVisible}
             pronunciationAccent={settings.pronunciationAccent}
             showSimpleDefinition={settings.showSimpleDefinition}
           />
@@ -492,9 +336,6 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
               );
             }}
           />
-        )}
-        {tab === "explain" && explainTabVisible && (
-          <ExplainTab text={explainText} loading={explainLoading} error={explainErr} />
         )}
       </div>
 
@@ -557,14 +398,11 @@ function SpeakButton({ text, ariaLabel }: { text: string; ariaLabel: string }) {
 }
 
 function MeaningTab({
-  kind, text, snap, explainAvail, pronunciationAccent, showSimpleDefinition,
+  kind, text, snap, pronunciationAccent, showSimpleDefinition,
 }: {
   kind: "word" | "sentence";
   text: string;
   snap: WordSnapshot | null | undefined;
-  /** True when an Explain path (browser AI or server fallback) is
-   *  reachable. Drives small UI hints in this tab. */
-  explainAvail: boolean;
   /** User's preferred accent(s) for the pronunciation row. */
   pronunciationAccent: ContentSettings["pronunciationAccent"];
   /** User's toggle for the "Show simple" definition flip. */
@@ -579,11 +417,6 @@ function MeaningTab({
     return (
       <div>
         <div className="fw-paraphrase">{text}</div>
-        {explainAvail && (
-          <p className="fw-muted" style={{ marginTop: 8 }}>
-            Open the Explain tab for a plain-English paraphrase.
-          </p>
-        )}
       </div>
     );
   }
@@ -593,8 +426,7 @@ function MeaningTab({
   if (!snap) {
     return (
       <p className="fw-muted">
-        No definition found for &ldquo;{text}&rdquo;.{" "}
-        {explainAvail ? "Try the Explain tab." : "Try the Translate tab."}
+        No definition found for &ldquo;{text}&rdquo;. Try the Translate tab.
       </p>
     );
   }
@@ -876,17 +708,6 @@ function LanguagePicker({ code, onChange }: { code: string; onChange: (code: str
         <option key={l.code} value={l.code}>{l.label}</option>
       ))}
     </select>
-  );
-}
-
-function ExplainTab({ text, loading, error }: { text: string; loading: boolean; error: string | null }) {
-  if (error) return <p className="fw-error">Explain failed: {error}</p>;
-  if (!text && loading) return <p className="fw-muted"><span className="fw-spinner" /> Thinking…</p>;
-  return (
-    <div className="fw-paraphrase" style={{ whiteSpace: "pre-wrap" }}>
-      {text}
-      {loading && <span className="fw-spinner" style={{ marginLeft: 6 }} />}
-    </div>
   );
 }
 

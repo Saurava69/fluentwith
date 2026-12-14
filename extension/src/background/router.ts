@@ -161,39 +161,5 @@ async function handle(msg: ExtMessage): Promise<ExtResponse> {
         return { ok: false, error: err instanceof Error ? err.message : String(err) };
       }
     }
-
-    case "EXPLAIN_FALLBACK": {
-      // Used by the popover when the on-device Chrome Prompt API isn't
-      // available. Hits the cheap-model server endpoint; the response
-      // already encodes the explanation as a single short paragraph.
-      const settings = await getSettings();
-      if (!settings.token) return { ok: false, error: "no token", status: 0 };
-      const text = msg.text.trim();
-      if (!text) return { ok: false, error: "empty text" };
-      try {
-        const snap = msg.kind === "word"
-          // Word "explain" reuses the same sentence prompt because the
-          // server's lookupServer for "word" returns a dictionary
-          // definition - which is a different shape. So even for word
-          // selections, we send the surrounding sentence as the input
-          // when we want a plain-English Explain. The popover passes
-          // contextSentence via msg.text, so this works as-is.
-          ? await lookupServer(settings.token, { kind: "sentence", text: text.slice(0, 600) })
-          : await lookupServer(settings.token, { kind: "sentence", text: text.slice(0, 600) });
-        // lookupServer returns null only on the word-kind 404 path;
-        // sentence lookups always throw or return a SentenceSnapshot.
-        // Guard anyway so a future lookupServer signature change doesn't
-        // silently regress this handler.
-        if (!snap || snap.kind !== "sentence") {
-          return { ok: false, error: "unexpected response" };
-        }
-        return { ok: true, explanation: snap.explanation };
-      } catch (err) {
-        if (err instanceof FluentwithApiError) {
-          return { ok: false, error: err.message, status: err.status };
-        }
-        return { ok: false, error: err instanceof Error ? err.message : String(err) };
-      }
-    }
   }
 }

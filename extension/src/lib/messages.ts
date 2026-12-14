@@ -20,7 +20,6 @@ export type ExtMessage =
   | { type: "TRANSLATE"; text: string; targetLang: string; sourceLang?: string }
   | { type: "SAVE"; payload: ExtensionSavePayload }
   | { type: "WHOAMI" }
-  | { type: "EXPLAIN_FALLBACK"; text: string; kind: "word" | "sentence" }
   // PING is a no-op handler used to wake the MV3 service worker before
   // the user needs it. We send a PING when the tab becomes visible
   // again after idle, so the SW is hot by the time the user clicks the
@@ -44,15 +43,6 @@ export type WhoamiResponse =
   | { ok: true; email: string; name: string | null }
   | { ok: false; error: string; status?: number };
 
-/** Server-fallback Explain - hits POST /api/ext/lookup with kind:"sentence"
- *  (or "word" for a one-line "explain this word simply" using the same
- *  cheap-model path). Used when the on-device Chrome Prompt API isn't
- *  available. Status is forwarded so the popover can prompt re-auth on
- *  401/410. */
-export type ExplainFallbackResponse =
-  | { ok: true; explanation: string }
-  | { ok: false; error: string; status?: number };
-
 /** Trivial response to a PING. The exact shape doesn't matter — we
  *  only care that the handler runs (which keeps the SW alive long
  *  enough for the next real message). */
@@ -63,7 +53,6 @@ export type ExtResponse =
   | TranslateResponse
   | SaveResponse
   | WhoamiResponse
-  | ExplainFallbackResponse
   | PingResponse;
 
 /** Re-exported for ergonomics in the SW dispatcher. */
