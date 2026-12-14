@@ -50,7 +50,21 @@ async function getWordPos(): Promise<WordPosInstance> {
       const mod: any = await import("wordpos");
       type Ctor = new () => WordPosInstance;
       const WordPOS: Ctor = (typeof mod === "function" ? mod : mod.default) as Ctor;
-      return new WordPOS();
+      try {
+        return new WordPOS();
+      } catch (err) {
+        // The wordpos constructor eagerly loads fast-index.*.json from
+        // node_modules/wordnet-db/dict/. In environments where the
+        // wordpos postinstall hook was blocked by the npm config
+        // (`enable-pre-post-scripts=false` or similar), these files
+        // don't exist and the constructor throws ENOENT. Build them
+        // now, then retry.
+        if (err instanceof Error && /fast-index/.test(err.message)) {
+          await buildFastIndexOnce();
+          return new WordPOS();
+        }
+        throw err;
+      }
     })().catch((err) => {
       // Clear the cache so a later call can retry — otherwise one
       // transient failure poisons the process until restart.
@@ -59,6 +73,32 @@ async function getWordPos(): Promise<WordPosInstance> {
     });
   }
   return wpPromise;
+}
+
+/** Lazy fast-index build for environments where the wordpos postinstall
+ *  was skipped. Spawns wordpos's own stat.js in-process. Idempotent —
+ *  wordpos writes the JSON files to disk and the next constructor call
+ *  picks them up. Runs at most once per Node process. */
+let indexBuildPromise: Promise<void> | null = null;
+async function buildFastIndexOnce(): Promise<void> {
+  if (!indexBuildPromise) {
+    indexBuildPromise = (async () => {
+      const { spawn } = await import("node:child_process");
+      const path = await import("node:path");
+      const script = path.join(process.cwd(), "node_modules", "wordpos", "tools", "stat.js");
+      await new Promise<void>((resolve, reject) => {
+        const cp = spawn(process.execPath, [
+          script, "--no-stats", "index.adv", "index.adj", "index.verb", "index.noun",
+        ], { stdio: "ignore" });
+        cp.on("exit", (code) => code === 0 ? resolve() : reject(new Error(`wordpos stat exited ${code}`)));
+        cp.on("error", reject);
+      });
+    })().catch((err) => {
+      indexBuildPromise = null;
+      throw err;
+    });
+  }
+  return indexBuildPromise;
 }
 
 /**

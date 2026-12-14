@@ -1,0 +1,46 @@
+-- One-off cleanup: delete legacy LLM-sourced `vocab_lookups` rows.
+--
+-- Background: the richer-lookup refactor (feat/rich-lookup, Dec 2026)
+-- removed the Haiku LLM fallback from the word lookup path. Rows that
+-- the pre-upgrade code wrote with `source='haiku_fallback'` still exist
+-- in the cache. They have no regeneration path — the LLM is gone — but
+-- the richer-lookup code's enrich-on-hit logic DOES re-fetch them via
+-- Free Dictionary + WordNet on next access, overwriting the row with
+-- a deterministic payload or (if both providers miss) returning null
+-- and leaving the stale row alone.
+--
+-- This DELETE forces the issue sooner: after it runs, the next lookup
+-- of a word that was previously Haiku-sourced goes through the full
+-- multi-provider fan-out and writes a clean row (or returns 404 to
+-- the client). The alternative is waiting for users to happen to look
+-- up those specific words, during which time the thin row keeps being
+-- served.
+--
+-- Safety:
+-- * Idempotent — can be re-run; later calls affect zero rows.
+-- * No-op for sentence-kind rows (source='haiku_sentence'); those are
+--   out of scope.
+-- * Users of the extension or webapp see no error: a cache miss on a
+--   previously-cached word triggers a fresh lookup, same as any cold
+--   word.
+-- * Run time: single indexed DELETE on vocab_lookups, usually <100ms
+--   even at millions of rows.
+--
+-- How to run:
+--   1. Deploy the feat/rich-lookup branch to production.
+--   2. Wait for the deploy to stabilize (one day of traffic enough
+--      to confirm no rollback needed).
+--   3. Run this file via your Postgres client of choice:
+--        psql "$DATABASE_URL" -f scripts/cleanup-haiku-vocab-lookups.sql
+--   4. Confirm zero rows remain:
+--        SELECT COUNT(*) FROM vocab_lookups WHERE source='haiku_fallback';
+--
+-- Why not a Drizzle migration? The feature branch ships without a
+-- schema change (new fields all live inside the existing jsonb column).
+-- A dedicated SQL migration file would collide with in-flight WIP
+-- migrations on main (0015+). Keep this as a one-off script until
+-- all parallel branches merge, then promote to a migration if desired.
+
+DELETE FROM vocab_lookups
+  WHERE kind = 'word'
+    AND source = 'haiku_fallback';

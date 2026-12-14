@@ -12,7 +12,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "prepare": "node node_modules/wordpos/tools/stat.js --no-stats index.adv index.adj index.verb index.noun 2>/dev/null || true"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.7.4",
