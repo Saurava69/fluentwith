@@ -31,6 +31,7 @@ import {
 const SETTINGS_KEY = "settings";
 const RECENTS_KEY = "recentSaves";
 const WHOAMI_KEY = "whoami";
+const TUTORIAL_KEY = "tutorialSeen";
 const RECENTS_CAP = 20;
 
 /**
@@ -170,4 +171,27 @@ export async function getWhoamiCache(): Promise<WhoamiCache | null> {
 
 export async function setWhoamiCache(cache: WhoamiCache | null): Promise<void> {
   await safeWrite(() => chrome.storage.local.set({ [WHOAMI_KEY]: cache }));
+}
+
+/** Whether the user has completed (or dismissed) the first-use
+ *  tutorial. The tutorial fires inside the Popover on the FIRST
+ *  successful word lookup after install, not on install itself — many
+ *  users install the extension and don't come back for days, so
+ *  tying it to install-time guarantees the tutorial fires into an
+ *  empty context. Lookup-time means they're actually using it.
+ *
+ *  Stored as a boolean. The key may be absent on fresh installs
+ *  (returns false). Once set to true it stays set across extension
+ *  updates. Users who want to see it again can clear
+ *  chrome.storage.local manually or we add a "show onboarding again"
+ *  button to Options later. */
+export async function hasSeenTutorial(): Promise<boolean> {
+  const got = await safeRead(() => chrome.storage.local.get(TUTORIAL_KEY), {} as Record<string, unknown>);
+  return got[TUTORIAL_KEY] === true;
+}
+
+export async function markTutorialSeen(): Promise<void> {
+  await safeWrite(() => chrome.storage.local.set({ [TUTORIAL_KEY]: true })).catch(() => {
+    // Non-fatal — worst case the tutorial fires again next time.
+  });
 }

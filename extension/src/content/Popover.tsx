@@ -27,7 +27,8 @@ import { isSupported as isTtsSupported, speak } from "@/lib/tts";
 import { playPronunciation } from "@/lib/audio";
 import { resolveSafeApiBase } from "@/lib/api";
 import { LANGS, labelForCode } from "@/lib/languages";
-import { setSettings, ExtensionContextInvalidatedError } from "@/lib/storage";
+import { setSettings, ExtensionContextInvalidatedError, hasSeenTutorial } from "@/lib/storage";
+import { Tutorial } from "./Tutorial";
 
 type Tab = "meaning" | "translate";
 
@@ -97,6 +98,24 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
   const [translation, setTranslation] = useState<{ text: string; lang: string } | null | undefined>(undefined);
   const [translationErr, setTranslationErr] = useState<string | null>(null);
 
+  // First-use tutorial. Null = still checking storage; true = show
+  // overlay; false = already seen (or no need). We delay rendering the
+  // overlay until the FIRST successful word lookup lands so the user
+  // sees the actual UI they're learning to use, not a lone overlay on
+  // top of a spinner.
+  const [showTutorial, setShowTutorial] = useState(false);
+  const tutorialReadyRef = useRef(false);
+  useEffect(() => {
+    let cancelled = false;
+    hasSeenTutorial().then((seen) => {
+      if (cancelled) return;
+      // Mark that we've FINISHED reading the flag. The actual
+      // show-overlay decision waits until wordSnap lands.
+      tutorialReadyRef.current = !seen;
+    });
+    return () => { cancelled = true; };
+  }, []);
+
   const [saving, setSaving] = useState(false);
   // Brief "Saved ✓" / "Already saved" success badge in the sticky footer
   // button. Distinct from the parent's toast - the button-local feedback
@@ -119,6 +138,14 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
         .then((res) => {
           if ("snapshot" in res && res.ok) {
             setWordSnap(res.snapshot as WordSnapshot);
+            // Fire the first-use tutorial here — the FIRST successful
+            // word lookup is a better trigger than install-time. The
+            // user sees the Meaning tab's actual content behind the
+            // overlay, so the tutorial lands into live context.
+            if (tutorialReadyRef.current) {
+              tutorialReadyRef.current = false; // only once per Popover mount
+              setShowTutorial(true);
+            }
           } else {
             setWordSnap(null);
           }
@@ -447,6 +474,10 @@ export function Popover({ selection, settings, onClose, onToast, sourceOverride,
         priorSaveCount={priorSaveCount}
         apiBase={settings.apiBaseOverride}
       />
+
+      {showTutorial && (
+        <Tutorial onClose={() => setShowTutorial(false)} />
+      )}
     </div>
   );
 }
