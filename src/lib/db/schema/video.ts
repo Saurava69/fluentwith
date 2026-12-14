@@ -55,6 +55,12 @@ export interface VideoCaptionsSnapshot {
   fetchedAt?: number;
 }
 
+/** Provider that contributed a single field inside a word-kind
+ *  DefinitionSnapshot. Used by `sources` below for per-field attribution.
+ *  New providers must be added here AND in the Zod enum in both save
+ *  routes — the schema refuses unknown values. */
+export type SourceProvider = "dictionary_api" | "wordnet" | "tatoeba";
+
 /** What a `saved_items` row stores in `definition_snapshot`. The shape
  *  is discriminated by the row's `kind`. The same shape is stored in
  *  `vocab_lookups.payload`, so the lookup API and the save path share it. */
@@ -124,8 +130,35 @@ export type DefinitionSnapshot =
     /** Which path produced this snapshot. Also acts as the "thin row"
      *  discriminator for enrich-on-hit: a row missing `sourceWord` came
      *  from the pre-upgrade cache and gets re-fetched in the background
-     *  on next access. See `isThin()` in src/lib/vocab/dictionary.ts. */
+     *  on next access. See `isThin()` in src/lib/vocab/dictionary.ts.
+     *
+     *  Aggregate tag — for per-field attribution use `sources` below. */
     sourceWord?: "dictionary_api" | "dictionary_api+wordnet" | "wordnet";
+    /** Per-field provenance for the richer-lookup fields. Each key is a
+     *  field of this snapshot; each value is the provider that
+     *  contributed it. Only fields that were actually populated are
+     *  recorded. Readers that don't care about attribution can ignore
+     *  this field entirely.
+     *
+     *  Added when Tatoeba was wired in (v1.2) — the Tatoeba license
+     *  requires we track which sentences came from them. Keep this
+     *  field even if Tatoeba is later removed: downstream analytics
+     *  and the "Report missing word" surface both benefit from knowing
+     *  where each piece of data came from.
+     *
+     *  Provider enum: "dictionary_api" (Free Dictionary),
+     *  "wordnet" (local wordpos), "tatoeba" (Tatoeba sentences). */
+    sources?: {
+      definition?: SourceProvider;
+      definitionsAll?: SourceProvider;
+      examples?: SourceProvider;
+      synonyms?: SourceProvider;
+      antonyms?: SourceProvider;
+      ipaUs?: SourceProvider;
+      ipaUk?: SourceProvider;
+      audioUs?: SourceProvider;
+      audioUk?: SourceProvider;
+    };
   }
   | {
     kind: "sentence";
@@ -253,9 +286,19 @@ export const vocabLookups = pgTable("vocab_lookups", {
   key: text("key").primaryKey(),
   kind: savedItemKindEnum("kind").notNull(),
   payload: jsonb("payload").$type<DefinitionSnapshot>().notNull(),
-  /** "dictionary_api" | "haiku_fallback" | "haiku_sentence" - kept as
-   *  free text rather than an enum so we can add new sources without
-   *  a migration. */
+  /** Which path WROTE this row.
+   *   - "dictionary_api": primary write from a successful Free Dictionary parse.
+   *   - "wordnet": Free Dictionary missed, WordNet fallback succeeded.
+   *   - "haiku_fallback" (legacy): rows written by the pre-upgrade LLM
+   *     fallback. The LLM path was removed in the richer-lookup
+   *     refactor (plan §2a); these rows still exist in the cache and
+   *     get upgraded by enrich-on-hit on next access.
+   *   - "haiku_sentence": sentence-kind cache rows written by
+   *     explainConcise/sentenceExplain. Out of scope for the richer-
+   *     lookup refactor.
+   *
+   *  Kept as free text rather than an enum so we can add new sources
+   *  without a migration. */
   source: text("source").notNull(),
   fetchedAt: timestamp("fetched_at").defaultNow().notNull(),
 });

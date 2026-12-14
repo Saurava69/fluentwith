@@ -74,6 +74,12 @@ export async function POST(req: NextRequest): Promise<Response> {
   try {
     if (parsed.data.kind === "word") {
       const def = await lookupWord(parsed.data.headword);
+      if (!def) {
+        return withCors(
+          Response.json({ error: "not-found", headword: parsed.data.headword }, { status: 404 }),
+          req,
+        );
+      }
       return withCors(
         Response.json({
           kind: "word" as const,
@@ -82,6 +88,20 @@ export async function POST(req: NextRequest): Promise<Response> {
           ipa: def.ipa,
           definition: def.definition,
           examples: def.examples,
+          // Richer-lookup fields — all optional; older extension builds
+          // ignore anything they don't know about. See plan §2f and the
+          // DefinitionSnapshot type in src/lib/db/schema/video.ts for
+          // the full documentation of each field.
+          ipaUs: def.ipaUs,
+          ipaUk: def.ipaUk,
+          audioUs: def.audioUs,
+          audioUk: def.audioUk,
+          synonyms: def.synonyms,
+          antonyms: def.antonyms,
+          definitionsAll: def.definitionsAll,
+          definitionSimple: def.definitionSimple,
+          sourceWord: def.sourceWord,
+          sources: def.sources,
         }),
         req,
       );

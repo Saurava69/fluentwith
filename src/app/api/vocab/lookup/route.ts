@@ -64,6 +64,12 @@ export async function POST(req: NextRequest): Promise<Response> {
   try {
     if (parsed.data.kind === "word") {
       const def = await lookupWord(parsed.data.headword);
+      if (!def) {
+        return Response.json(
+          { error: "not-found", headword: parsed.data.headword },
+          { status: 404 },
+        );
+      }
       return Response.json({
         kind: "word" as const,
         headword: def.headword,
@@ -71,6 +77,19 @@ export async function POST(req: NextRequest): Promise<Response> {
         ipa: def.ipa,
         definition: def.definition,
         examples: def.examples,
+        // Richer-lookup fields — mirrors the extension's /api/ext/lookup
+        // response. The webapp video popover (WordPopoverBody.tsx) can
+        // opt into these by extending its local WordLookupResult type.
+        ipaUs: def.ipaUs,
+        ipaUk: def.ipaUk,
+        audioUs: def.audioUs,
+        audioUk: def.audioUk,
+        synonyms: def.synonyms,
+        antonyms: def.antonyms,
+        definitionsAll: def.definitionsAll,
+        definitionSimple: def.definitionSimple,
+        sourceWord: def.sourceWord,
+        sources: def.sources,
       });
     }
     const exp = await explainSentence(parsed.data.text);

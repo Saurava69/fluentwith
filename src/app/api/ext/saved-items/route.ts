@@ -92,6 +92,23 @@ const DefinitionSnapshotSchema = z.discriminatedUnion("kind", [
     })).max(8).optional(),
     definitionSimple: z.string().max(400).optional(),
     sourceWord: z.enum(["dictionary_api", "dictionary_api+wordnet", "wordnet"]).optional(),
+    // Per-field provenance. Readers that don't care about attribution
+    // can ignore this; the Tatoeba integration requires it so we can
+    // trace which sentences came from them. New provider values must
+    // be added to the enum here AND in the type union in
+    // src/lib/db/schema/video.ts (SourceProvider), AND in the identical
+    // block inside src/app/api/saved-items/route.ts.
+    sources: z.object({
+      definition: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
+      definitionsAll: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
+      examples: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
+      synonyms: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
+      antonyms: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
+      ipaUs: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
+      ipaUk: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
+      audioUs: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
+      audioUk: z.enum(["dictionary_api", "wordnet", "tatoeba"]).optional(),
+    }).optional(),
   }),
   z.object({
     kind: z.literal("sentence"),
