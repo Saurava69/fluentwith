@@ -91,18 +91,42 @@ describe("Selection.watchSelection", () => {
     watcher.stop();
   });
 
-  it("classifies a multi-word selection as 'sentence'", async () => {
+  it("classifies a multi-word selection as 'sentence' once it crosses the 6-token word cap", async () => {
+    // 2026-12: the word-kind cap was widened from 1 token to 6 (plus
+    // 70 chars) so idioms and multi-word phrases flow through the
+    // dictionary lookup path. Selections with 7+ tokens remain
+    // sentence-kind. See Selection.ts MAX_WORD_TOKENS.
+    const sentence = "The quick brown fox jumps over the lazy dog";
     installMockSelection({
-      text: "The quick brown fox.",
-      startOffset: 4,
-      selected: "quick brown fox",
+      text: `${sentence}.`,
+      startOffset: 0,
+      selected: sentence,
     });
     const events: (SelectionEvent | null)[] = [];
     const watcher = watchSelection((e) => events.push(e), () => false);
     document.dispatchEvent(new PointerEvent("pointerup", { button: 0 }));
     await flushDebounce();
     expect(events[0]?.kind).toBe("sentence");
-    expect(events[0]?.text).toBe("quick brown fox");
+    expect(events[0]?.text).toBe(sentence);
+    watcher.stop();
+  });
+
+  it("classifies a 2-6 token selection as 'word' (idiom / phrase support)", async () => {
+    // Regression guard for the 2026-12 widening: short multi-word
+    // selections ("piece of cake", "break the ice") must flow
+    // through the word path so the Meaning tab's dictionary lookup
+    // handles idioms, with Wiktionary as the server-side fallback.
+    installMockSelection({
+      text: "That was a piece of cake.",
+      startOffset: 9,
+      selected: "piece of cake",
+    });
+    const events: (SelectionEvent | null)[] = [];
+    const watcher = watchSelection((e) => events.push(e), () => false);
+    document.dispatchEvent(new PointerEvent("pointerup", { button: 0 }));
+    await flushDebounce();
+    expect(events[0]?.kind).toBe("word");
+    expect(events[0]?.text).toBe("piece of cake");
     watcher.stop();
   });
 
@@ -156,7 +180,12 @@ describe("Selection.watchSelection", () => {
     watcher.stop();
   });
 
-  it("rejects words longer than the 40-char cap (junk selections)", async () => {
+  it("single-token selection over the 70-char word cap falls through to sentence kind", async () => {
+    // 2026-12: the word cap widened from 40 to 70 chars. A single
+    // token longer than 70 chars (e.g. a pasted URL, a long hash,
+    // a chemical name) no longer fits word-kind but still fits the
+    // sentence cap (600), so it classifies as sentence. The lookup
+    // pipeline will reject or no-op there; selection just reports.
     installMockSelection({
       text: "x".repeat(80),
       startOffset: 0,
@@ -166,7 +195,23 @@ describe("Selection.watchSelection", () => {
     const watcher = watchSelection((e) => events.push(e), () => false);
     document.dispatchEvent(new PointerEvent("pointerup", { button: 0 }));
     await flushDebounce();
-    // No whitespace → wordCount === 1 but length > 40 → rejected.
+    expect(events).toHaveLength(1);
+    expect(events[0]?.kind).toBe("sentence");
+  });
+
+  it("rejects a single-token word that would be junk even after the 70-char widening", async () => {
+    // Belt-and-suspenders: a 700-char single-token blob exceeds BOTH
+    // the word cap (70) AND the sentence cap (600). Nothing emits.
+    const junk = "z".repeat(700);
+    installMockSelection({
+      text: junk,
+      startOffset: 0,
+      selected: junk,
+    });
+    const events: (SelectionEvent | null)[] = [];
+    const watcher = watchSelection((e) => events.push(e), () => false);
+    document.dispatchEvent(new PointerEvent("pointerup", { button: 0 }));
+    await flushDebounce();
     expect(events).toHaveLength(0);
     watcher.stop();
   });
@@ -303,16 +348,20 @@ describe("Selection.watchSelection", () => {
     });
 
     it("for sentence selections, contextSentence equals the selection", async () => {
+      // Needs 7+ tokens so it classifies as sentence under the
+      // widened 2026-12 word cap (1-6 tokens are word-kind).
+      const sentence = "The quick brown fox jumps over the lazy dog today";
       installMockSelection({
-        text: "The quick brown fox jumps over.",
+        text: `${sentence}.`,
         startOffset: 0,
-        selected: "The quick brown fox",
+        selected: sentence,
       });
       const events: (SelectionEvent | null)[] = [];
       const watcher = watchSelection((e) => events.push(e), () => false);
       document.dispatchEvent(new PointerEvent("pointerup", { button: 0 }));
       await flushDebounce();
-      expect(events[0]?.contextSentence).toBe("The quick brown fox");
+      expect(events[0]?.kind).toBe("sentence");
+      expect(events[0]?.contextSentence).toBe(sentence);
       watcher.stop();
     });
   });
